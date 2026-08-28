@@ -1,0 +1,23 @@
+# PRE_TESIS — Pre-Proyecto de Aplicación
+
+Repositorio del proyecto de pre-tesis (5.º ciclo, Diseño y Desarrollo de Software — TECSUP, 2026-2).
+
+**Proyecto: FixMyCity** — plataforma de reclamos y seguimiento ciudadano para municipalidades del Perú (inspirada en [FixMyStreet](https://www.fixmystreet.com/), adaptada y escalada para el mercado peruano, empezando por municipalidades).
+
+## Qué hace
+El vecino reporta un problema urbano (bache, poste malogrado, basura, fuga de agua) con foto y ubicación. La municipalidad lo recibe clasificado y priorizado por IA, y le da seguimiento. El vecino ve el estado de su reclamo de forma pública y transparente.
+
+## Integrantes
+- Olano Paniora Oscar
+- Quintana Llanque Rony Jhostin
+
+## Estructura de la carpeta
+
+Solo 3 archivos + 1 carpeta:
+
+1. [`PROYECTO.md`](PROYECTO.md) — todo el proyecto en un solo documento: qué pide el curso (cronograma, notas, rúbrica, APA completo) + nuestro plan semana por semana.
+2. [`SEGUIMIENTO_PROYECTO.md`](SEGUIMIENTO_PROYECTO.md) — bitácora viva: cada avance con fecha + quién lo hizo. **Actualízala cuando avances algo.**
+3. [`material_consulta/`](material_consulta/) — documentos oficiales del curso (Canvas): manual APA completo, plantilla de requisitos (SRS), ciclo de vida del desarrollo de software, método Scoring, formato del plan de proyecto.
+
+> Repositorio **privado**. No compartir fuera del equipo.
+> Para agregar avances: edita el archivo que corresponda + anota la entrada en el `SEGUIMIENTO_PROYECTO.md` con fecha y tu nombre.

@@ -1,0 +1,18 @@
+# Sistema operativo
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Temporales de Office (archivos ~$ que abre Word/Excel)
+~$*
+
+# Carpetas de trabajo pesadas / generadas (descomenta cuando existan)
+# /node_modules/
+# /target/
+# /build/
+# /dist/
+
+# Credenciales y secretos (NUNCA subir)
+*.env
+.env
+secrets.*
