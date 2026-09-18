@@ -328,6 +328,184 @@ durante el proceso de definición (ver bitácora en `SEGUIMIENTO_PROYECTO.md`, s
 son innovadoras pero más difíciles de construir y validar con el tiempo y recursos de un
 equipo de 2 estudiantes en 13 semanas.
 
+## 2.6-B Prototipo en Figma (avance)
+
+**Archivo:** [FixMyCity — Figma](https://www.figma.com/design/khMrAVjuJGftMICvQJMbIu/FixMyCity) (en la cuenta de Oscar, Borradores, plan Gratis).
+
+**Sistema de diseño base ya creado:** paleta de 12 variables de color (azul institucional
+`#16516F`, acento coral `#F06B3D` para CTAs, y los 4 colores del sistema de estados:
+Recibido=gris, En proceso=ámbar, Resuelto=verde, Vencido=rojo). Tipografía: Inter.
+
+**✅ ESTADO ACTUAL (verificado 2026-09-11): las 15 pantallas planeadas están completas.**
+Verificado en vivo abriendo el archivo — ya no quedan frames vacíos ni duplicados de la
+sesión anterior (2026-09-03). No está confirmado si Oscar, Rony, o más créditos del agente
+nativo completaron las últimas 4 — actualizar cuando se sepa, para el crédito correcto.
+
+| Pantalla | Plataforma | Estado |
+|---|---|---|
+| Inicio / Mapa | Móvil (vecino) | ✅ Completa |
+| Reportar un problema | Móvil (vecino) | ✅ Completa |
+| Mis reportes (lista) | Móvil (vecino) | ✅ Completa |
+| Detalle de reporte + timeline de estados | Móvil (vecino) | ✅ Completa |
+| Perfil | Móvil (vecino) | ✅ Completa |
+| Notificaciones | Móvil (vecino) | ✅ Completa |
+| Reporte enviado (confirmación) | Móvil (vecino) | ✅ Completa |
+| Login | Web (municipalidad) | ✅ Completa |
+| Dashboard / Resumen (KPIs + mapa + categorías) | Web (municipalidad) | ✅ Completa |
+| Bandeja de reportes (tabla) | Web (municipalidad) | ✅ Completa |
+| Detalle de reporte (staff) + panel de IA | Web (municipalidad) | ✅ Completa |
+| Cola de prioridad IA | Web (municipalidad) | ✅ Completa |
+| Analíticas | Web (municipalidad) | ✅ Completa |
+| Mapa | Web (municipalidad) | ✅ Completa |
+| Configuración | Web (municipalidad) | ✅ Completa |
+
+**Pendiente (no bloqueante):** verificar visualmente el pulido fino (ver lista de mejoras
+más abajo — gráfico de tendencia, donut de estados, consistencia de esquinas, nav en
+píldora en hover) — no se confirmó si se aplicó todo. Revisar con calma antes de la
+entrega de Figma en semana 6/9.
+
+**Colaboración:** acceso de Rony Jhostin Quintana Llanque al archivo aprobado el
+2026-09-11 (lo solicitó él mismo desde su cuenta).
+
+## 2.6-C Interactividad — Prototipo conectado (2026-09-11)
+
+Feedback de Oscar: el diseño se sentía "genérico, solo cuadros". Investigado en la web
+(tendencias UI 2026 + Smart Animate de Figma) y se decidió priorizar **interactividad real**
+primero (más impacto para la sustentación, menos costo de créditos que rediseñar).
+
+**✅ Hecho — 21 conexiones de Prototipo con Smart Animate (transición 0.35s, ease-out),
+probadas en vivo y funcionando:**
+- Móvil: FAB "+" (Inicio → Reportar) · botón "Enviar reporte" (→ Reporte Enviado) · 4
+  tarjetas de "Mis Reportes" (→ Detalle) · botón "←" de Detalle (→ Mis Reportes) · fila
+  "Notificaciones" de Perfil (→ Notificaciones).
+- Web: botón "Iniciar sesión" (Login → Dashboard) · 5 filas de "Bandeja de Reportes"
+  (→ Detalle Staff) · botón "← Volver" de Detalle Staff (→ Bandeja).
+- **Verificado en modo Presentación de Figma:** el flujo Inicio → Reportar → Reporte
+  Enviado corre completo con animación fluida real, no son solo imágenes estáticas.
+
+**⏳ Pendiente (MCP se agotó de nuevo a mitad de tarea) — IDs ya descubiertos, listos para
+usar apenas haya cupo:**
+- Conectar la barra lateral (sidebar) de **Dashboard** (`13:2`) y **Bandeja** (`13:64`) a
+  sus pantallas correspondientes. IDs de los textos de nav ya descubiertos:
+  - Dashboard: `13:7` Bandeja→13:64 · `13:8` Cola→23:265 · `13:9` Mapa→23:392 ·
+    `13:10` Analíticas→23:131 · `13:11` Config→23:482
+  - Bandeja: `13:69` Bandeja(self, omitir) · `13:70` Cola→23:265 · `13:71` Mapa→23:392 ·
+    `13:72` Analíticas→23:131 · `13:73` Config→23:482
+- Conectar sidebar de **Cola de Prioridad IA** (`23:265`), **Analíticas** (`23:131`),
+  **Mapa** (`23:392`) y **Configuración** (`23:482`) — el agente nativo las construyó con
+  estructura anidada distinta; hay que hacer `findAllWithCriteria({types:['TEXT']})` dentro
+  de cada sidebar para ubicar los textos exactos antes de conectar (no se alcanzó a hacer).
+- La pantalla "Detalle de Reporte (Staff)" (`13:143`) tiene un sidebar sin ítems de
+  navegación (`13:144`, solo el logo) — falta agregarle los mismos 6 ítems que las demás.
+- Bottom nav móvil (Inicio/Reportes/Perfil, frame `3:41` en Inicio) — no se conectó aún,
+  cada pantalla móvil tiene su propio bottom nav sin wire-up entre sí.
+
+**Bloqueo:** MCP (API de Claude) se agotó de nuevo tras esta sesión — mismo límite mensual
+de antes. El agente nativo de Figma también sigue bloqueado hasta el **30 sept 2026**
+(confirmado en pantalla, no es diario como se creyó antes — corrección del dato anterior).
+
+**Decisión (2026-09-11):** el pulido visual (bento grid, iconos reales, esquinas squircle)
+**se pospone**. El prototipo ya cumple el requisito del curso (funcional y conectado);
+se retoma el pulido más adelante, cuando haya créditos disponibles o antes de la entrega
+de semana 6/9. Mientras tanto, foco en avanzar con el software real (ver 2.6-D).
+
+## 2.6-D Exploración: n8n para automatizar el módulo de IA
+
+Se está explorando usar **n8n** (herramienta de automatización de flujos, gratis en su
+versión Cloud con prueba de 14 días) para implementar partes del backend sin programar
+todo desde cero. Cuenta creada: `fixmycity.app.n8n.cloud`.
+
+**Primer flujo en construcción:** clasificador de reportes con IA — un webhook recibe la
+descripción del reporte, la manda a un modelo de IA (Claude/OpenAI) para clasificar
+categoría + urgencia, y devuelve el resultado en JSON. Esto implementaría el Resultado 3
+del proyecto sin programar un backend completo.
+
+**Otros usos identificados para más adelante:** notificaciones al vecino por cambio de
+estado, geocodificación de direcciones, reporte semanal automático para el gerente
+municipal.
+
+**✅ Segundo flujo construido y probado: "Vencido Alert Checker"**
+Automatiza la alerta de "Vencido" (revisión diaria programada). Estructura:
+`Run Once Daily` (disparador diario) → `Read All Reports` (lee tabla `reports`) →
+`Overdue En Proceso` (filtra status="En proceso" AND días>15) → `Mark As Vencido`
+(actualiza el estado en la tabla) → `Build Summary` (resumen de IDs marcados).
+
+Probado de extremo a extremo con datos reales en una tabla de ejemplo (5 reportes):
+marcó correctamente R-001 (22 días), R-002 (18 días) y R-005 (25 días) como "Vencido",
+dejando intactos R-003 (9 días, no llega al umbral) y R-004 (ya "Resuelto"). El agente
+detectó y corrigió solo un bug de indexación durante la construcción. Datos de prueba
+restablecidos a su estado original después de verificar. **No publicado aún** — queda
+pausado hasta que se decida activarlo (no corre automáticamente todavía).
+
+**Plan de mejoras visuales (para aplicar cuando se libere el límite)** — basado en
+referencias reales revisadas (FixMyStreet.com en vivo, Dribbble "government dashboard",
+Figma Community "mobile apps"):
+1. **Sidebar del panel web:** cambiar los ítems de navegación a "píldora" redondeada también
+   en estado hover, no solo activo (visto en referencia "Orix Creative", Dribbble).
+2. **Dashboard:** agregar un **gráfico de línea de tendencia** (reportes por semana/mes),
+   además de las barras de categorías ya construidas — los dashboards de referencia
+   priorizan un gráfico de tendencia grande como elemento principal.
+3. **Gráfico de dona (donut)** mostrando la proporción de reportes por estado (Recibido/En
+   proceso/Resuelto/Vencido) — refuerza visualmente el sistema de estados que es el
+   diferenciador central del producto.
+4. **Consistencia de esquinas:** unificar el radio de esquina de todas las tarjetas en 14-16px
+   (algunas quedaron en 10-12px).
+5. **Más aire/espaciado** entre secciones del dashboard y la tabla (las referencias usan más
+   padding del que aplicamos).
+
+## 2.6-E Exploración: v0.dev y Lovable.dev (diseño más pulido)
+
+Feedback de Oscar sobre el prototipo de Figma: se veía "genérico, solo cuadros". Se
+exploraron dos herramientas que generan apps reales (código React/Tailwind) a partir de
+un prompt en lenguaje natural, buscando un resultado visualmente más "hecho con IA".
+
+**v0.dev (Vercel):** creado el proyecto FixMyCity (https://v0.app/oscarolano15-7697/chat/fixmycity-f0sExCN96bC).
+Solo alcanzó a generar la landing page antes de agotar el crédito gratuito (`/reportar` y
+`/panel` quedaron en 404). Se descargó el código de referencia (`FixMyCity.jsx`) con la
+estructura completa que había planeado: constantes de categorías/urgencia/estado,
+clasificador simulado por palabras clave, datos mock de 14 reportes de Lima, vista
+`<CitizenApp>` (home, nuevo reporte, mis reportes, detalle) y vista `<MunicipalApp>`
+(sidebar, KPIs, gráficos con recharts, cajón de detalle de reporte). Planes pagos: Plus
+$30/mes, Business $100/mes/usuario, Enterprise a medida — **no se recomienda pagar**, se
+espera el reinicio del crédito gratuito.
+
+**Lovable.dev (elegido para continuar):** creado el proyecto "FixMyCity Peru"
+(https://lovable.dev/projects/bae3e719-0886-4dc7-999d-419dd3eb712f) con **un solo prompt**
+detallado en español (vista Ciudadano + vista Municipalidad + dirección de diseño:
+moderno, azul/teal, acento coral, iconos reales sin emojis, datos mock realistas de Perú),
+para no gastar de más el límite de **5 créditos diarios** de la cuenta gratuita.
+
+Resultado del primer intento — Lovable generó la app completa con dirección de diseño
+"Postre documental":
+- **Portada (`/`):** hero cinematográfico "La calle es de todos" con CTAs "Reportar desde
+  el barrio" y "Panel municipal".
+- **`/ciudadano`:** formulario rápido de denuncia (categoría, dirección, sector, foto) +
+  lista "Mis reportes" con sus estados.
+- **`/municipalidad`:** panel tipo "command center" con KPIs (Abiertos/Resueltos por
+  categoría), filtros, tabla de expedientes y ficha de detalle con sello "RECIBIDO".
+
+Verificado en vivo navegando la vista previa (sin costo de crédito adicional — navegar no
+consume créditos, solo pedirle cambios a la IA sí). **Regla operativa:** no enviar más
+prompts a Lovable hasta que se reinicien los créditos diarios; cuando se reinicien, agrupar
+todos los cambios pendientes en un solo pedido grande (misma lección aprendida con el
+agente de Figma).
+
+**Pendiente para la próxima sesión de créditos:** conectar el formulario de reporte al
+webhook de n8n "FixMyCity - Classify Report" (clasificación por IA) en vez de datos mock,
+y decidir si el desarrollo final se hace sobre este código de Lovable o se usa solo como
+referencia de diseño para programar a mano.
+
+**Prompt "grande" ya preparado** en `material_consulta/prompt_lovable_pendiente.md`
+(mismo patrón que el de Figma): Parte 1 completa el perfil Ciudadano al 100% (foto,
+ubicación, detalle con timeline, conexión al webhook real de n8n) — prioridad porque es
+el requisito de Semana 11 (1 perfil funcionando al 100%). Parte 2 completa Municipalidad
+(cambio de estado en vivo, panel de clasificación IA, login).
+
+**Workflow "FixMyCity - Classify Report" publicado y activo en n8n (2026-09-12).** La
+URL de producción `https://fixmycity.app.n8n.cloud/webhook/fixmycity/report` ya responde
+de verdad — el prompt de la Parte 1 queda listo para pegar tal cual en Lovable en cuanto
+se reinicien los créditos diarios.
+
 ## 2.7 Consejos para no atrasarse
 1. Empezar el código en semana 7, no esperar al final.
 2. No prometer tiempos de resolución que no se pueden garantizar.

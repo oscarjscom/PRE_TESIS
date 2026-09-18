@@ -13,11 +13,10 @@ El vecino reporta un problema urbano (bache, poste malogrado, basura, fuga de ag
 
 ## Estructura de la carpeta
 
-Solo 3 archivos + 1 carpeta:
-
-1. [`PROYECTO.md`](PROYECTO.md) — todo el proyecto en un solo documento: qué pide el curso (cronograma, notas, rúbrica, APA completo) + nuestro plan semana por semana.
+1. [`PROYECTO.md`](PROYECTO.md) — todo el proyecto en un solo documento: qué pide el curso (cronograma, notas, rúbrica, APA completo) + nuestro plan semana por semana + avance del prototipo Figma.
 2. [`SEGUIMIENTO_PROYECTO.md`](SEGUIMIENTO_PROYECTO.md) — bitácora viva: cada avance con fecha + quién lo hizo. **Actualízala cuando avances algo.**
-3. [`material_consulta/`](material_consulta/) — documentos oficiales del curso (Canvas): manual APA completo, plantilla de requisitos (SRS), ciclo de vida del desarrollo de software, método Scoring, formato del plan de proyecto.
+3. [`CAPITULO_1_borrador.md`](CAPITULO_1_borrador.md) — primer borrador de contenido del Capítulo 1 (falta pasar a formato APA final).
+4. [`material_consulta/`](material_consulta/) — documentos oficiales del curso (Canvas): manual APA completo, plantilla de requisitos (SRS), ciclo de vida del desarrollo de software, método Scoring, formato del plan de proyecto.
 
 > Repositorio **privado**. No compartir fuera del equipo.
 > Para agregar avances: edita el archivo que corresponda + anota la entrada en el `SEGUIMIENTO_PROYECTO.md` con fecha y tu nombre.
