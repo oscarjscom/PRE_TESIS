@@ -2,7 +2,7 @@
 
 Repositorio del proyecto de pre-tesis (5.º ciclo, Diseño y Desarrollo de Software — TECSUP, 2026-2).
 
-**Proyecto: FixMyCity** — plataforma de reclamos y seguimiento ciudadano para municipalidades del Perú (inspirada en [FixMyStreet](https://www.fixmystreet.com/), adaptada y escalada para el mercado peruano, empezando por municipalidades).
+**Proyecto: FixMyCity** — aplicación web con inteligencia artificial para clasificar y priorizar reclamos ciudadanos en municipalidades de Lima (inspirada en [FixMyStreet](https://www.fixmystreet.com/), caso piloto: Municipalidad de Ate).
 
 ## Qué hace
 El vecino reporta un problema urbano (bache, poste malogrado, basura, fuga de agua) con foto y ubicación. La municipalidad lo recibe clasificado y priorizado por IA, y le da seguimiento. El vecino ve el estado de su reclamo de forma pública y transparente.

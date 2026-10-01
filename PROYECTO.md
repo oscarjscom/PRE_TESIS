@@ -151,9 +151,9 @@ distintas al ciclo actual (2025-1: semanas 3/6/10/14/14/17; vigente 2026-2: sema
 # PARTE 2 — Nuestro plan de trabajo
 
 > Plan práctico para llegar a la sustentación sin acumular trabajo.
-> **Proyecto: FixMyCity** — plataforma de reclamos y seguimiento ciudadano para
-> municipalidades del Perú, inspirada en [FixMyStreet](https://www.fixmystreet.com/)
-> (StartUp, modelo SaaS multi-municipalidad).
+> **Proyecto: FixMyCity** — aplicación web con inteligencia artificial para clasificar y
+> priorizar reclamos ciudadanos en municipalidades de Lima (caso piloto: Ate), inspirada en
+> [FixMyStreet](https://www.fixmystreet.com/) (StartUp, modelo SaaS multi-municipalidad).
 > **Ritmo objetivo:** ~7 h/semana cada uno.
 
 ## 2.1 Alcance del MVP
@@ -244,10 +244,13 @@ transparencia sobre la demora, no promesa de velocidad.
 
 ## 2.4 Referentes reales (para citar en la documentación)
 - **FixMyStreet** (Reino Unido) — inspiración directa del producto.
-- **SeeClickFix** (EE. UU.) — modelo validado: cobra $1,200–$20,000/año por municipalidad.
+- **SeeClickFix** (EE. UU.) — modelo validado: se vende a gobiernos locales como software 311 (CivicPlus, que lo adquirió en 2019). El rango "$1,200–$20,000/año" que se usaba antes **no tiene fuente verificable**: no citarlo.
+- **VIPA** (Lima, desde 2018) — app peruana de denuncias por video, adoptada por San Isidro, Miraflores y la Municipalidad de Lima. Orientada sobre todo a multas de tránsito; revisión manual y sin seguimiento público. Es el antecedente local que hay que citar y del que hay que diferenciarse (la IA de clasificación y priorización).
 - **Asu Reclamos** (Asunción, Paraguay, enero 2026) — mismo concepto, tendencia regional actual.
-- **Dato de mercado Perú:** solo 199/1,891 municipalidades tienen algo digital; solo 30% tiene mesa de partes virtual (ComexPerú / indicadores.digital.gob.pe, 2026).
-- **Marco legal Perú:** Ley 27444 (TUPA, silencio administrativo, 30 días hábiles) — no aplica a reportes de infraestructura, de ahí la alerta de "vencido".
+- **Dato de rezago digital (verificado 2026-09-28):** apenas 199 de 1891 municipalidades del Perú tenían implementado en 2024 el **Sistema Único de Trámites (SUT)**, la plataforma del TUPA — no "sistemas digitales" en general (ComexPerú, 2025). El dato "30% con mesa de partes virtual" **no tiene fuente**: se retiró.
+- **Dato de Lima (verificado):** Lima Metropolitana tiene 43 distritos; el 60,5% de sus municipalidades distritales no permitía presentar digitalmente solicitudes de acceso a la información pública (Panizo Arana, El Comercio, 2023).
+- **Ate como piloto (verificado):** única municipalidad de un estudio de 2025 que reporta avances oficiales de su Plan de Gobierno Digital, con 92% de cumplimiento (Guerrero et al., 2025). El Comercio (nov. 2025) registró una calle de Ate "20 años sin remodelar".
+- **Marco legal Perú:** Ley 27444 (TUPA, silencio administrativo, 30 días hábiles) — no aplica a reportes de infraestructura, de ahí la alerta de "vencido". Tampoco confundir con el Libro de Reclamaciones del D.S. N.º 007-2020-PCM (quejas sobre la atención de la entidad, también con plazo legal).
 
 ## 2.5 Caso de estudio: Municipalidad Distrital de Ate
 

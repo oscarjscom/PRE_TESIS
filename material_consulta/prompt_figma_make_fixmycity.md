@@ -17,7 +17,7 @@ typography, iconography, and component library — they are two faces of the sam
 not two separate apps.
 
 CONTEXT & PROBLEM
-Most Peruvian municipalities (only 199 of 1,891 have any digital system) have no proper
+Most Peruvian municipalities (only 199 of 1,891 had implemented the national online procedures system in 2024) have no proper
 digital channel for citizens to report urban infrastructure problems — potholes, damaged
 sidewalks, broken streetlights, garbage accumulation, water leaks. Citizens currently
 report via phone calls, paper forms, or informal social media, causing lost reports and
