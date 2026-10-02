@@ -7,6 +7,10 @@ Repositorio del proyecto de pre-tesis (5.º ciclo, Diseño y Desarrollo de Softw
 ## Qué hace
 El vecino reporta un problema urbano (bache, poste malogrado, basura, fuga de agua) con foto y ubicación. La municipalidad lo recibe clasificado y priorizado por IA, y le da seguimiento. El vecino ve el estado de su reclamo de forma pública y transparente.
 
+## Recorrido de la app
+
+![Recorrido de la app FixMyCity: portada, vista ciudadano, mapa público de Ate, panel municipal con clasificación IA, cola de prioridad y analíticas](fixmycity-peru/docs/recorrido-app.gif)
+
 ## Integrantes
 - Olano Paniora Oscar
 - Quintana Llanque Rony Jhostin
