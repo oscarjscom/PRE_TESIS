@@ -7,7 +7,7 @@ Plataforma de reportes ciudadanos para municipalidades de Perú, con dos vistas:
 ## Vista previa
 
 <!-- Reemplazar con el video o captura de pantalla -->
-![Vista previa de FixMyCity](ruta/al/video-o-foto.gif)
+![Recorrido de la app FixMyCity: portada, vista ciudadano, mapa público de Ate, panel municipal con clasificación IA, cola de prioridad y analíticas](fixmycity-peru/docs/recorrido-app.gif)
 
 ## Qué funciona hoy
 
