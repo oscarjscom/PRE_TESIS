@@ -1,24 +1,35 @@
-# FixMyCity Peru
+# FixMyCity Perú
 
-Crea FixMyCity, una plataforma de reportes ciudadanos para municipalidades de Peru (caso de estudio: Ate, Lima), con dos vistas: Ciudadano y Municipalidad.
+> 🚧 Prototipo en desarrollo (~40% de avance) — proyecto de pre-tesis. Caso de estudio: Municipalidad de Ate, Lima.
 
-This project was built with [Lovable](https://lovable.dev).
+Plataforma de reportes ciudadanos para municipalidades de Perú, con dos vistas: **Ciudadano** (reportar incidencias) y **Municipalidad** (gestionarlas).
 
-## Build with Lovable
+## Vista previa
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/bae3e719-0886-4dc7-999d-419dd3eb712f).
+<!-- Reemplazar con el video o captura de pantalla -->
+![Vista previa de FixMyCity](ruta/al/video-o-foto.gif)
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+## Qué funciona hoy
 
-## Development
+- Registro de reportes ciudadanos con foto y ubicación en mapa.
+- Listado y detalle de reportes (`/reportes`, `/reporte/:id`).
+- Panel municipal con cambio de estado e historial de seguimiento.
+- Clasificación automática por IA (categoría y urgencia), con corrección manual y opción de restaurar la sugerencia original.
+- Cola de prioridad ordenada por urgencia (`/cola-prioridad`).
+- Vista de analíticas con gráficos (`/analiticas`).
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Qué falta
+
+- Acceso municipal simulado y cierre de sesión.
+- Gestión compartida y ficha ampliada de Clasificación IA.
+- Iconos, accesibilidad, microinteracciones y estados vacíos.
+- Responsive móvil/tablet y validación integral.
+
+## Cómo correrlo localmente
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
+git clone <url-del-repositorio>
+cd fixmycity-peru
 npm i
 npm run dev
 ```
