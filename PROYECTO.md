@@ -262,9 +262,12 @@ distrito, lo que da ejemplos reales y creíbles para el Cap. 1 y para el prototi
   tributarios, licencias y un libro de reclamaciones genérico — **no tiene** reporte con
   foto + GPS + seguimiento de estado para infraestructura urbana. El vacío que resuelve
   FixMyCity sigue vigente ahí. ([Vecino Digital — Muni Ate](https://www.muniate.gob.pe/vecino-digital/))
-- Existe un **diagnóstico real sobre basura y desorden en Ate**, hecho por una organización
-  local, citable como antecedente del problema.
-  ([Diagnóstico basura Ate](https://ppcate.org.pe/diagnostico-basura.html))
+- **Basura en Ate (fuente académica, verificada 2026-10-02):** según datos del INEI citados por
+  Dipas-Aliaga et al. (2024, LACCEI), Ate es el 3.er distrito de Lima en generación de residuos
+  sólidos; en Huaycán identificaron 44 puntos críticos y la recolección no cubre lo producido.
+  ([DOI 10.18687/LACCEI2024.1.1.583](https://doi.org/10.18687/LACCEI2024.1.1.583)).
+  *Nota:* la página `ppcate.org.pe` que se usaba antes es del **Partido Popular Cristiano de
+  Ate** (partido político), no de una organización neutral: no se cita.
 - **Estadísticas de Lima (encuesta Ipsos / Perú21, agosto 2026)** que justifican los tipos
   de reclamo prioritarios de la app: **18%** de limeños citan el mal estado de pistas y
   veredas como problema principal; **9%** citan el alumbrado público deficiente.
