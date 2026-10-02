@@ -16,3 +16,5 @@ Desktop.ini
 *.env
 .env
 secrets.*
+# App: archivo local de npm (la app usa bun.lock de Lovable)
+fixmycity-peru/package-lock.json
