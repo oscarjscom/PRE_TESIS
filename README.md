@@ -11,14 +11,10 @@ El vecino reporta un problema urbano (bache, poste malogrado, basura, fuga de ag
 - Olano Paniora Oscar
 - Quintana Llanque Rony Jhostin
 
-## Estructura de la carpeta
+## Contenido del repositorio
 
-1. [`PROYECTO.md`](PROYECTO.md) — todo el proyecto en un solo documento: qué pide el curso (cronograma, notas, rúbrica, APA completo) + nuestro plan semana por semana + avance del prototipo Figma.
-2. [`SEGUIMIENTO_PROYECTO.md`](SEGUIMIENTO_PROYECTO.md) — bitácora viva: cada avance con fecha + quién lo hizo. **Actualízala cuando avances algo.**
-3. [`CAPITULO_1_borrador.md`](CAPITULO_1_borrador.md) — texto fuente del Capítulo 1; la versión para entregar, con formato APA de TECSUP, es [`Capitulo_1_FixMyCity.docx`](Capitulo_1_FixMyCity.docx).
-4. [`material_consulta/`](material_consulta/) — documentos oficiales del curso (Canvas): manual APA completo, plantilla de requisitos (SRS), ciclo de vida del desarrollo de software, método Scoring, formato del plan de proyecto.
-5. [`fixmycity-peru/`](fixmycity-peru/) — código y diseño de la app (React + TanStack, mapa con Leaflet, panel municipal con clasificación IA). Copia del repositorio [`oscarjscom/fixmycity-peru`](https://github.com/oscarjscom/fixmycity-peru), que es el que está conectado a Lovable; aquí se actualiza cada vez que se suben cambios de la app.
-6. [`reports/`](reports/) y [`research_notes/`](research_notes/) — investigación del modelo de ingresos (informe y notas con fuentes).
+1. [`Capitulo_1_FixMyCity.docx`](Capitulo_1_FixMyCity.docx) — Capítulo 1 en Word, con el formato del manual APA de TECSUP (entrega de la semana 6).
+2. [`PROYECTO.md`](PROYECTO.md) — todo el proyecto en un solo documento: qué pide el curso (cronograma, notas, rúbrica, APA) + nuestro plan semana por semana + avance del prototipo.
+3. [`fixmycity-peru/`](fixmycity-peru/) — código y diseño de la app (React + TanStack, mapa con Leaflet, panel municipal con clasificación IA). Copia del repositorio [`oscarjscom/fixmycity-peru`](https://github.com/oscarjscom/fixmycity-peru), que es el conectado a Lovable; aquí se actualiza cada vez que se suben cambios de la app. Para correrla: `cd fixmycity-peru`, `npm install` y `npm run dev`.
 
 > Repositorio **privado**. No compartir fuera del equipo.
-> Para agregar avances: edita el archivo que corresponda + anota la entrada en el `SEGUIMIENTO_PROYECTO.md` con fecha y tu nombre.
