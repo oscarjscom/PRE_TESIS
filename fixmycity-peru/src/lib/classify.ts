@@ -1,15 +1,20 @@
-import type { ReportCategory, ReportUrgency, UrgencyCriterion } from "./reports";
+import { URGENCY_CRITERIA, type ReportCategory, type ReportUrgency, type UrgencyCriterion } from "./reports";
 
-const WEBHOOK_URL = "https://fixmycity.app.n8n.cloud/webhook/fixmycity/report";
-const TIMEOUT_MS = 12_000;
+// Clasificación simulada del prototipo: no hay backend ni IA conectada todavía.
+// Imita la salida esperada del motor de IA (categoría, urgencia, criterios y razonamiento).
 
 export interface Classification {
   categoria: ReportCategory;
   urgencia: ReportUrgency;
   razonamiento: string;
   criterios: UrgencyCriterion[];
-  fallback: boolean;
 }
+
+const CATEGORY_KEYWORDS: Array<[ReportCategory, string[]]> = [
+  ["Bache", ["bache", "hueco", "pista", "hundimiento", "asfalto", "cráter"]],
+  ["Basura", ["basura", "desmonte", "residuo", "desperdicio", "botadero", "acumulación"]],
+  ["Alumbrado", ["alumbrado", "poste", "luz", "luminaria", "foco", "oscur"]],
+];
 
 const CRITERIA_KEYWORDS: Record<UrgencyCriterion, string[]> = {
   riesgo: ["accidente", "caída", "cayó", "herid", "peligro", "pinchadura", "oscur", "insegur", "cable", "choque"],
@@ -18,7 +23,12 @@ const CRITERIA_KEYWORDS: Record<UrgencyCriterion, string[]> = {
   magnitud: ["profund", "grande", "enorme", "toda la cuadra", "la cuadra", "varios", "hundimiento", "cráter"],
 };
 
-// Respaldo mientras el workflow de n8n no devuelva "criterios".
+const SIMULATED_DELAY_MS = 600;
+
+function inferCategory(text: string): ReportCategory {
+  return CATEGORY_KEYWORDS.find(([, words]) => words.some((w) => text.includes(w)))?.[0] ?? "Otro";
+}
+
 export function inferCriteria(descripcion: string): UrgencyCriterion[] {
   const text = descripcion.toLowerCase();
   return (Object.keys(CRITERIA_KEYWORDS) as UrgencyCriterion[]).filter((key) =>
@@ -26,78 +36,24 @@ export function inferCriteria(descripcion: string): UrgencyCriterion[] {
   );
 }
 
-function normalizeCriteria(value: unknown): UrgencyCriterion[] | null {
-  if (!Array.isArray(value)) return null;
-  const found = new Set<UrgencyCriterion>();
-  for (const item of value) {
-    const v = String(item).toLowerCase();
-    if (v.includes("riesgo") || v.includes("persona")) found.add("riesgo");
-    if (v.includes("sensible") || v.includes("cercan") || v.includes("lugar")) found.add("sensible");
-    if (v.includes("vía") || v.includes("via")) found.add("via");
-    if (v.includes("magnitud") || v.includes("tamaño")) found.add("magnitud");
-  }
-  return [...found];
-}
-
-function fallbackFor(descripcion: string): Classification {
-  return {
-    categoria: "Otro",
-    urgencia: "Media",
-    razonamiento: "Clasificación automática no disponible; se asignó un valor por defecto. Revísalo manualmente.",
-    criterios: inferCriteria(descripcion),
-    fallback: true,
-  };
-}
-
-function normalizeCategory(value: unknown): ReportCategory {
-  const v = String(value ?? "").toLowerCase();
-  if (v.includes("bache") || v.includes("vial") || v.includes("pista")) return "Bache";
-  if (v.includes("basura") || v.includes("residuo") || v.includes("desmonte")) return "Basura";
-  if (v.includes("alumbrado") || v.includes("luz") || v.includes("poste")) return "Alumbrado";
-  return "Otro";
-}
-
-function normalizeUrgency(value: unknown): ReportUrgency {
-  const v = String(value ?? "").toLowerCase();
-  if (v.includes("alta") || v.includes("high") || v.includes("crít")) return "Alta";
-  if (v.includes("baja") || v.includes("low")) return "Baja";
-  return "Media";
-}
-
-function pick(payload: unknown): Record<string, unknown> {
-  if (Array.isArray(payload)) return (payload[0] ?? {}) as Record<string, unknown>;
-  if (payload && typeof payload === "object") {
-    const obj = payload as Record<string, unknown>;
-    if (obj['output'] && typeof obj['output'] === "object") return obj['output'] as Record<string, unknown>;
-    if (obj['json'] && typeof obj['json'] === "object") return obj['json'] as Record<string, unknown>;
-    return obj;
-  }
-  return {};
+function urgencyFor(criterios: UrgencyCriterion[]): ReportUrgency {
+  if (criterios.length >= 2) return "Alta";
+  if (criterios.length === 1) return "Media";
+  return "Baja";
 }
 
 export async function classifyReport(descripcion: string): Promise<Classification> {
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    const res = await fetch(WEBHOOK_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ descripcion, description: descripcion }),
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-    if (!res.ok) return fallbackFor(descripcion);
-    const text = await res.text();
-    if (!text.trim()) return fallbackFor(descripcion);
-    const data = pick(JSON.parse(text));
-    return {
-      categoria: normalizeCategory(data['categoria'] ?? data['category']),
-      urgencia: normalizeUrgency(data['urgencia'] ?? data['urgency']),
-      razonamiento: String(data['razonamiento'] ?? data['reasoning'] ?? "Clasificado automáticamente."),
-      criterios: normalizeCriteria(data['criterios'] ?? data['criteria']) ?? inferCriteria(descripcion),
-      fallback: false,
-    };
-  } catch {
-    return fallbackFor(descripcion);
-  }
+  await new Promise((resolve) => setTimeout(resolve, SIMULATED_DELAY_MS));
+  const text = descripcion.toLowerCase();
+  const categoria = inferCategory(text);
+  const criterios = inferCriteria(descripcion);
+  const urgencia = urgencyFor(criterios);
+  const motivos = URGENCY_CRITERIA.filter(({ key }) => criterios.includes(key)).map(({ label }) =>
+    label.toLowerCase(),
+  );
+  const razonamiento =
+    motivos.length > 0
+      ? `Clasificación simulada del prototipo: urgencia ${urgencia.toLowerCase()} porque la descripción indica ${motivos.join(", ")}.`
+      : `Clasificación simulada del prototipo: urgencia ${urgencia.toLowerCase()}; la descripción no menciona riesgos, lugares sensibles, vía principal ni un daño grande.`;
+  return { categoria, urgencia, razonamiento, criterios };
 }
