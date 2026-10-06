@@ -152,10 +152,11 @@ distintas al ciclo actual (2025-1: semanas 3/6/10/14/14/17; vigente 2026-2: sema
 
 > Plan práctico para llegar a la sustentación sin acumular trabajo.
 > **Proyecto: FixMyCity** — aplicación web con inteligencia artificial para clasificar y
-> priorizar reportes ciudadanos de infraestructura urbana en municipalidades de Lima, caso
-> piloto Ate, inspirada en [FixMyStreet](https://www.fixmystreet.com/) (StartUp, modelo SaaS).
+> priorizar reportes ciudadanos de infraestructura urbana en la Municipalidad Distrital de
+> Ate, inspirada en [FixMyStreet](https://www.fixmystreet.com/) (StartUp, modelo SaaS).
 > **Enfoque (indicación del asesor, 2026-10-06):** la problemática y la validación se
-> argumentan solo con datos de Ate; Lima queda como proyección de crecimiento.
+> argumentan solo con datos de Ate; Lima queda como proyección de crecimiento. Título
+> aprobado por el asesor solo con Ate; al escalar, la app se ofrecerá a otros distritos.
 > **Ritmo objetivo:** ~7 h/semana cada uno.
 
 ## 2.1 Alcance del MVP
