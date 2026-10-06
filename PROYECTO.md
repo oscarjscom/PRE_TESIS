@@ -152,8 +152,10 @@ distintas al ciclo actual (2025-1: semanas 3/6/10/14/14/17; vigente 2026-2: sema
 
 > Plan práctico para llegar a la sustentación sin acumular trabajo.
 > **Proyecto: FixMyCity** — aplicación web con inteligencia artificial para clasificar y
-> priorizar reclamos ciudadanos en municipalidades de Lima (caso piloto: Ate), inspirada en
-> [FixMyStreet](https://www.fixmystreet.com/) (StartUp, modelo SaaS multi-municipalidad).
+> priorizar reportes ciudadanos de infraestructura urbana en municipalidades de Lima, caso
+> piloto Ate, inspirada en [FixMyStreet](https://www.fixmystreet.com/) (StartUp, modelo SaaS).
+> **Enfoque (indicación del asesor, 2026-10-06):** la problemática y la validación se
+> argumentan solo con datos de Ate; Lima queda como proyección de crecimiento.
 > **Ritmo objetivo:** ~7 h/semana cada uno.
 
 ## 2.1 Alcance del MVP
@@ -406,9 +408,7 @@ usar apenas haya cupo:**
 - Bottom nav móvil (Inicio/Reportes/Perfil, frame `3:41` en Inicio) — no se conectó aún,
   cada pantalla móvil tiene su propio bottom nav sin wire-up entre sí.
 
-**Bloqueo:** MCP (API de Claude) se agotó de nuevo tras esta sesión — mismo límite mensual
-de antes. El agente nativo de Figma también sigue bloqueado hasta el **30 sept 2026**
-(confirmado en pantalla, no es diario como se creyó antes — corrección del dato anterior).
+**Bloqueo:** el agente nativo de Figma quedó sin créditos hasta el **30 sept 2026**.
 
 **Decisión (2026-09-11):** el pulido visual (bento grid, iconos reales, esquinas squircle)
 **se pospone**. El prototipo ya cumple el requisito del curso (funcional y conectado);
@@ -422,7 +422,7 @@ versión Cloud con prueba de 14 días) para implementar partes del backend sin p
 todo desde cero. Cuenta creada: `fixmycity.app.n8n.cloud`.
 
 **Primer flujo en construcción:** clasificador de reportes con IA — un webhook recibe la
-descripción del reporte, la manda a un modelo de IA (Claude/OpenAI) para clasificar
+descripción del reporte, la manda a un modelo de IA (OpenAI) para clasificar
 categoría + urgencia, y devuelve el resultado en JSON. Esto implementaría el Resultado 3
 del proyecto sin programar un backend completo.
 
