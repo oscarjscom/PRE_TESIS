@@ -22,7 +22,7 @@ Una experiencia municipal con acceso simulado, gestión instantánea de expedien
    - Sustituir flechas, checks y símbolos funcionales por iconos Lucide consistentes.
    - Unificar radios, sombras, escala tipográfica, espaciado en múltiplos de 8 y estados de foco.
    - Añadir transiciones de 200 ms, entrada del sello y respeto a reducción de movimiento.
-   - Mejorar el flujo Ciudadano a 375 px y el tablero municipal en tablet, sin alterar rutas ni webhook.
+   - Mejorar el flujo Ciudadano a 375 px y el tablero municipal en tablet, sin alterar rutas.
 
 ## Validación
 - Probar acceso, cierre de sesión, creación de un reporte, aparición en Municipalidad y cambio de estado reflejado en Ciudadano/detalle.
@@ -30,4 +30,4 @@ Una experiencia municipal con acceso simulado, gestión instantánea de expedien
 - Confirmar contraste, foco por teclado, etiquetas e imágenes con texto alternativo.
 
 ## Nota técnica
-El acceso y los reportes seguirán siendo simulados en memoria, como se pidió; recargar la pestaña reinicia los datos. La conexión existente con n8n no se modifica.
+El acceso y los reportes seguirán siendo simulados en memoria, como se pidió; recargar la pestaña reinicia los datos.

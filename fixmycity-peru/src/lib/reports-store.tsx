@@ -42,6 +42,31 @@ export function formatStamp(d: Date) {
   return `${pad(d.getDate())} ${months[d.getMonth()]} ${d.getFullYear()} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+const STAMP_MONTHS = [
+  "ENE",
+  "FEB",
+  "MAR",
+  "ABR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AGO",
+  "SET",
+  "OCT",
+  "NOV",
+  "DIC",
+];
+
+export function parseStamp(stamp?: string): Date | null {
+  if (!stamp) return null;
+  const m = stamp.match(/(\d{2}) (\w{3}) (\d{4})(?:\s*·\s*(\d{2}):(\d{2}))?/);
+  if (!m) return null;
+  const [, day, mon, year, h, min] = m;
+  const monthIndex = STAMP_MONTHS.indexOf(mon ?? "");
+  if (monthIndex < 0) return null;
+  return new Date(Number(year), monthIndex, Number(day), Number(h ?? 0), Number(min ?? 0));
+}
+
 export function ReportsProvider({ children }: { children: ReactNode }) {
   const [reports, setReports] = useState<Report[]>(initialReports);
 

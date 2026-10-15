@@ -1,5 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import heroAte from "@/assets/hero-ate.jpg";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { LandingCarousel } from "@/components/LandingCarousel";
+import { ReportPhoto } from "@/components/ReportPhoto";
+import { initialReports } from "@/lib/reports";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -8,7 +11,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Plataforma de reportes ciudadanos de la Municipalidad de Ate, Lima. Reporta baches, basura y alumbrado con foto y seguimiento de expediente.",
+          "Plataforma de reportes ciudadanos de la Municipalidad de Ate, Lima. Reporta baches, veredas dañadas, basura y alumbrado con foto y seguimiento.",
       },
       { property: "og:title", content: "FixMyCity Ate — La calle es de todos" },
       {
@@ -25,143 +28,149 @@ export const Route = createFileRoute("/")({
 
 function LandingPage() {
   return (
-    <div className="min-h-screen bg-ink text-paper">
-      <header className="relative overflow-hidden">
-        <img
-          src={heroAte}
-          alt="Calle de un barrio de Ate al anochecer con grietas en el asfalto"
-          className="absolute inset-0 h-full w-full object-cover"
-          width={1920}
-          height={1080}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/70 to-ink/30" />
-
-        <nav className="relative z-10 flex h-16 items-center justify-between border-b border-paper/15 px-8 md:px-14">
-          <div className="flex items-center gap-3">
-            <span className="grid size-8 place-items-center rounded-full border-2 border-signal font-display text-sm text-signal">
+    <div className="landing-page min-h-dvh bg-paper text-ink">
+      <header className="landing-header">
+        <nav
+          aria-label="Navegación principal"
+          className="landing-nav mx-auto flex items-center justify-between px-5 sm:px-8"
+        >
+          <Link to="/" className="landing-brand focus-ring" aria-label="FixMyCity Ate, inicio">
+            <span className="landing-mark" aria-hidden="true">
               A
             </span>
-            <span className="text-lg font-black tracking-tight">FixMyCity</span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-paper/50">
-              Municipalidad de Ate
+            <span>
+              <span className="block text-lg font-extrabold tracking-tight">FixMyCity</span>
+              <span className="landing-brand-caption">Municipalidad de Ate</span>
             </span>
-          </div>
-          <div className="hidden items-center gap-4 font-mono text-[10px] uppercase tracking-[0.2em] text-paper/50 sm:flex">
-            <span>Lima, Perú</span>
-            <span className="size-1 rounded-full bg-signal" />
-            <span>Est. 2024</span>
+          </Link>
+          <div className="flex items-center gap-4 sm:gap-7">
+            <Link to="/reportes" className="landing-nav-link hidden sm:inline-flex">
+              Reportes públicos
+            </Link>
+            <Link to="/municipalidad" className="landing-nav-link hidden md:inline-flex">
+              Portal municipal
+            </Link>
+            <Link to="/ciudadano" className="landing-nav-cta">
+              Reportar <ArrowRight size={16} aria-hidden="true" />
+            </Link>
           </div>
         </nav>
-
-        <div className="relative z-10 px-8 pb-24 pt-16 md:px-14 md:pb-32 md:pt-24">
-          <div className="mb-6 flex items-center gap-3 animate-fmc-up">
-            <span className="inline-flex items-center gap-2 rounded-full border border-signal/60 bg-ink/40 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-signal">
-              <span className="size-1.5 rounded-full bg-signal" />
-              Plataforma activa
-            </span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-paper/50">
-              Señalética · Expediente N° 001–1240
-            </span>
-          </div>
-          <h1 className="max-w-[16ch] font-display text-[clamp(3.5rem,13vw,11rem)] leading-[0.82] tracking-tight text-balance animate-fmc-up [animation-delay:60ms]">
-            LA CALLE
-            <br />
-            ES
-            <br />
-            <span className="text-signal">DE TODOS</span>
-          </h1>
-          <div className="mt-10 flex flex-col gap-8 md:flex-row md:items-end">
-            <p className="max-w-[42ch] text-lg leading-snug text-pretty text-paper/75 animate-fmc-up [animation-delay:140ms]">
-              Reporta un bache, una luminaria apagada o la basura acumulada.
-              Cada aviso se convierte en un expediente oficial con seguimiento.
-            </p>
-            <div className="flex flex-wrap gap-3 animate-fmc-up [animation-delay:200ms]">
-              <Link
-                to="/ciudadano"
-                className="group inline-flex items-center gap-2 rounded-md bg-signal px-6 py-3.5 font-bold tracking-tight text-paper transition-colors hover:bg-signal/85"
-              >
-                Reportar desde el barrio{" "}
-                <span className="transition-transform group-hover:translate-x-1">→</span>
-              </Link>
-              <Link
-                to="/municipalidad"
-                className="inline-flex items-center gap-2 rounded-md bg-paper px-6 py-3.5 font-bold tracking-tight text-ink transition-colors hover:bg-paper/85"
-              >
-                Panel municipal
-              </Link>
-            </div>
-          </div>
-        </div>
       </header>
 
-      <section className="grid border-t border-paper/15 sm:grid-cols-3">
-        <Link
-          to="/ciudadano"
-          className="group flex items-center justify-between gap-4 border-b border-paper/15 px-8 py-8 transition-colors hover:bg-paper/5 md:px-14 sm:border-b-0 sm:border-r"
-        >
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-paper/50">
-              Vista 01
+      <main className="landing-main">
+        <section className="landing-hero mx-auto grid items-center gap-10 px-5 py-12 sm:px-8 md:py-16 lg:grid-cols-[0.82fr_1.18fr] lg:gap-12">
+          <div className="landing-copy">
+            <p className="landing-eyebrow">
+              <span className="landing-live-dot" />
+              Distrito de Ate · Lima
             </p>
-            <p className="mt-1 text-lg font-semibold tracking-tight">Vista Ciudadano</p>
-            <p className="mt-0.5 text-[13px] text-paper/60">
-              Reporta con foto, dirección y sigue tu expediente.
+            <h1 className="landing-title text-balance">
+              Una ciudad más cuidada empieza <span>con un aviso.</span>
+            </h1>
+            <p className="landing-description">
+              ¿Un bache, una vereda dañada, una luminaria apagada o basura acumulada? Cuéntanos qué
+              ocurre en Ate y sigue el avance de tu reporte.
             </p>
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <Link to="/ciudadano" className="landing-primary-action">
+                Reportar un problema <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+              <Link to="/reportes" className="landing-secondary-action">
+                Explorar reportes <ArrowUpRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+            <div className="landing-categories" aria-label="Problemas que puedes reportar">
+              <span>Baches</span>
+              <span>Veredas</span>
+              <span>Alumbrado</span>
+              <span>Limpieza pública</span>
+            </div>
           </div>
-          <span className="shrink-0 text-2xl text-signal transition-transform group-hover:translate-x-1">
-            →
-          </span>
-        </Link>
-        <Link
-          to="/municipalidad"
-          className="group flex items-center justify-between gap-4 border-b border-paper/15 px-8 py-8 transition-colors hover:bg-paper/5 md:px-14 sm:border-b-0 sm:border-r"
-        >
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-paper/50">
-              Vista 02
-            </p>
-            <p className="mt-1 text-lg font-semibold tracking-tight">
-              Vista Municipalidad
-            </p>
-            <p className="mt-0.5 text-[13px] text-paper/60">
-              Tablero de incidencias, zonas, prioridades y métricas.
-            </p>
-          </div>
-          <span className="shrink-0 text-2xl text-signal transition-transform group-hover:translate-x-1">
-            →
-          </span>
-        </Link>
-        <Link
-          to="/reportes"
-          className="group flex items-center justify-between gap-4 px-8 py-8 transition-colors hover:bg-paper/5 md:px-14"
-        >
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-paper/50">
-              Vista 03
-            </p>
-            <p className="mt-1 text-lg font-semibold tracking-tight">
-              Reportes públicos
-            </p>
-            <p className="mt-0.5 text-[13px] text-paper/60">
-              Todos los reportes de Ate y su ubicación en el mapa.
-            </p>
-          </div>
-          <span className="shrink-0 text-2xl text-signal transition-transform group-hover:translate-x-1">
-            →
-          </span>
-        </Link>
-      </section>
 
-      <footer className="flex flex-col items-center justify-between gap-4 border-t border-paper/15 px-8 py-8 md:flex-row md:px-14">
-        <div className="flex items-center gap-3">
-          <span className="grid size-7 place-items-center rounded-full border-2 border-signal font-display text-xs text-signal">
-            A
-          </span>
-          <span className="font-black tracking-tight">FixMyCity</span>
-        </div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-paper/40">
-          Municipalidad de Ate · Lima, Perú
-        </p>
+          <LandingCarousel />
+        </section>
+
+        <section className="landing-paths mx-auto px-5 pb-16 sm:px-8 md:pb-20">
+          <div className="landing-section-heading">
+            <div>
+              <p className="landing-eyebrow">Atención vecinal · Ate</p>
+              <h2>Reporta y sigue cada paso.</h2>
+            </div>
+            <p>Ubicación, descripción y seguimiento en un solo flujo para el distrito de Ate.</p>
+          </div>
+          <div className="landing-community-grid">
+            <section className="landing-how-panel" aria-labelledby="landing-how-title">
+              <p className="landing-path-number">ASÍ FUNCIONA</p>
+              <h3 id="landing-how-title">Tres pasos, sin perder el hilo.</h3>
+              <ol className="landing-how-list">
+                <li>
+                  <span>01</span>
+                  <p>Indica la dirección o comparte tu ubicación dentro de Ate.</p>
+                </li>
+                <li>
+                  <span>02</span>
+                  <p>Describe el problema y, si puedes, adjunta una foto.</p>
+                </li>
+                <li>
+                  <span>03</span>
+                  <p>Recibe un expediente y consulta sus cambios de estado.</p>
+                </li>
+              </ol>
+              <div className="landing-how-links">
+                <Link to="/ciudadano" className="landing-primary-action">
+                  Crear reporte <ArrowRight size={17} aria-hidden="true" />
+                </Link>
+                <Link to="/municipalidad" className="landing-municipal-link">
+                  Portal municipal <ArrowUpRight size={15} aria-hidden="true" />
+                </Link>
+              </div>
+            </section>
+
+            <aside className="landing-recent-panel" aria-labelledby="landing-recent-title">
+              <div className="landing-recent-heading">
+                <div>
+                  <p className="landing-path-number">ACTIVIDAD VECINAL</p>
+                  <h3 id="landing-recent-title">Reportes recientes</h3>
+                </div>
+                <Link to="/reportes" aria-label="Ver todos los reportes de Ate">
+                  Ver mapa <ArrowUpRight size={15} aria-hidden="true" />
+                </Link>
+              </div>
+              <ul className="landing-recent-list">
+                {initialReports.slice(0, 3).map((report) => (
+                  <li key={report.id}>
+                    <Link
+                      to="/reporte/$id"
+                      params={{ id: report.id }}
+                      className="landing-recent-row"
+                    >
+                      <ReportPhoto report={report} className="landing-recent-photo" compact />
+                      <span className="landing-recent-copy">
+                        <span className="landing-recent-meta">
+                          {report.zone} · {report.category}
+                        </span>
+                        <span className="landing-recent-address">{report.address}</span>
+                      </span>
+                      <span className="landing-recent-status">{report.status}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="landing-recent-note">
+                Los expedientes son referenciales. Las fotos muestran lugares de Ate, no cada
+                incidencia.
+              </p>
+            </aside>
+          </div>
+        </section>
+      </main>
+
+      <footer className="landing-footer px-5 sm:px-8">
+        <span className="font-bold tracking-tight">
+          FixMyCity <span className="font-normal">· Ate</span>
+        </span>
+        <span>Una herramienta para cuidar el lugar que compartimos.</span>
+        <span>Lima, Perú</span>
       </footer>
     </div>
   );

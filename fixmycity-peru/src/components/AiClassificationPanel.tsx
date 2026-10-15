@@ -17,10 +17,6 @@ const urgencyStyle: Record<ReportUrgency, string> = {
   Baja: "bg-safe/15 text-safe",
 };
 
-function confidenceFor(report: Report) {
-  return 84 + (report.id.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0) % 13);
-}
-
 export function AiClassificationPanel({ report }: { report: Report }) {
   const { correctClassification, restoreAiClassification } = useReports();
   const [editing, setEditing] = useState(false);
@@ -33,7 +29,6 @@ export function AiClassificationPanel({ report }: { report: Report }) {
   const aiUrgency = report.aiUrgency ?? currentUrgency;
   const criteria = report.criteria ?? [];
   const corrected = Boolean(report.correction);
-  const confidence = confidenceFor(report);
 
   function startEditing() {
     setCategory(report.category);
@@ -53,23 +48,27 @@ export function AiClassificationPanel({ report }: { report: Report }) {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <BrainCircuit aria-hidden="true" className="text-signal" size={20} />
-          <h3 className="font-display text-2xl">Clasificación IA</h3>
+          <h3 className="font-display text-2xl">Sugerencia de clasificación</h3>
         </div>
         {corrected ? (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-warning/20 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-warning-strong">
             <UserCheck aria-hidden="true" size={12} /> Corregida por personal
           </span>
         ) : (
-          <span className="rounded-full bg-signal/15 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-signal">
-            Asignada por IA
+          <span className="rounded-full bg-signal/15 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-signal-strong">
+            Reglas de texto
           </span>
         )}
       </div>
 
       {editing ? (
-        <form onSubmit={handleSave} className="space-y-5 text-sm" aria-label="Corregir clasificación">
+        <form
+          onSubmit={handleSave}
+          className="space-y-5 text-sm"
+          aria-label="Corregir clasificación"
+        >
           <fieldset>
-            <legend className="mb-2 text-ink/55">Categoría</legend>
+            <legend className="mb-2 text-ink/65">Categoría</legend>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {ALL_CATEGORIES.map((item) => (
                 <Button
@@ -85,12 +84,14 @@ export function AiClassificationPanel({ report }: { report: Report }) {
               ))}
             </div>
             {category !== aiCategory && (
-              <p className="mt-1.5 font-mono text-[10px] text-ink/50">La IA había asignado: {aiCategory}</p>
+              <p className="mt-1.5 font-mono text-[10px] text-ink/65">
+                La simulación había sugerido: {aiCategory}
+              </p>
             )}
           </fieldset>
 
           <fieldset>
-            <legend className="mb-2 text-ink/55">Urgencia</legend>
+            <legend className="mb-2 text-ink/65">Urgencia</legend>
             <div className="grid grid-cols-3 gap-2">
               {ALL_URGENCIES.map((item) => (
                 <Button
@@ -106,19 +107,21 @@ export function AiClassificationPanel({ report }: { report: Report }) {
               ))}
             </div>
             {urgency !== aiUrgency && (
-              <p className="mt-1.5 font-mono text-[10px] text-ink/50">La IA había asignado: {aiUrgency}</p>
+              <p className="mt-1.5 font-mono text-[10px] text-ink/65">
+                La simulación había sugerido: {aiUrgency}
+              </p>
             )}
           </fieldset>
 
           <label className="block">
-            <span className="mb-2 block text-ink/55">Motivo de la corrección (opcional)</span>
+            <span className="mb-2 block text-ink/65">Motivo de la corrección (opcional)</span>
             <textarea
               value={note}
               onChange={(event) => setNote(event.target.value)}
               rows={2}
               maxLength={200}
               placeholder="Ej.: está frente a un colegio, se eleva a Alta."
-              className="w-full rounded-md border border-ink/20 bg-paper px-3 py-2 text-ink outline-none transition duration-200 placeholder:text-ink/35 focus:border-signal focus:ring-2 focus:ring-signal/30"
+              className="w-full rounded-md border border-ink/20 bg-paper px-3 py-2 text-ink outline-none transition duration-200 placeholder:text-ink/60 focus:border-signal focus:ring-2 focus:ring-signal/30"
             />
           </label>
 
@@ -135,32 +138,36 @@ export function AiClassificationPanel({ report }: { report: Report }) {
         <>
           <dl className="grid grid-cols-2 gap-4 text-sm">
             <div>
-              <dt className="text-ink/55">Categoría</dt>
+              <dt className="text-ink/65">Categoría</dt>
               <dd className="mt-1 font-bold">{report.category}</dd>
               {corrected && aiCategory !== report.category && (
-                <dd className="mt-0.5 font-mono text-[10px] text-ink/45">
-                  IA: <span className="line-through">{aiCategory}</span>
+                <dd className="mt-0.5 font-mono text-[10px] text-ink/65">
+                  Sugerencia inicial: <span className="line-through">{aiCategory}</span>
                 </dd>
               )}
             </div>
             <div>
-              <dt className="text-ink/55">Urgencia</dt>
+              <dt className="text-ink/65">Urgencia</dt>
               <dd className="mt-1">
-                <span className={`inline-flex rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold uppercase ${urgencyStyle[currentUrgency]}`}>
+                <span
+                  className={`inline-flex rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold uppercase ${urgencyStyle[currentUrgency]}`}
+                >
                   {currentUrgency}
                 </span>
               </dd>
               {corrected && aiUrgency !== currentUrgency && (
-                <dd className="mt-1 font-mono text-[10px] text-ink/45">
-                  IA: <span className="line-through">{aiUrgency}</span>
+                <dd className="mt-1 font-mono text-[10px] text-ink/65">
+                  Sugerencia inicial: <span className="line-through">{aiUrgency}</span>
                 </dd>
               )}
             </div>
 
             <div className="col-span-2">
-              <dt className="flex justify-between text-ink/55">
+              <dt className="flex justify-between text-ink/65">
                 <span>Criterios de urgencia detectados</span>
-                <span className="font-mono text-[10px] font-semibold text-ink">{criteria.length} de 4</span>
+                <span className="font-mono text-[10px] font-semibold text-ink">
+                  {criteria.length} de 4
+                </span>
               </dt>
               <dd className="mt-2">
                 <ul className="grid gap-1.5 sm:grid-cols-2">
@@ -170,10 +177,14 @@ export function AiClassificationPanel({ report }: { report: Report }) {
                       <li
                         key={key}
                         title={hint}
-                        className={`flex items-start gap-2 rounded-md px-2 py-1.5 ${met ? "bg-signal/10 font-semibold text-ink" : "text-ink/40"}`}
+                        className={`flex items-start gap-2 rounded-md px-2 py-1.5 ${met ? "bg-signal/10 font-semibold text-ink" : "text-ink/65"}`}
                       >
                         {met ? (
-                          <CheckCircle2 aria-hidden="true" size={15} className="mt-0.5 shrink-0 text-signal" />
+                          <CheckCircle2
+                            aria-hidden="true"
+                            size={15}
+                            className="mt-0.5 shrink-0 text-signal"
+                          />
                         ) : (
                           <Circle aria-hidden="true" size={15} className="mt-0.5 shrink-0" />
                         )}
@@ -189,35 +200,28 @@ export function AiClassificationPanel({ report }: { report: Report }) {
             </div>
 
             <div className="col-span-2">
-              <dt className="text-ink/55">Razonamiento de la IA</dt>
+              <dt className="text-ink/65">Criterios de la simulación</dt>
               <dd className="mt-1 leading-6">
-                {report.reasoning ?? "Clasificación basada en la descripción escrita por el vecino."}
+                {report.reasoning ??
+                  "Clasificación basada en la descripción escrita por el vecino."}
               </dd>
             </div>
 
             {corrected && report.correction ? (
               <div className="col-span-2 rounded-md border-l-4 border-l-warning bg-warning/10 px-3 py-2">
-                <dt className="font-mono text-[10px] uppercase text-ink/55">
+                <dt className="font-mono text-[10px] uppercase text-ink/65">
                   Corrección · {report.correction.by} · {report.correction.date}
                 </dt>
-                <dd className="mt-1 leading-6">{report.correction.note ?? "Sin motivo indicado."}</dd>
-              </div>
-            ) : (
-              <div className="col-span-2">
-                <dt className="flex justify-between text-ink/55">
-                  <span>Confianza</span>
-                  <span className="font-mono font-semibold text-ink">{confidence}%</span>
-                </dt>
-                <dd className="mt-2">
-                  <progress className="h-2 w-full accent-signal" max={100} value={confidence} aria-label={`Confianza ${confidence} por ciento`} />
+                <dd className="mt-1 leading-6">
+                  {report.correction.note ?? "Sin motivo indicado."}
                 </dd>
               </div>
-            )}
+            ) : null}
           </dl>
 
-          <p className="mt-4 text-xs leading-5 text-ink/50">
-            La IA clasifica a partir de la descripción en texto; no analiza la foto. El personal
-            puede corregir el resultado.
+          <p className="mt-4 text-xs leading-5 text-ink/65">
+            La sugerencia se calcula con reglas de texto; no analiza la fotografía. El personal
+            puede revisar y corregir la clasificación.
           </p>
 
           <div className="mt-4 flex flex-wrap gap-2">
@@ -225,8 +229,13 @@ export function AiClassificationPanel({ report }: { report: Report }) {
               <PencilLine aria-hidden="true" /> Corregir clasificación
             </Button>
             {corrected && (
-              <Button type="button" size="sm" variant="ghost" onClick={() => restoreAiClassification(report.id)}>
-                <RotateCcw aria-hidden="true" /> Restaurar valor de la IA
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => restoreAiClassification(report.id)}
+              >
+                <RotateCcw aria-hidden="true" /> Restaurar sugerencia inicial
               </Button>
             )}
           </div>

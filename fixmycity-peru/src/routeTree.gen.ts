@@ -13,7 +13,10 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AnaliticasRouteImport } from './routes/analiticas'
 import { Route as CiudadanoRouteImport } from './routes/ciudadano'
 import { Route as ColaPrioridadRouteImport } from './routes/cola-prioridad'
+import { Route as ConfiguracionRouteImport } from './routes/configuracion'
 import { Route as MunicipalidadRouteImport } from './routes/municipalidad'
+import { Route as NotificacionesRouteImport } from './routes/notificaciones'
+import { Route as PerfilRouteImport } from './routes/perfil'
 import { Route as ReportesRouteImport } from './routes/reportes'
 import { Route as ReporteIdRouteImport } from './routes/reporte.$id'
 
@@ -37,9 +40,24 @@ const ColaPrioridadRoute = ColaPrioridadRouteImport.update({
   path: '/cola-prioridad',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConfiguracionRoute = ConfiguracionRouteImport.update({
+  id: '/configuracion',
+  path: '/configuracion',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MunicipalidadRoute = MunicipalidadRouteImport.update({
   id: '/municipalidad',
   path: '/municipalidad',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificacionesRoute = NotificacionesRouteImport.update({
+  id: '/notificaciones',
+  path: '/notificaciones',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PerfilRoute = PerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportesRoute = ReportesRouteImport.update({
@@ -58,7 +76,10 @@ export interface FileRoutesByFullPath {
   '/analiticas': typeof AnaliticasRoute
   '/ciudadano': typeof CiudadanoRoute
   '/cola-prioridad': typeof ColaPrioridadRoute
+  '/configuracion': typeof ConfiguracionRoute
   '/municipalidad': typeof MunicipalidadRoute
+  '/notificaciones': typeof NotificacionesRoute
+  '/perfil': typeof PerfilRoute
   '/reportes': typeof ReportesRoute
   '/reporte/$id': typeof ReporteIdRoute
 }
@@ -67,7 +88,10 @@ export interface FileRoutesByTo {
   '/analiticas': typeof AnaliticasRoute
   '/ciudadano': typeof CiudadanoRoute
   '/cola-prioridad': typeof ColaPrioridadRoute
+  '/configuracion': typeof ConfiguracionRoute
   '/municipalidad': typeof MunicipalidadRoute
+  '/notificaciones': typeof NotificacionesRoute
+  '/perfil': typeof PerfilRoute
   '/reportes': typeof ReportesRoute
   '/reporte/$id': typeof ReporteIdRoute
 }
@@ -77,7 +101,10 @@ export interface FileRoutesById {
   '/analiticas': typeof AnaliticasRoute
   '/ciudadano': typeof CiudadanoRoute
   '/cola-prioridad': typeof ColaPrioridadRoute
+  '/configuracion': typeof ConfiguracionRoute
   '/municipalidad': typeof MunicipalidadRoute
+  '/notificaciones': typeof NotificacionesRoute
+  '/perfil': typeof PerfilRoute
   '/reportes': typeof ReportesRoute
   '/reporte/$id': typeof ReporteIdRoute
 }
@@ -88,7 +115,10 @@ export interface FileRouteTypes {
     | '/analiticas'
     | '/ciudadano'
     | '/cola-prioridad'
+    | '/configuracion'
     | '/municipalidad'
+    | '/notificaciones'
+    | '/perfil'
     | '/reportes'
     | '/reporte/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -97,7 +127,10 @@ export interface FileRouteTypes {
     | '/analiticas'
     | '/ciudadano'
     | '/cola-prioridad'
+    | '/configuracion'
     | '/municipalidad'
+    | '/notificaciones'
+    | '/perfil'
     | '/reportes'
     | '/reporte/$id'
   id:
@@ -106,7 +139,10 @@ export interface FileRouteTypes {
     | '/analiticas'
     | '/ciudadano'
     | '/cola-prioridad'
+    | '/configuracion'
     | '/municipalidad'
+    | '/notificaciones'
+    | '/perfil'
     | '/reportes'
     | '/reporte/$id'
   fileRoutesById: FileRoutesById
@@ -116,7 +152,10 @@ export interface RootRouteChildren {
   AnaliticasRoute: typeof AnaliticasRoute
   CiudadanoRoute: typeof CiudadanoRoute
   ColaPrioridadRoute: typeof ColaPrioridadRoute
+  ConfiguracionRoute: typeof ConfiguracionRoute
   MunicipalidadRoute: typeof MunicipalidadRoute
+  NotificacionesRoute: typeof NotificacionesRoute
+  PerfilRoute: typeof PerfilRoute
   ReportesRoute: typeof ReportesRoute
   ReporteIdRoute: typeof ReporteIdRoute
 }
@@ -151,11 +190,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ColaPrioridadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/configuracion': {
+      id: '/configuracion'
+      path: '/configuracion'
+      fullPath: '/configuracion'
+      preLoaderRoute: typeof ConfiguracionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/municipalidad': {
       id: '/municipalidad'
       path: '/municipalidad'
       fullPath: '/municipalidad'
       preLoaderRoute: typeof MunicipalidadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notificaciones': {
+      id: '/notificaciones'
+      path: '/notificaciones'
+      fullPath: '/notificaciones'
+      preLoaderRoute: typeof NotificacionesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/perfil': {
+      id: '/perfil'
+      path: '/perfil'
+      fullPath: '/perfil'
+      preLoaderRoute: typeof PerfilRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reportes': {
@@ -180,7 +240,10 @@ const rootRouteChildren: RootRouteChildren = {
   AnaliticasRoute: AnaliticasRoute,
   CiudadanoRoute: CiudadanoRoute,
   ColaPrioridadRoute: ColaPrioridadRoute,
+  ConfiguracionRoute: ConfiguracionRoute,
   MunicipalidadRoute: MunicipalidadRoute,
+  NotificacionesRoute: NotificacionesRoute,
+  PerfilRoute: PerfilRoute,
   ReportesRoute: ReportesRoute,
   ReporteIdRoute: ReporteIdRoute,
 }

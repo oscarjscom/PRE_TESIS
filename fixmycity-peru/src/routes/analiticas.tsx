@@ -13,7 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import { Button } from "@/components/ui/button";
-import { useReports } from "@/lib/reports-store";
+import { parseStamp, useReports } from "@/lib/reports-store";
 import type { ReportCategory } from "@/lib/reports";
 
 export const Route = createFileRoute("/analiticas")({
@@ -30,18 +30,6 @@ export const Route = createFileRoute("/analiticas")({
   component: AnaliticasPage,
 });
 
-const MONTHS = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SET", "OCT", "NOV", "DIC"];
-
-function parseStamp(stamp?: string): Date | null {
-  if (!stamp) return null;
-  const m = stamp.match(/(\d{2}) (\w{3}) (\d{4})(?:\s*·\s*(\d{2}):(\d{2}))?/);
-  if (!m) return null;
-  const [, day, mon, year, h, min] = m;
-  const monthIndex = MONTHS.indexOf(mon ?? "");
-  if (monthIndex < 0) return null;
-  return new Date(Number(year), monthIndex, Number(day), Number(h ?? 0), Number(min ?? 0));
-}
-
 const weeklyTrend = [
   { week: "S1", reportes: 6 },
   { week: "S2", reportes: 9 },
@@ -53,7 +41,7 @@ const weeklyTrend = [
   { week: "S8", reportes: 17 },
 ];
 
-const categories: ReportCategory[] = ["Bache", "Basura", "Alumbrado", "Otro"];
+const categories: ReportCategory[] = ["Bache", "Vereda", "Escalón", "Alumbrado", "Basura", "Fuga de agua", "Otro"];
 
 function AnaliticasPage() {
   const { reports } = useReports();
@@ -115,15 +103,20 @@ function AnaliticasPage() {
 
   return (
     <div className="min-h-screen bg-steel text-paper">
-      <nav className="flex min-h-16 items-center justify-between gap-3 border-b border-paper/15 px-4 py-3 sm:px-8 md:px-10">
+      <nav className="sticky top-0 z-[1100] flex bg-steel/95 backdrop-blur min-h-16 items-center justify-between gap-3 border-b border-paper/15 px-4 py-3 sm:px-8 md:px-10">
         <Link to="/" className="flex items-center gap-3 focus-ring">
-          <span className="grid size-8 place-items-center rounded-full border-2 border-signal font-display text-sm text-signal">
+          <span className="grid size-8 place-items-center rounded-full border-2 border-signal-light font-display text-sm text-signal-light">
             A
           </span>
           <span className="text-lg font-black">FixMyCity</span>
         </Link>
         <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="sm" className="text-paper hover:bg-paper/10 hover:text-paper">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="text-paper hover:bg-paper/10 hover:text-paper"
+          >
             <Link to="/municipalidad">
               <ArrowRight aria-hidden="true" className="rotate-180" /> Panel municipal
             </Link>
@@ -140,23 +133,27 @@ function AnaliticasPage() {
         </div>
       </nav>
 
-      <main className="px-4 py-10 sm:px-8 md:px-10 md:py-12">
+      <main className="page-content px-4 py-10 sm:px-8 md:px-10 md:py-12">
         <header className="mb-8 flex items-end justify-between gap-6 border-b-2 border-paper/20 pb-4">
           <div className="flex items-center gap-4">
-            <span className="font-mono text-xs text-signal">(04)</span>
+            <span className="font-mono text-xs text-signal-light">(04)</span>
             <div>
-              <p className="font-mono text-[10px] uppercase text-paper/60">Métricas</p>
+              <p className="font-mono text-[10px] uppercase text-paper/75">Métricas</p>
               <h1 className="font-display text-4xl leading-none md:text-5xl">Analíticas</h1>
             </div>
           </div>
-          <p className="hidden font-mono text-[10px] uppercase text-paper/60 sm:block">
+          <p className="hidden font-mono text-[10px] uppercase text-paper/75 sm:block">
             Ate, Lima · vista general
           </p>
         </header>
+        <p className="mb-5 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs leading-relaxed text-paper/80">
+          Indicadores calculados sobre registros referenciales; no representan estadísticas
+          operativas de la Municipalidad de Ate.
+        </p>
 
         <div className="mb-8 grid gap-3 sm:grid-cols-2">
           <div className="rounded-md border border-paper/10 bg-ink/40 p-5 shadow-document-dark">
-            <p className="font-mono text-[10px] uppercase text-paper/55">Reportes este periodo</p>
+            <p className="font-mono text-[10px] uppercase text-paper/75">Reportes este periodo</p>
             <div className="mt-2 flex items-end gap-3">
               <p className="font-display text-4xl leading-none">{total}</p>
               <span className="mb-1 flex items-center gap-1 rounded-full bg-safe/20 px-2 py-0.5 font-mono text-[11px] font-semibold text-safe-light">
@@ -165,7 +162,7 @@ function AnaliticasPage() {
             </div>
           </div>
           <div className="rounded-md border border-paper/10 bg-ink/40 p-5 shadow-document-dark">
-            <p className="font-mono text-[10px] uppercase text-paper/55">Tasa de resolución</p>
+            <p className="font-mono text-[10px] uppercase text-paper/75">Tasa de resolución</p>
             <div className="mt-2 flex items-end gap-3">
               <p className="font-display text-4xl leading-none">{resolutionRate}%</p>
               <span
@@ -189,7 +186,7 @@ function AnaliticasPage() {
 
         <div className="mb-6 grid gap-6 xl:grid-cols-12">
           <section className="rounded-md border border-paper/10 bg-ink/40 p-5 shadow-document-dark xl:col-span-7">
-            <p className="mb-4 font-mono text-[10px] uppercase text-paper/55">
+            <p className="mb-4 font-mono text-[10px] uppercase text-paper/75">
               Reportes por semana
             </p>
             <div className="h-64 w-full">
@@ -210,9 +207,9 @@ function AnaliticasPage() {
                   <Line
                     type="monotone"
                     dataKey="reportes"
-                    stroke="#E4572E"
+                    stroke="var(--color-signal-light)"
                     strokeWidth={2.5}
-                    dot={{ r: 3, fill: "#E4572E" }}
+                    dot={{ r: 3, fill: "var(--color-signal-light)" }}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -220,14 +217,20 @@ function AnaliticasPage() {
           </section>
 
           <section className="rounded-md border border-paper/10 bg-ink/40 p-5 shadow-document-dark xl:col-span-5">
-            <p className="mb-4 font-mono text-[10px] uppercase text-paper/55">
-              Reportes por zona
-            </p>
+            <p className="mb-4 font-mono text-[10px] uppercase text-paper/75">Reportes por zona</p>
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={byZone} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(244,240,230,0.1)" />
-                  <XAxis dataKey="zone" stroke="rgba(244,240,230,0.5)" fontSize={10} interval={0} angle={-20} textAnchor="end" height={50} />
+                  <XAxis
+                    dataKey="zone"
+                    stroke="rgba(244,240,230,0.5)"
+                    fontSize={10}
+                    interval={0}
+                    angle={-20}
+                    textAnchor="end"
+                    height={50}
+                  />
                   <YAxis stroke="rgba(244,240,230,0.5)" fontSize={11} allowDecimals={false} />
                   <Tooltip
                     contentStyle={{
@@ -246,7 +249,7 @@ function AnaliticasPage() {
         </div>
 
         <section className="rounded-md border border-paper/10 bg-ink/40 p-5 shadow-document-dark md:p-6">
-          <p className="mb-4 font-mono text-[10px] uppercase text-paper/55">
+          <p className="mb-4 font-mono text-[10px] uppercase text-paper/75">
             Tiempo promedio de resolución por categoría
           </p>
           <div className="divide-y divide-paper/10">
@@ -254,7 +257,7 @@ function AnaliticasPage() {
               <div key={category} className="flex items-center justify-between gap-4 py-3">
                 <p className="text-sm font-bold">{category}</p>
                 <div className="flex items-center gap-3">
-                  <span className="font-mono text-[10px] text-paper/45">
+                  <span className="font-mono text-[10px] text-paper/75">
                     {sample} resuelto{sample === 1 ? "" : "s"}
                   </span>
                   <span className="rounded-full bg-paper/10 px-3 py-1 font-mono text-xs font-semibold text-paper">

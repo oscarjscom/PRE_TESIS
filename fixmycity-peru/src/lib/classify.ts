@@ -1,7 +1,11 @@
-import { URGENCY_CRITERIA, type ReportCategory, type ReportUrgency, type UrgencyCriterion } from "./reports";
+import {
+  URGENCY_CRITERIA,
+  type ReportCategory,
+  type ReportUrgency,
+  type UrgencyCriterion,
+} from "./reports";
 
-// Clasificación simulada del prototipo: no hay backend ni IA conectada todavía.
-// Imita la salida esperada del motor de IA (categoría, urgencia, criterios y razonamiento).
+// Sugiere una categoría y urgencia usando reglas de palabras clave.
 
 export interface Classification {
   categoria: ReportCategory;
@@ -12,15 +16,49 @@ export interface Classification {
 
 const CATEGORY_KEYWORDS: Array<[ReportCategory, string[]]> = [
   ["Bache", ["bache", "hueco", "pista", "hundimiento", "asfalto", "cráter"]],
+  ["Vereda", ["vereda", "acera", "sardinel", "loseta", "pavimento peatonal"]],
   ["Basura", ["basura", "desmonte", "residuo", "desperdicio", "botadero", "acumulación"]],
   ["Alumbrado", ["alumbrado", "poste", "luz", "luminaria", "foco", "oscur"]],
+  ["Escalón", ["escalón", "escalon", "peldaño", "escalera", "gradas"]],
+  ["Fuga de agua", ["fuga", "tubería", "tuberia", "caño", "chorro de agua"]],
 ];
 
 const CRITERIA_KEYWORDS: Record<UrgencyCriterion, string[]> = {
-  riesgo: ["accidente", "caída", "cayó", "herid", "peligro", "pinchadura", "oscur", "insegur", "cable", "choque"],
-  sensible: ["colegio", "escuela", "nido", "hospital", "posta", "clínica", "mercado", "parque", "iglesia", "paradero"],
+  riesgo: [
+    "accidente",
+    "caída",
+    "cayó",
+    "herid",
+    "peligro",
+    "pinchadura",
+    "oscur",
+    "insegur",
+    "cable",
+    "choque",
+  ],
+  sensible: [
+    "colegio",
+    "escuela",
+    "nido",
+    "hospital",
+    "posta",
+    "clínica",
+    "mercado",
+    "parque",
+    "iglesia",
+    "paradero",
+  ],
   via: ["av.", "avenida", "carretera", "carril", "vía principal", "autopista"],
-  magnitud: ["profund", "grande", "enorme", "toda la cuadra", "la cuadra", "varios", "hundimiento", "cráter"],
+  magnitud: [
+    "profund",
+    "grande",
+    "enorme",
+    "toda la cuadra",
+    "la cuadra",
+    "varios",
+    "hundimiento",
+    "cráter",
+  ],
 };
 
 const SIMULATED_DELAY_MS = 600;
@@ -53,7 +91,7 @@ export async function classifyReport(descripcion: string): Promise<Classificatio
   );
   const razonamiento =
     motivos.length > 0
-      ? `Clasificación simulada del prototipo: urgencia ${urgencia.toLowerCase()} porque la descripción indica ${motivos.join(", ")}.`
-      : `Clasificación simulada del prototipo: urgencia ${urgencia.toLowerCase()}; la descripción no menciona riesgos, lugares sensibles, vía principal ni un daño grande.`;
+      ? `Sugerencia orientativa: urgencia ${urgencia.toLowerCase()} porque la descripción indica ${motivos.join(", ")}.`
+      : `Sugerencia orientativa: urgencia ${urgencia.toLowerCase()}; la descripción no menciona riesgos, lugares sensibles, vía principal ni un daño grande.`;
   return { categoria, urgencia, razonamiento, criterios };
 }

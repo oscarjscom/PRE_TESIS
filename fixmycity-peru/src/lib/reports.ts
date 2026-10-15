@@ -1,17 +1,37 @@
-export type ReportCategory = "Bache" | "Basura" | "Alumbrado" | "Otro";
+export type ReportCategory =
+  | "Bache"
+  | "Vereda"
+  | "Escalón"
+  | "Alumbrado"
+  | "Basura"
+  | "Fuga de agua"
+  | "Otro";
 export type ReportStatus = "Recibido" | "En proceso" | "Resuelto" | "Vencido";
 export type ReportUrgency = "Alta" | "Media" | "Baja";
 export type UrgencyCriterion = "riesgo" | "sensible" | "via" | "magnitud";
 
 export const URGENCY_CRITERIA: Array<{ key: UrgencyCriterion; label: string; hint: string }> = [
-  { key: "riesgo", label: "Riesgo para las personas", hint: "Puede causar accidentes, caídas o inseguridad." },
-  { key: "sensible", label: "Cerca de un lugar sensible", hint: "Colegio, hospital, mercado o paradero mencionado." },
+  {
+    key: "riesgo",
+    label: "Riesgo para las personas",
+    hint: "Puede causar accidentes, caídas o inseguridad.",
+  },
+  {
+    key: "sensible",
+    label: "Cerca de un lugar sensible",
+    hint: "Colegio, hospital, mercado o paradero mencionado.",
+  },
   { key: "via", label: "Tipo de vía", hint: "Avenida o vía principal con tránsito alto." },
-  { key: "magnitud", label: "Magnitud del daño", hint: "Daño grande, profundo o que afecta toda la cuadra." },
+  {
+    key: "magnitud",
+    label: "Magnitud del daño",
+    hint: "Daño grande, profundo o que afecta toda la cuadra.",
+  },
 ];
 
-export const ALL_CATEGORIES: ReportCategory[] = ["Bache", "Basura", "Alumbrado", "Otro"];
+export const ALL_CATEGORIES: ReportCategory[] = ["Bache", "Vereda", "Escalón", "Alumbrado", "Basura", "Fuga de agua", "Otro"];
 export const ALL_URGENCIES: ReportUrgency[] = ["Alta", "Media", "Baja"];
+export const ATE_ZONES = ["Ate Centro", "Ate Norte", "Ate Sur", "Huaycán", "Santa Clara"] as const;
 
 export interface Correction {
   by: string;
@@ -129,8 +149,7 @@ export const initialReports: Report[] = [
     priority: "Alta",
     urgency: "Alta",
     description: "Hundimiento de pista frente al colegio.",
-    reasoning:
-      "Hundimiento de pista en un jirón de tránsito bajo; se menciona un colegio cerca.",
+    reasoning: "Hundimiento de pista en un jirón de tránsito bajo; se menciona un colegio cerca.",
     criteria: ["sensible", "riesgo"],
     aiCategory: "Bache",
     aiUrgency: "Media",
