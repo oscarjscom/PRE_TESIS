@@ -19,7 +19,7 @@
 "Pre-Proyecto de **Aplicación**". En 5.º ciclo hay que entregar en paralelo:
 
 - **Documentación (monografía):** Capítulos 1, 2 y 3.
-- **Prototipo de diseño:** en **Figma / mockup**, hasta llegar al 100%.
+- **Prototipo de diseño:** mockup de la aplicación, hasta llegar al 100%.
 - **Software programado:** al menos **1 perfil de usuario programado al 100%** (funcional).
 
 En 6.º ciclo el proyecto debe quedar **desplegado en línea** (no es este ciclo, pero
@@ -37,7 +37,7 @@ Juegos · Desarrollo Web · RV/RA · Computación cuántica · Robótica/IoT · 
 | Semana | Entregable | Qué se entrega exactamente |
 |---|---|---|
 | **3** | **Aprobación del proyecto** | Plan de proyecto de aplicación + definición de línea de titulación |
-| **6** | **1.er informe (E1)** | **Capítulo 1** + **50% del prototipo (Figma)** |
+| **6** | **1.er informe (E1)** | **Capítulo 1** + **50% del prototipo** |
 | **9** | **2.º informe (E2)** | **Capítulo 2** + **100% del prototipo** + **50% del software programado** |
 | **11** | **3.er informe** | **Capítulo 3: Aplicaciones** (1 perfil programado al 100%) |
 | **12** | **Pre-sustentación (E3)** | Capítulos 1, 2 y 3 al **100%** + prototipos **100%** + 1 perfil programado **100%** |
@@ -81,7 +81,7 @@ una metodología de desarrollo, y sostenible como negocio.
 - **Comunicación y asesorías:** por **Canvas**. Asunto: `Asesoría CICLO ALUMNO01/ALUMNO2`.
 - **Asesorías con TODOS los integrantes** presentes.
 - **Cronograma con MS Project.**
-- **Prototipo en Figma / mockup** (5.º ciclo).
+- **Prototipo (mockup)** (5.º ciclo).
 - **Video** explicando la documentación y el formato del PFC.
 - **Entrega final en PDF**: `PFC_20262_GXX.pdf` (prefijo de periodo + `GXX` = número de grupo). **Pendiente:** el curso aún no asigna el número de grupo — se completará cuando lo comuniquen (no depende de nosotros).
 - **Párrafos sin tabulación** (sin sangría de primera línea).
@@ -165,16 +165,16 @@ distintas al ciclo actual (2025-1: semanas 3/6/10/14/14/17; vigente 2026-2: sema
 
 | # | Módulo | Qué hace | Usuario |
 |---|---|---|---|
-| 1 | **Reporte ciudadano** | Foto + ubicación (GPS) + descripción del problema | Vecino |
+| 1 | **Reporte ciudadano** | Foto tomada desde la app + ubicación (GPS); nota escrita opcional | Vecino |
 | 2 | **Panel municipal** | Recibe los reportes ordenados en un dashboard | Municipalidad |
-| 3 | **Clasificación + priorización con IA** | Detecta el tipo de problema y asigna urgencia | Municipalidad (automático) |
+| 3 | **Reconocimiento, validación y priorización con IA** | Reconoce el tipo de problema a partir de la foto, valida la foto y asigna urgencia | Municipalidad (automático) |
 | 4 | **Seguimiento de estado** | Recibido → En proceso → Resuelto / Vencido | Vecino + Municipalidad |
 | 5 | **Mapa público** | Ver reclamos de la zona (transparencia, evita duplicados) | Vecino |
 
 **Perfil al 100% (semana 11):** el del **vecino** (reportar → ver estado → mapa).
 
 **Regla de oro:** apoyarse en herramientas gratuitas (mapa: OpenStreetMap/Leaflet; fotos:
-Firebase/Cloudinary). NO reinventar esas piezas.
+almacenamiento en el servidor). NO reinventar esas piezas.
 
 **Realismo:** "En proceso" puede tardar días o semanas — no hay plazo legal fijo (TUPA no
 aplica a reportes de infraestructura). Por eso el módulo 4 incluye alerta de "Vencido":
@@ -193,29 +193,29 @@ transparencia sobre la demora, no promesa de velocidad.
 
 ### Semana 5 — Capítulo 1 + diseño inicial
 - [ ] Redactar Capítulo 1 en APA. — *Rony*
-- [ ] Primeras pantallas en Figma (reportar problema + mapa). — *Oscar*
+- [ ] Primeras pantallas de la app (reportar problema + mapa). — *Oscar*
 
 ### 🟡 Semana 6 — ENTREGA E1 (Capítulo 1 + 50% prototipo)
 - [ ] Capítulo 1 terminado. — *Rony*
-- [ ] Figma al 50%. — *Oscar*
+- [ ] Prototipo al 50%. — *Oscar*
 
 ### Semana 7 — Empieza el código
-- [ ] Módulo 1 (formulario de reporte: foto + GPS + descripción). — *Oscar*
+- [ ] Módulo 1 (formulario de reporte: foto + GPS; nota opcional). — *Oscar*
 - [ ] Módulo 4 básico (estados). — *Oscar*
 - [ ] Avance Capítulo 2. — *Rony*
 
-### Semana 8 — Panel municipal + Figma final
+### Semana 8 — Panel municipal + prototipo final
 - [ ] Módulo 2 (panel municipal básico). — *Oscar*
-- [ ] Figma al 100%. — *Rony*
+- [ ] Prototipo al 100%. — *Rony*
 - [ ] Avanzar Capítulo 2. — *Rony*
 
-### 🟡 Semana 9 — ENTREGA E2 (Capítulo 2 + 100% Figma + 50% software)
+### 🟡 Semana 9 — ENTREGA E2 (Capítulo 2 + 100% prototipo + 50% software)
 - [ ] Capítulo 2 terminado. — *Rony*
-- [ ] Figma al 100%. — *Rony*
+- [ ] Prototipo al 100%. — *Rony*
 - [ ] Software al 50% (módulos 1, 2, 4 funcionando). — *Oscar*
 
 ### Semana 10 — IA y mapa público
-- [ ] Módulo 3 (clasificación/priorización con IA vía API). — *Oscar*
+- [ ] Módulo 3 (reconocimiento de la foto, validación y priorización con IA vía API). — *Oscar*
 - [ ] Módulo 5 (mapa público). — *Oscar*
 - [ ] Empezar Capítulo 3. — *Rony*
 
@@ -239,8 +239,8 @@ transparencia sobre la demora, no promesa de velocidad.
 - [ ] Entrega final en PDF (`PFC_20262_GXX.pdf`). — *Oscar*
 
 ## 2.3 Reparto de roles (ajustable)
-- **Oscar** → código/software (reporte, panel, IA, mapa) + Figma inicial.
-- **Rony** → documentación (Cap. 1-3, APA) + Figma final + MS Project.
+- **Oscar** → código/software (reporte, panel, IA, mapa) + prototipo inicial.
+- **Rony** → documentación (Cap. 1-3, APA) + prototipo final + MS Project.
 - **Ambos** → decisiones, pre-sustentación, sustentación.
 
 > Nota: la sustentación final es **individual** — cada uno debe saber explicar TODO, no solo su parte.
@@ -278,7 +278,7 @@ distrito, lo que da ejemplos reales y creíbles para el Cap. 1 y para el prototi
 
 **Uso en el proyecto:** Ate sirve como el "cliente ejemplo" para el Resultado 4 (validación
 del modelo) y como fuente de ejemplos reales (tipos de reclamo, zonas) para el Cap. 1 y las
-pantallas de demo en Figma. No implica un convenio formal con la municipalidad — es un caso
+pantallas de demo de la app. No implica un convenio formal con la municipalidad — es un caso
 de estudio construido con información pública.
 
 ## 2.6 Aplicación del Método Scoring — por qué elegimos FixMyCity
@@ -337,133 +337,9 @@ durante el proceso de definición (ver bitácora en `SEGUIMIENTO_PROYECTO.md`, s
 son innovadoras pero más difíciles de construir y validar con el tiempo y recursos de un
 equipo de 2 estudiantes en 13 semanas.
 
-## 2.6-B Prototipo en Figma (avance)
-
-**Archivo:** [FixMyCity — Figma](https://www.figma.com/design/khMrAVjuJGftMICvQJMbIu/FixMyCity) (en la cuenta de Oscar, Borradores, plan Gratis).
-
-**Sistema de diseño base ya creado:** paleta de 12 variables de color (azul institucional
-`#16516F`, acento coral `#F06B3D` para CTAs, y los 4 colores del sistema de estados:
-Recibido=gris, En proceso=ámbar, Resuelto=verde, Vencido=rojo). Tipografía: Inter.
-
-**✅ ESTADO ACTUAL (verificado 2026-09-11): las 15 pantallas planeadas están completas.**
-Verificado en vivo abriendo el archivo — ya no quedan frames vacíos ni duplicados de la
-sesión anterior (2026-09-03). No está confirmado si Oscar, Rony, o más créditos del agente
-nativo completaron las últimas 4 — actualizar cuando se sepa, para el crédito correcto.
-
-| Pantalla | Plataforma | Estado |
-|---|---|---|
-| Inicio / Mapa | Móvil (vecino) | ✅ Completa |
-| Reportar un problema | Móvil (vecino) | ✅ Completa |
-| Mis reportes (lista) | Móvil (vecino) | ✅ Completa |
-| Detalle de reporte + timeline de estados | Móvil (vecino) | ✅ Completa |
-| Perfil | Móvil (vecino) | ✅ Completa |
-| Notificaciones | Móvil (vecino) | ✅ Completa |
-| Reporte enviado (confirmación) | Móvil (vecino) | ✅ Completa |
-| Login | Web (municipalidad) | ✅ Completa |
-| Dashboard / Resumen (KPIs + mapa + categorías) | Web (municipalidad) | ✅ Completa |
-| Bandeja de reportes (tabla) | Web (municipalidad) | ✅ Completa |
-| Detalle de reporte (staff) + panel de IA | Web (municipalidad) | ✅ Completa |
-| Cola de prioridad IA | Web (municipalidad) | ✅ Completa |
-| Analíticas | Web (municipalidad) | ✅ Completa |
-| Mapa | Web (municipalidad) | ✅ Completa |
-| Configuración | Web (municipalidad) | ✅ Completa |
-
-**Pendiente (no bloqueante):** verificar visualmente el pulido fino (ver lista de mejoras
-más abajo — gráfico de tendencia, donut de estados, consistencia de esquinas, nav en
-píldora en hover) — no se confirmó si se aplicó todo. Revisar con calma antes de la
-entrega de Figma en semana 6/9.
-
-**Colaboración:** acceso de Rony Jhostin Quintana Llanque al archivo aprobado el
-2026-09-11 (lo solicitó él mismo desde su cuenta).
-
-## 2.6-C Interactividad — Prototipo conectado (2026-09-11)
-
-Feedback de Oscar: el diseño se sentía "genérico, solo cuadros". Investigado en la web
-(tendencias UI 2026 + Smart Animate de Figma) y se decidió priorizar **interactividad real**
-primero (más impacto para la sustentación, menos costo de créditos que rediseñar).
-
-**✅ Hecho — 21 conexiones de Prototipo con Smart Animate (transición 0.35s, ease-out),
-probadas en vivo y funcionando:**
-- Móvil: FAB "+" (Inicio → Reportar) · botón "Enviar reporte" (→ Reporte Enviado) · 4
-  tarjetas de "Mis Reportes" (→ Detalle) · botón "←" de Detalle (→ Mis Reportes) · fila
-  "Notificaciones" de Perfil (→ Notificaciones).
-- Web: botón "Iniciar sesión" (Login → Dashboard) · 5 filas de "Bandeja de Reportes"
-  (→ Detalle Staff) · botón "← Volver" de Detalle Staff (→ Bandeja).
-- **Verificado en modo Presentación de Figma:** el flujo Inicio → Reportar → Reporte
-  Enviado corre completo con animación fluida real, no son solo imágenes estáticas.
-
-**⏳ Pendiente (MCP se agotó de nuevo a mitad de tarea) — IDs ya descubiertos, listos para
-usar apenas haya cupo:**
-- Conectar la barra lateral (sidebar) de **Dashboard** (`13:2`) y **Bandeja** (`13:64`) a
-  sus pantallas correspondientes. IDs de los textos de nav ya descubiertos:
-  - Dashboard: `13:7` Bandeja→13:64 · `13:8` Cola→23:265 · `13:9` Mapa→23:392 ·
-    `13:10` Analíticas→23:131 · `13:11` Config→23:482
-  - Bandeja: `13:69` Bandeja(self, omitir) · `13:70` Cola→23:265 · `13:71` Mapa→23:392 ·
-    `13:72` Analíticas→23:131 · `13:73` Config→23:482
-- Conectar sidebar de **Cola de Prioridad IA** (`23:265`), **Analíticas** (`23:131`),
-  **Mapa** (`23:392`) y **Configuración** (`23:482`) — el agente nativo las construyó con
-  estructura anidada distinta; hay que hacer `findAllWithCriteria({types:['TEXT']})` dentro
-  de cada sidebar para ubicar los textos exactos antes de conectar (no se alcanzó a hacer).
-- La pantalla "Detalle de Reporte (Staff)" (`13:143`) tiene un sidebar sin ítems de
-  navegación (`13:144`, solo el logo) — falta agregarle los mismos 6 ítems que las demás.
-- Bottom nav móvil (Inicio/Reportes/Perfil, frame `3:41` en Inicio) — no se conectó aún,
-  cada pantalla móvil tiene su propio bottom nav sin wire-up entre sí.
-
-**Bloqueo:** el agente nativo de Figma quedó sin créditos hasta el **30 sept 2026**.
-
-**Decisión (2026-09-11):** el pulido visual (bento grid, iconos reales, esquinas squircle)
-**se pospone**. El prototipo ya cumple el requisito del curso (funcional y conectado);
-se retoma el pulido más adelante, cuando haya créditos disponibles o antes de la entrega
-de semana 6/9. Mientras tanto, foco en avanzar con el software real (ver 2.6-D).
-
-## 2.6-D Exploración: n8n para automatizar el módulo de IA
-
-Se está explorando usar **n8n** (herramienta de automatización de flujos, gratis en su
-versión Cloud con prueba de 14 días) para implementar partes del backend sin programar
-todo desde cero. Cuenta creada: `fixmycity.app.n8n.cloud`.
-
-**Primer flujo en construcción:** clasificador de reportes con IA — un webhook recibe la
-descripción del reporte, la manda a un modelo de IA (OpenAI) para clasificar
-categoría + urgencia, y devuelve el resultado en JSON. Esto implementaría el Resultado 3
-del proyecto sin programar un backend completo.
-
-**Otros usos identificados para más adelante:** notificaciones al vecino por cambio de
-estado, geocodificación de direcciones, reporte semanal automático para el gerente
-municipal.
-
-**✅ Segundo flujo construido y probado: "Vencido Alert Checker"**
-Automatiza la alerta de "Vencido" (revisión diaria programada). Estructura:
-`Run Once Daily` (disparador diario) → `Read All Reports` (lee tabla `reports`) →
-`Overdue En Proceso` (filtra status="En proceso" AND días>15) → `Mark As Vencido`
-(actualiza el estado en la tabla) → `Build Summary` (resumen de IDs marcados).
-
-Probado de extremo a extremo con datos reales en una tabla de ejemplo (5 reportes):
-marcó correctamente R-001 (22 días), R-002 (18 días) y R-005 (25 días) como "Vencido",
-dejando intactos R-003 (9 días, no llega al umbral) y R-004 (ya "Resuelto"). El agente
-detectó y corrigió solo un bug de indexación durante la construcción. Datos de prueba
-restablecidos a su estado original después de verificar. **No publicado aún** — queda
-pausado hasta que se decida activarlo (no corre automáticamente todavía).
-
-**Plan de mejoras visuales (para aplicar cuando se libere el límite)** — basado en
-referencias reales revisadas (FixMyStreet.com en vivo, Dribbble "government dashboard",
-Figma Community "mobile apps"):
-1. **Sidebar del panel web:** cambiar los ítems de navegación a "píldora" redondeada también
-   en estado hover, no solo activo (visto en referencia "Orix Creative", Dribbble).
-2. **Dashboard:** agregar un **gráfico de línea de tendencia** (reportes por semana/mes),
-   además de las barras de categorías ya construidas — los dashboards de referencia
-   priorizan un gráfico de tendencia grande como elemento principal.
-3. **Gráfico de dona (donut)** mostrando la proporción de reportes por estado (Recibido/En
-   proceso/Resuelto/Vencido) — refuerza visualmente el sistema de estados que es el
-   diferenciador central del producto.
-4. **Consistencia de esquinas:** unificar el radio de esquina de todas las tarjetas en 14-16px
-   (algunas quedaron en 10-12px).
-5. **Más aire/espaciado** entre secciones del dashboard y la tabla (las referencias usan más
-   padding del que aplicamos).
-
 ## 2.6-E Exploración: v0.dev y Lovable.dev (diseño más pulido)
 
-Feedback de Oscar sobre el prototipo de Figma: se veía "genérico, solo cuadros". Se
-exploraron dos herramientas que generan apps reales (código React/Tailwind) a partir de
+Se buscaba un diseño visual más pulido. Se exploraron dos herramientas que generan apps reales (código React/Tailwind) a partir de
 un prompt en lenguaje natural, buscando un resultado visualmente más "hecho con IA".
 
 **v0.dev (Vercel):** creado el proyecto FixMyCity (https://v0.app/oscarolano15-7697/chat/fixmycity-f0sExCN96bC).
@@ -494,24 +370,17 @@ Resultado del primer intento — Lovable generó la app completa con dirección 
 Verificado en vivo navegando la vista previa (sin costo de crédito adicional — navegar no
 consume créditos, solo pedirle cambios a la IA sí). **Regla operativa:** no enviar más
 prompts a Lovable hasta que se reinicien los créditos diarios; cuando se reinicien, agrupar
-todos los cambios pendientes en un solo pedido grande (misma lección aprendida con el
-agente de Figma).
+todos los cambios pendientes en un solo pedido grande.
 
-**Pendiente para la próxima sesión de créditos:** conectar el formulario de reporte al
-webhook de n8n "FixMyCity - Classify Report" (clasificación por IA) en vez de datos mock,
+**Pendiente para la próxima sesión de créditos:** conectar el formulario de reporte a la
+API del backend (Express) en vez de datos mock,
 y decidir si el desarrollo final se hace sobre este código de Lovable o se usa solo como
 referencia de diseño para programar a mano.
 
-**Prompt "grande" ya preparado** en `material_consulta/prompt_lovable_pendiente.md`
-(mismo patrón que el de Figma): Parte 1 completa el perfil Ciudadano al 100% (foto,
-ubicación, detalle con timeline, conexión al webhook real de n8n) — prioridad porque es
+**Prompt "grande" ya preparado** en `material_consulta/prompt_lovable_pendiente.md`: Parte 1 completa el perfil Ciudadano al 100% (foto,
+ubicación, detalle con timeline, conexión a la API) — prioridad porque es
 el requisito de Semana 11 (1 perfil funcionando al 100%). Parte 2 completa Municipalidad
 (cambio de estado en vivo, panel de clasificación IA, login).
-
-**Workflow "FixMyCity - Classify Report" publicado y activo en n8n (2026-09-12).** La
-URL de producción `https://fixmycity.app.n8n.cloud/webhook/fixmycity/report` ya responde
-de verdad — el prompt de la Parte 1 queda listo para pegar tal cual en Lovable en cuanto
-se reinicien los créditos diarios.
 
 ## 2.7 Consejos para no atrasarse
 1. Empezar el código en semana 7, no esperar al final.
