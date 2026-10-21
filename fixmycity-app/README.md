@@ -1,58 +1,228 @@
 # FixMyCity App
 
-Sistema real (no maqueta) de FixMyCity. La carpeta `fixmycity-peru/` (hermana de esta) es la maqueta/prototipo hecha en Figma/Lovable y **no se modifica** — queda solo como referencia de diseño.
+Sistema real (no maqueta) de FixMyCity. La carpeta `fixmycity-peru/` (hermana de esta) es la maqueta/prototipo hecha en Figma/Lovable y **no se modifica** — queda solo como referencia visual de diseño, no tiene relación de código con lo de aquí.
 
-## Estructura
+Este documento está pensado para que cualquiera del equipo (especialmente quien trabaje el frontend) entienda el sistema completo sin tener que preguntar: qué hay, cómo correrlo, qué devuelve cada endpoint, y qué credenciales necesita.
+
+## 1. Arquitectura general
+
+```
+Next.js (web)  --HTTP-->  Express API (api)  --service_role-->  Supabase (Postgres)
+   puerto 3000                puerto 4000
+```
+
+- El **frontend nunca habla directo con Supabase**. Todo pasa por la API.
+- La API usa la `service_role` key de Supabase, que ignora Row Level Security — por eso el frontend jamás debe tener esa clave.
+- Autenticación propia (no Supabase Auth): login con email/password, la API devuelve un JWT firmado con nuestro propio `JWT_SECRET`.
+
+## 2. Estructura de carpetas
 
 ```
 fixmycity-app/
-├── web/    Frontend — Next.js
-├── api/    Backend — Node + Express, arquitectura en capas (Router → Controller → Service → Model) + JWT
-└── db/     Referencia: diagrama ER y esquema SQL. No se ejecuta localmente — se usa en Supabase (SQL Editor o CLI).
+├── web/                        Frontend — Next.js (App Router)
+│   ├── app/
+│   │   ├── page.tsx             /
+│   │   ├── login/page.tsx       /login
+│   │   ├── ciudadano/page.tsx   /ciudadano (protegida, role=usuario)
+│   │   └── municipalidad/page.tsx /municipalidad (protegida, role=administrador)
+│   ├── .env.example
+│   └── Dockerfile
+│
+├── api/                        Backend — Node + Express
+│   ├── src/
+│   │   ├── routes/              define endpoints, delega al controller
+│   │   ├── controllers/         recibe request/response, valida entrada, llama al service
+│   │   ├── services/            lógica de negocio (no sabe de HTTP)
+│   │   ├── models/               acceso a datos (consultas a Supabase)
+│   │   ├── middlewares/          auth.middleware.js (JWT + rol), error.middleware.js
+│   │   ├── config/               env.js, supabase.js, cors.js
+│   │   └── app.js / server.js
+│   ├── tests/
+│   │   ├── bruno/                colección de Bruno (abrir con la app, o `npx @usebruno/cli run`)
+│   │   └── VERIFICACION.md       guía paso a paso: URL → qué debe salir
+│   ├── .env.example
+│   └── Dockerfile
+│
+├── db/                          Solo referencia/documentación — no se ejecuta localmente
+│   ├── schema.sql                CREATE TABLE + RLS, fuente real para pegar en Supabase SQL Editor
+│   └── er-diagram.html           diagrama entidad-relación (abrir en cualquier navegador)
+│
+├── docker-compose.yml
+└── .gitignore                    ignora node_modules/, .env, .next/, dist/
 ```
 
-## Backend (`api/`)
+## 3. Variables de entorno — quién necesita qué
 
-Patrón: **MVC + Service Layer** (Router → Controller → Service → Model).
+Los `.env` **nunca se suben a git** (ya están en `.gitignore`). Cada persona crea el suyo localmente a partir del `.env.example`.
 
-- `src/routes/` — define endpoints, delega al controller.
-- `src/controllers/` — recibe request/response, valida entrada, llama al service.
-- `src/services/` — lógica de negocio (no sabe de HTTP).
-- `src/models/` — acceso a datos (consultas a Supabase).
-- `src/middlewares/` — `auth.middleware.js` (verifica JWT y rol), `error.middleware.js`.
+### `web/.env` (frontend)
+```
+NEXT_PUBLIC_API_URL=http://localhost:4000
+```
+Eso es todo. **No necesita ninguna credencial de Supabase** — el frontend solo le habla a la API.
 
-Correr localmente:
+### `api/.env` (backend)
+```
+PORT=4000
+SUPABASE_URL=https://<tu-proyecto>.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=sb_secret_...
+JWT_SECRET=<cadena random larga>
+JWT_EXPIRES_IN=7d
+CORS_ORIGIN=http://localhost:3000
+```
+Esto solo lo necesita quien corra la API localmente. Si el compañero de frontend solo va a trabajar en `web/`, no le hace falta nada de esto — puede apuntar `NEXT_PUBLIC_API_URL` a una API que ya esté corriendo (la tuya, en tu máquina o desplegada).
+
+Si sí quiere correr la API también en su máquina: se le pasan los mismos valores por un canal privado (WhatsApp, Discord, etc.) — **nunca por git ni en ningún archivo versionado**. `SUPABASE_URL` y el reference ID no son secretos (se ven en la URL del dashboard), pero `SUPABASE_SERVICE_ROLE_KEY` sí es secreto total: da acceso completo a la base de datos sin restricciones.
+
+## 4. Cómo correr todo
+
 ```sh
+# Backend
 cd api
-cp .env.example .env   # completar con las credenciales reales de Supabase y un JWT_SECRET propio
+cp .env.example .env   # completar como se explicó arriba
 npm install
-npm run dev
-```
+npm run dev             # nodemon, recarga automática — http://localhost:4000
 
-Probar rutas/JWT:
-```sh
-bash tests/test-auth.sh
-```
-o abrir `tests/requests.http` con la extensión REST Client de VS Code.
-
-## Frontend (`web/`)
-
-Next.js (App Router). Páginas iniciales: `/`, `/login`, `/ciudadano` (role=usuario), `/municipalidad` (role=administrador) — todavía sin conectar a la API.
-
-```sh
+# Frontend (en otra terminal)
 cd web
 cp .env.example .env
 npm install
-npm run dev
+npm run dev             # http://localhost:3000
 ```
 
-## Docker
-
+O con Docker (levanta ambos juntos):
 ```sh
 docker compose up --build
 ```
-Levanta `api` (puerto 4000) y `web` (puerto 3000) juntos.
 
-## Base de datos
+## 5. Modelo de datos
 
-Supabase (Postgres). El esquema real se crea en el proyecto Supabase (SQL Editor o `supabase db push`), usando `db/schema.sql` como fuente. La API se conecta con `@supabase/supabase-js` usando `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`.
+Ver [`db/er-diagram.html`](db/er-diagram.html) (ábrelo en el navegador) y [`db/schema.sql`](db/schema.sql) (fuente real de las tablas). Resumen de entidades: `user` (role: `usuario` | `administrador`), `district`, `zone`, `report`, `urgency_criterion`, `report_criterion`, `status_event`, `classification_correction`.
+
+## 6. Documentación completa de la API
+
+Base URL local: `http://localhost:4000`
+
+### Autenticación
+
+#### `POST /api/auth/register`
+Crea una cuenta (ciudadano o administrador).
+
+Body:
+```json
+{
+  "name": "Rony Quintana",
+  "phone": "+51999999999",
+  "email": "rony@example.com",
+  "password": "clave123",
+  "role": "usuario"
+}
+```
+- `role` acepta `"usuario"` o `"administrador"` — si se omite, por defecto es `"usuario"`.
+
+Respuesta `201 Created`:
+```json
+{
+  "id": "uuid",
+  "name": "Rony Quintana",
+  "phone": "+51999999999",
+  "email": "rony@example.com",
+  "role": "usuario",
+  "created_at": "2026-10-21T..."
+}
+```
+`password_hash` **nunca** aparece en la respuesta.
+
+Errores: `400` — `{"message":"El correo ya está registrado"}`.
+
+#### `POST /api/auth/login`
+Body:
+```json
+{ "email": "rony@example.com", "password": "clave123" }
+```
+Respuesta `200 OK`:
+```json
+{
+  "token": "eyJhbGciOi...",
+  "user": { "id": "uuid", "name": "...", "email": "...", "role": "usuario", "..." }
+}
+```
+Errores: `400` — `{"message":"Credenciales inválidas"}`.
+
+El `token` es un JWT con payload `{ sub: <id del usuario>, role: <role> }`, firmado con `JWT_SECRET`, expira según `JWT_EXPIRES_IN` (7 días por defecto). Para rutas protegidas, mandarlo como header:
+```
+Authorization: Bearer <token>
+```
+
+### Reportes
+
+#### `GET /api/reports`
+Pública, sin token. Respuesta `200 OK`: array de reportes (`[]` si no hay ninguno).
+
+#### `GET /api/reports/:id`
+Pública, sin token. Respuesta `200 OK`: el reporte. `404` si no existe: `{"message":"Reporte no encontrado"}`.
+
+#### `POST /api/reports`
+**Requiere token de un usuario con `role: "usuario"`.**
+
+Body:
+```json
+{
+  "category": "Bache",
+  "zone_id": "uuid-de-una-zona-existente",
+  "address": "Av. Independencia 1250",
+  "description": "Bache profundo en el carril derecho",
+  "lat": -12.0284,
+  "lng": -76.9184,
+  "photo_url": "https://..."
+}
+```
+- `category`, `zone_id`, `address` son obligatorios (restricción de la tabla en Postgres).
+- `reporter_id` se asigna automáticamente desde el token — no se manda en el body.
+
+Respuesta `201 Created`: el reporte creado completo.
+
+Errores:
+- `401` sin token o token inválido.
+- `403` si el token es de un `administrador` (esta ruta es solo para `usuario`).
+- `400` si falta `zone_id`/`category`/`address`, o si `zone_id` no existe en la tabla `zone`.
+
+#### `PATCH /api/reports/:id/status`
+**Requiere token de un usuario con `role: "administrador"`.**
+
+Body:
+```json
+{ "status": "En proceso" }
+```
+Valores válidos de `status`: `"Recibido"`, `"En proceso"`, `"Resuelto"`, `"Vencido"`.
+
+Respuesta `200 OK`: el reporte con el estado actualizado.
+
+Errores: `401` / `403` (igual que arriba, pero exige `administrador`).
+
+### Salud
+
+#### `GET /health`
+Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el servidor está arriba.
+
+## 7. Roles y permisos — resumen
+
+| Ruta | Quién puede |
+|---|---|
+| `GET /api/reports`, `GET /api/reports/:id` | Cualquiera (pública) |
+| `POST /api/reports` | Solo `role: usuario` |
+| `PATCH /api/reports/:id/status` | Solo `role: administrador` |
+| `POST /api/auth/register`, `POST /api/auth/login` | Cualquiera (pública) |
+
+## 8. Cómo probar
+
+- **Bruno**: abrir `api/tests/bruno/` con la app de Bruno (File → Open Collection), elegir el entorno `Local`, correr las requests en orden (Register → Login → el resto, porque Login guarda el token para las siguientes).
+- **Por consola**: `npx @usebruno/cli run` dentro de `api/tests/bruno/`.
+- **Guía manual paso a paso**: [`api/tests/VERIFICACION.md`](api/tests/VERIFICACION.md) — cada paso dice la URL, el body, y exactamente qué debe salir.
+
+## 9. Lo que falta (para que el frontend sepa qué esperar)
+
+- Las páginas en `web/app/` son solo stubs — no están conectadas a la API todavía.
+- No hay endpoints para: clasificación automática por IA, cola de prioridad, analíticas, corrección de clasificación, historial de estados (`status_event`) expuesto por API. Existen en el modelo de datos (`db/schema.sql`) pero no en rutas/controladores todavía — hay que agregarlos según se necesiten.
+- No hay recuperación de contraseña, ni refresh token (el JWT dura 7 días fijos).
+- No hay subida de archivos (fotos) implementada — `photo_url` se manda ya como string en el body, pero no hay endpoint que suba la imagen a un bucket de Supabase Storage todavía.
