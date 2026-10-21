@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>FixMyCity — Modelo entidad-relación</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; background: #ffffff; color: #1a1a1a; margin: 0; padding: 24px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0 24px; font-size: 13px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .swatch { width: 24px; height: 3px; border-radius: 2px; }
+  #erd { width: 100%; overflow-x: auto; }
+</style>
+</head>
+<body>
+<h1>FixMyCity — Modelo entidad-relación</h1>
+<div class="legend">
+  <div class="legend-item"><span class="swatch" style="background:#5B4FE8"></span> Quién (usuario)</div>
+  <div class="legend-item"><span class="swatch" style="background:#0F9E73"></span> Geografía (distrito/zona)</div>
+  <div class="legend-item"><span class="swatch" style="background:#E08E0B"></span> Clasificación (criterios)</div>
+  <div class="legend-item"><span class="swatch" style="background:#D13D6B"></span> Trazabilidad (historial/correcciones)</div>
+</div>
+<div id="erd"></div>
+<script type="module">
+import mermaid from 'https://esm.sh/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({ startOnLoad: false, theme: 'default', themeVariables: { fontSize: '14px' } });
+
+const source = `erDiagram
+  USER ||--o{ REPORT : reporta
+  USER ||--o{ CLASSIFICATION_CORRECTION : corrige
+  USER ||--o{ STATUS_EVENT : actualiza
+  DISTRICT ||--o{ ZONE : contiene
+  ZONE ||--o{ REPORT : ubica
+  REPORT ||--o{ REPORT_CRITERION : tiene
+  URGENCY_CRITERION ||--o{ REPORT_CRITERION : aplica
+  REPORT ||--o{ STATUS_EVENT : registra
+  REPORT ||--o{ CLASSIFICATION_CORRECTION : recibe
+
+  USER {
+    uuid id PK
+    string name
+    string phone
+    string email
+    string password_hash
+    string role
+    timestamp created_at
+  }
+  DISTRICT {
+    uuid id PK
+    string name
+  }
+  ZONE {
+    uuid id PK
+    uuid district_id FK
+    string name
+  }
+  REPORT {
+    uuid id PK
+    string folio
+    string category
+    uuid zone_id FK
+    string address
+    float lat
+    float lng
+    string description
+    string photo_url
+    string status
+    string ai_category
+    string ai_urgency
+    string current_urgency
+    string reasoning
+    uuid reporter_id FK
+    timestamp created_at
+  }
+  URGENCY_CRITERION {
+    string key PK
+    string label
+    string hint
+  }
+  REPORT_CRITERION {
+    uuid report_id FK
+    string criterion_key FK
+  }
+  STATUS_EVENT {
+    uuid id PK
+    uuid report_id FK
+    uuid performed_by_id FK
+    string status
+    timestamp date
+    string note
+  }
+  CLASSIFICATION_CORRECTION {
+    uuid id PK
+    uuid report_id FK
+    uuid corrected_by_id FK
+    string category
+    string urgency
+    string note
+    timestamp date
+  }`;
+
+const { svg } = await mermaid.render('erd-svg', source);
+document.getElementById('erd').innerHTML = svg;
+
+const CATEGORY_STYLE = {
+  actor:    { color: '#5B4FE8', dash: null },
+  geo:      { color: '#0F9E73', dash: '7,3' },
+  criteria: { color: '#E08E0B', dash: '2,3' },
+  trace:    { color: '#D13D6B', dash: '6,2,1,2' },
+};
+function categoryFor(id) {
+  const names = Array.from(id.matchAll(/entity-([A-Za-z_]+)-\d+/g)).map(m => m[1]);
+  if (names.includes('USER')) return 'actor';
+  if (names.includes('DISTRICT') || names.includes('ZONE')) return 'geo';
+  if (names.some(n => n.includes('CRITERION'))) return 'criteria';
+  if (names.includes('STATUS_EVENT') || names.includes('CLASSIFICATION_CORRECTION')) return 'trace';
+  return null;
+}
+document.querySelectorAll('#erd svg.erDiagram .relationshipLine').forEach(line => {
+  const cat = categoryFor(line.id || '');
+  if (!cat) return;
+  const style = CATEGORY_STYLE[cat];
+  line.style.stroke = style.color;
+  line.style.strokeWidth = '2.2px';
+  if (style.dash) line.style.strokeDasharray = style.dash;
+});
+window.__rendered = true;
+</script>
+</body>
+</html>
