@@ -1,0 +1,21 @@
+meta {
+  name: Create - Sin token (401)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/reports
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "category": "Bache"
+  }
+}
+
+assert {
+  res.status: eq 401
+}

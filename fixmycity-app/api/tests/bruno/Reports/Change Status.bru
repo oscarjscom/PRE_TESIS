@@ -1,0 +1,21 @@
+meta {
+  name: Change Status (rol administrador)
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/reports/UUID_DEL_REPORTE/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "status": "En proceso"
+  }
+}
