@@ -1,0 +1,364 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { api, API_URL, ApiError, type ApiReport, type NewReportBody } from "./api";
+import { useAuth } from "./auth";
+import { classifyReport } from "./classify";
+import { formatStamp, timeAgo } from "./fechas";
+import {
+  initialReports,
+  isCategory,
+  isStatus,
+  isUrgency,
+  type Report,
+  type ReportCategory,
+  type ReportStatus,
+  type ReportUrgency,
+  type StatusEvent,
+} from "./reports";
+import { zoneIdFor, zoneNameFor } from "./zonas";
+
+export { formatStamp, parseStamp } from "./fechas";
+
+/** De dónde vienen los datos que se muestran. */
+export type DataMode = "cargando" | "api" | "demo";
+
+interface CorrectionInput {
+  category: ReportCategory;
+  urgency: ReportUrgency;
+  note?: string;
+}
+
+export interface NewReportInput {
+  description: string;
+  address: string;
+  zone: string;
+  coords?: { lat: number; lng: number } | null;
+  photo?: string | null;
+}
+
+interface Store {
+  reports: Report[];
+  mode: DataMode;
+  /** Aviso sobre el origen de los datos (por ejemplo, por qué se usa el modo demostración). */
+  notice: string | null;
+  refresh: () => Promise<void>;
+  createReport: (input: NewReportInput) => Promise<Report>;
+  setStatus: (id: string, status: ReportStatus) => Promise<void>;
+  correctClassification: (id: string, input: CorrectionInput) => void;
+  restoreAiClassification: (id: string) => void;
+  fetchReport: (id: string) => Promise<Report | null>;
+}
+
+const ReportsContext = createContext<Store | null>(null);
+
+/** Convierte un reporte de la API al formato que usan las pantallas. */
+export function mapApiReport(r: ApiReport): Report {
+  const created = new Date(r.created_at);
+  const valid = !Number.isNaN(created.getTime());
+  const stamp = valid ? formatStamp(created) : "Fecha no registrada";
+  const status: ReportStatus = isStatus(r.status) ? r.status : "Recibido";
+  const aiCategory = isCategory(r.ai_category) ? r.ai_category : undefined;
+  const aiUrgency = isUrgency(r.ai_urgency) ? r.ai_urgency : undefined;
+  const urgency = isUrgency(r.current_urgency) ? r.current_urgency : aiUrgency;
+  const code = r.folio?.trim() || `EXP-${r.id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
+  const coords =
+    typeof r.lat === "number" && typeof r.lng === "number" ? { lat: r.lat, lng: r.lng } : undefined;
+
+  // La API todavía no expone el historial de estados (status_event).
+  const history: StatusEvent[] = [{ status: "Recibido", date: stamp }];
+  if (status !== "Recibido") history.push({ status, date: "Fecha no registrada" });
+
+  return {
+    id: r.id,
+    code,
+    category: isCategory(r.category) ? r.category : "Otro",
+    address: r.address,
+    zone: zoneNameFor(r.zone_id),
+    status,
+    timeAgo: valid ? timeAgo(created) : "—",
+    reporterId: r.reporter_id ?? undefined,
+    createdAt: valid ? created.toISOString() : undefined,
+    date: valid ? stamp.split(" · ")[0] : undefined,
+    priority: urgency,
+    urgency,
+    description: r.description ?? undefined,
+    photoUrl: r.photo_url ?? undefined,
+    coords,
+    reasoning: r.reasoning ?? undefined,
+    criteria: [],
+    aiCategory,
+    aiUrgency,
+    history,
+  };
+}
+
+export function ReportsProvider({ children }: { children: ReactNode }) {
+  const { session, logout } = useAuth();
+  const [stored, setStored] = useState<Report[]>([]);
+  const [mode, setMode] = useState<DataMode>("cargando");
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(async (signal?: AbortSignal) => {
+    if (!API_URL) {
+      setStored(initialReports);
+      setMode("demo");
+      setNotice("Modo demostración: falta configurar la dirección de la API.");
+      return;
+    }
+    try {
+      const list = await api.listReports(signal);
+      setStored(list.map(mapApiReport));
+      setMode("api");
+      setNotice(null);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setStored(initialReports);
+      setMode("demo");
+      const reason = error instanceof Error ? error.message : "Error desconocido.";
+      setNotice(`Sin conexión con la API: se muestran expedientes de demostración. ${reason}`);
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
+
+  /** Cierra la sesión si la API rechazó el token y vuelve a lanzar el error. */
+  const rethrow = useCallback(
+    (error: unknown): never => {
+      if (error instanceof ApiError && error.status === 401) {
+        logout();
+        throw new ApiError(401, "Tu sesión venció. Inicia sesión de nuevo.");
+      }
+      throw error;
+    },
+    [logout],
+  );
+
+  const createReport = useCallback(
+    async (input: NewReportInput) => {
+      const description = input.description.trim();
+      const address = input.address.trim() || "Sin dirección indicada";
+      const result = await classifyReport(description);
+
+      if (mode !== "api") {
+        const stamp = formatStamp(new Date());
+        const code = `EXP-${1241 + stored.length}`;
+        const next: Report = {
+          id: code,
+          code,
+          category: result.categoria,
+          address,
+          zone: input.zone,
+          status: "Recibido",
+          timeAgo: "ahora",
+          reporter: "Tú",
+          date: stamp.split(" · ")[0] ?? stamp,
+          description,
+          ...(input.photo ? { photoUrl: input.photo } : {}),
+          ...(input.coords ? { coords: input.coords } : {}),
+          urgency: result.urgencia,
+          priority: result.urgencia,
+          reasoning: result.razonamiento,
+          criteria: result.criterios,
+          aiCategory: result.categoria,
+          aiUrgency: result.urgencia,
+          history: [{ status: "Recibido", date: stamp }],
+        };
+        setStored((rs) => [next, ...rs]);
+        return next;
+      }
+
+      if (!session) {
+        throw new ApiError(401, "Inicia sesión con tu cuenta de vecino para enviar el reporte.");
+      }
+      if (session.user.role !== "usuario") {
+        throw new ApiError(
+          403,
+          "Las cuentas municipales no pueden crear reportes. Usa una cuenta de vecino.",
+        );
+      }
+      const zoneId = zoneIdFor(input.zone);
+      if (!zoneId) {
+        throw new ApiError(
+          0,
+          `Todavía no se pueden registrar reportes en ${input.zone}: falta configurar el identificador de esa zona.`,
+        );
+      }
+
+      // La sugerencia de categoría y urgencia es provisional hasta que el backend clasifique.
+      const body: NewReportBody = {
+        category: result.categoria,
+        zone_id: zoneId,
+        address,
+        description,
+        ai_category: result.categoria,
+        ai_urgency: result.urgencia,
+        current_urgency: result.urgencia,
+        reasoning: result.razonamiento,
+        ...(input.coords ? { lat: input.coords.lat, lng: input.coords.lng } : {}),
+      };
+
+      try {
+        const created = await api.createReport(body, session.token);
+        const mapped: Report = { ...mapApiReport(created), criteria: result.criterios };
+        setStored((rs) => [mapped, ...rs]);
+        return mapped;
+      } catch (error) {
+        return rethrow(error);
+      }
+    },
+    [mode, session, stored.length, rethrow],
+  );
+
+  const setStatus = useCallback(
+    async (id: string, status: ReportStatus) => {
+      const stamp = formatStamp(new Date());
+      const withEvent = (r: Report): Report => ({
+        ...r,
+        status,
+        history: [...(r.history ?? []), { status, date: stamp }],
+      });
+
+      if (mode !== "api") {
+        setStored((rs) => rs.map((r) => (r.id === id ? withEvent(r) : r)));
+        return;
+      }
+      if (!session || session.user.role !== "administrador") {
+        throw new ApiError(403, "Solo el personal municipal puede cambiar el estado.");
+      }
+      try {
+        const updated = mapApiReport(await api.changeStatus(id, status, session.token));
+        setStored((rs) =>
+          rs.map((r) =>
+            r.id === id
+              ? { ...withEvent(r), status: updated.status, urgency: updated.urgency ?? r.urgency }
+              : r,
+          ),
+        );
+      } catch (error) {
+        rethrow(error);
+      }
+    },
+    [mode, session, rethrow],
+  );
+
+  // La API todavía no tiene una ruta para correcciones: se guardan solo en esta sesión.
+  const correctClassification = useCallback(
+    (id: string, { category, urgency, note }: CorrectionInput) =>
+      setStored((rs) =>
+        rs.map((r) => {
+          if (r.id !== id) return r;
+          const aiCategory = r.aiCategory ?? r.category;
+          const aiUrgency = r.aiUrgency ?? r.urgency ?? "Media";
+          const unchanged = category === aiCategory && urgency === aiUrgency;
+          return {
+            ...r,
+            category,
+            urgency,
+            priority: urgency,
+            aiCategory,
+            aiUrgency,
+            correction: unchanged
+              ? undefined
+              : {
+                  by: "Personal municipal",
+                  date: formatStamp(new Date()),
+                  ...(note?.trim() ? { note: note.trim() } : {}),
+                },
+          };
+        }),
+      ),
+    [],
+  );
+
+  const restoreAiClassification = useCallback(
+    (id: string) =>
+      setStored((rs) =>
+        rs.map((r) =>
+          r.id === id && r.aiCategory && r.aiUrgency
+            ? {
+                ...r,
+                category: r.aiCategory,
+                urgency: r.aiUrgency,
+                priority: r.aiUrgency,
+                correction: undefined,
+              }
+            : r,
+        ),
+      ),
+    [],
+  );
+
+  const fetchReport = useCallback(
+    async (id: string) => {
+      const found = stored.find((r) => r.id === id || r.code === id);
+      if (found) return found;
+      if (mode !== "api") return null;
+      try {
+        const report = mapApiReport(await api.getReport(id));
+        setStored((rs) => (rs.some((r) => r.id === report.id) ? rs : [...rs, report]));
+        return report;
+      } catch (error) {
+        if (error instanceof ApiError && (error.status === 404 || error.status === 400)) {
+          return null;
+        }
+        throw error;
+      }
+    },
+    [stored, mode],
+  );
+
+  const userId = session?.user.id;
+  const reports = useMemo(
+    () =>
+      stored.map((r) =>
+        r.reporterId ? { ...r, reporter: r.reporterId === userId ? "Tú" : "Vecino/a" } : r,
+      ),
+    [stored, userId],
+  );
+
+  const value = useMemo<Store>(
+    () => ({
+      reports,
+      mode,
+      notice,
+      refresh: () => load(),
+      createReport,
+      setStatus,
+      correctClassification,
+      restoreAiClassification,
+      fetchReport,
+    }),
+    [
+      reports,
+      mode,
+      notice,
+      load,
+      createReport,
+      setStatus,
+      correctClassification,
+      restoreAiClassification,
+      fetchReport,
+    ],
+  );
+
+  return <ReportsContext.Provider value={value}>{children}</ReportsContext.Provider>;
+}
+
+export function useReports() {
+  const ctx = useContext(ReportsContext);
+  if (!ctx) throw new Error("useReports debe usarse dentro de ReportsProvider");
+  return ctx;
+}

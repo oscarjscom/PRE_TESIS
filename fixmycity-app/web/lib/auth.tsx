@@ -1,0 +1,141 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { api, ApiError, type ApiRole, type ApiUser } from "./api";
+
+const STORAGE_KEY = "fmc-sesion";
+
+interface Session {
+  token: string;
+  user: ApiUser;
+}
+
+interface RegisterInput {
+  name: string;
+  phone?: string;
+  email: string;
+  password: string;
+}
+
+interface AuthState {
+  session: Session | null;
+  /** Falso mientras se lee la sesión guardada en el navegador. */
+  ready: boolean;
+  isVecino: boolean;
+  isAdmin: boolean;
+  login: (email: string, password: string, requiredRole?: ApiRole) => Promise<ApiUser>;
+  register: (input: RegisterInput) => Promise<ApiUser>;
+  logout: () => void;
+}
+
+const AuthContext = createContext<AuthState | null>(null);
+
+/** Revisa la fecha de vencimiento del JWT sin validarlo (eso lo hace la API). */
+function tokenIsCurrent(token: string) {
+  try {
+    const part = token.split(".")[1];
+    if (!part) return false;
+    const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const payload = JSON.parse(atob(padded)) as { exp?: unknown };
+    return typeof payload.exp !== "number" || payload.exp * 1000 > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+function readSession(): Session | null {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<Session>;
+    if (!parsed.token || !parsed.user || !tokenIsCurrent(parsed.token)) return null;
+    return { token: parsed.token, user: parsed.user };
+  } catch {
+    return null;
+  }
+}
+
+function writeSession(session: Session | null) {
+  try {
+    if (session) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    else window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Sin almacenamiento disponible: la sesión dura solo mientras la pestaña esté abierta.
+  }
+}
+
+const ROLE_MESSAGES: Record<ApiRole, string> = {
+  administrador: "Esta cuenta no tiene acceso al panel municipal.",
+  usuario: "Esta cuenta es institucional. Para reportar, usa una cuenta de vecino.",
+};
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const stored = readSession();
+    if (!stored) writeSession(null);
+    setSession(stored);
+    setReady(true);
+  }, []);
+
+  const logout = useCallback(() => {
+    writeSession(null);
+    setSession(null);
+  }, []);
+
+  const login = useCallback(async (email: string, password: string, requiredRole?: ApiRole) => {
+    const result = await api.login({ email: email.trim(), password });
+    if (requiredRole && result.user.role !== requiredRole) {
+      throw new ApiError(403, ROLE_MESSAGES[requiredRole]);
+    }
+    const next = { token: result.token, user: result.user };
+    writeSession(next);
+    setSession(next);
+    return result.user;
+  }, []);
+
+  const register = useCallback(
+    async (input: RegisterInput) => {
+      await api.register({
+        name: input.name.trim(),
+        email: input.email.trim(),
+        password: input.password,
+        ...(input.phone?.trim() ? { phone: input.phone.trim() } : {}),
+      });
+      return login(input.email, input.password);
+    },
+    [login],
+  );
+
+  const value = useMemo<AuthState>(
+    () => ({
+      session,
+      ready,
+      isVecino: session?.user.role === "usuario",
+      isAdmin: session?.user.role === "administrador",
+      login,
+      register,
+      logout,
+    }),
+    [session, ready, login, register, logout],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth debe usarse dentro de AuthProvider");
+  return ctx;
+}

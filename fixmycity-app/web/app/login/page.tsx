@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
+import { LoginView } from "@/components/views/LoginView";
+
+export const metadata: Metadata = {
+  title: "Iniciar sesión — FixMyCity Ate",
+  description: "Ingresa con tu cuenta de vecino o con tu cuenta institucional.",
+};
+
 export default function LoginPage() {
-  return (
-    <main>
-      <h1>Iniciar sesión</h1>
-      <p>Formulario de acceso para usuario y administrador (pendiente de conectar a la API).</p>
-    </main>
-  );
+  return <LoginView />;
 }

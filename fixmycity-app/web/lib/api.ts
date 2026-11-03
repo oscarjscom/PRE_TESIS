@@ -1,0 +1,152 @@
+// Cliente de la API de FixMyCity (Express). El frontend nunca habla directo con Supabase:
+// todas las lecturas y escrituras pasan por estas rutas.
+
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");
+
+export type ApiRole = "usuario" | "administrador";
+
+export interface ApiUser {
+  id: string;
+  name: string;
+  phone?: string | null;
+  email: string;
+  role: ApiRole;
+  created_at?: string;
+}
+
+export interface ApiReport {
+  id: string;
+  folio?: string | null;
+  category: string;
+  zone_id: string;
+  address: string;
+  lat?: number | null;
+  lng?: number | null;
+  description?: string | null;
+  photo_url?: string | null;
+  status: string;
+  ai_category?: string | null;
+  ai_urgency?: string | null;
+  current_urgency?: string | null;
+  reasoning?: string | null;
+  reporter_id?: string | null;
+  created_at: string;
+}
+
+/** Campos que el frontend envía al crear un reporte. Nunca se envían estado ni autor. */
+export interface NewReportBody {
+  category: string;
+  zone_id: string;
+  address: string;
+  description?: string;
+  lat?: number;
+  lng?: number;
+  photo_url?: string;
+  ai_category?: string;
+  ai_urgency?: string;
+  current_urgency?: string;
+  reasoning?: string;
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+interface RequestOptions {
+  method?: "GET" | "POST" | "PATCH";
+  body?: unknown;
+  token?: string;
+  signal?: AbortSignal;
+}
+
+function messageFrom(data: unknown): string | null {
+  if (data && typeof data === "object" && "message" in data) {
+    const message = (data as { message?: unknown }).message;
+    if (typeof message === "string" && message.trim()) return message;
+  }
+  return null;
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  if (!API_URL) {
+    throw new ApiError(0, "Falta configurar la dirección de la API (NEXT_PUBLIC_API_URL).");
+  }
+
+  const headers: Record<string, string> = {};
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  if (options.token) headers.Authorization = `Bearer ${options.token}`;
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method: options.method ?? "GET",
+      headers,
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      signal: options.signal,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    throw new ApiError(0, "No se pudo conectar con el servidor de FixMyCity.");
+  }
+
+  const text = await response.text();
+  let data: unknown = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = null;
+    }
+  }
+
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      messageFrom(data) ?? `El servidor respondió con el código ${response.status}.`,
+    );
+  }
+
+  return data as T;
+}
+
+export const api = {
+  health: () => request<{ status: string }>("/health"),
+
+  /** Registro público: siempre crea una cuenta de vecino, por eso no se envía el rol. */
+  register: (input: { name: string; phone?: string; email: string; password: string }) =>
+    request<ApiUser>("/api/auth/register", {
+      method: "POST",
+      body: {
+        name: input.name,
+        email: input.email,
+        password: input.password,
+        ...(input.phone ? { phone: input.phone } : {}),
+      },
+    }),
+
+  login: (input: { email: string; password: string }) =>
+    request<{ token: string; user: ApiUser }>("/api/auth/login", {
+      method: "POST",
+      body: { email: input.email, password: input.password },
+    }),
+
+  listReports: (signal?: AbortSignal) => request<ApiReport[]>("/api/reports", { signal }),
+
+  getReport: (id: string) => request<ApiReport>(`/api/reports/${encodeURIComponent(id)}`),
+
+  createReport: (body: NewReportBody, token: string) =>
+    request<ApiReport>("/api/reports", { method: "POST", body, token }),
+
+  changeStatus: (id: string, status: string, token: string) =>
+    request<ApiReport>(`/api/reports/${encodeURIComponent(id)}/status`, {
+      method: "PATCH",
+      body: { status },
+      token,
+    }),
+};
