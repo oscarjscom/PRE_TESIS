@@ -6,10 +6,14 @@ services:
       - "4000:4000"
 
   web:
-    build: ./web
-    env_file: ./web/.env
-    environment:
-      - NEXT_PUBLIC_API_URL=http://api:4000
+    build:
+      context: ./web
+      args:
+        # El navegador del usuario llama a esta URL, no el contenedor,
+        # así que debe ser http://localhost:4000 (puerto publicado del
+        # servicio api), nunca el nombre interno "api" de la red de Docker.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+        NEXT_PUBLIC_ZONAS: ${NEXT_PUBLIC_ZONAS:-}
     ports:
       - "3000:3000"
     depends_on:
