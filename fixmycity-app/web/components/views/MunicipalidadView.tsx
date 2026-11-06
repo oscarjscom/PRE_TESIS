@@ -37,7 +37,7 @@ const badgeStyle: Record<ReportStatus, string> = {
 const inputClass =
   "h-12 w-full rounded-md border border-paper/25 bg-ink/50 px-4 text-paper outline-none transition duration-200 placeholder:text-paper/60 focus:border-signal focus:ring-2 focus:ring-signal/30";
 
-function MunicipalLogin({ onDemo }: { onDemo: () => void }) {
+function MunicipalLogin() {
   const { login } = useAuth();
   const { mode } = useReports();
   const [email, setEmail] = useState("");
@@ -78,16 +78,9 @@ function MunicipalLogin({ onDemo }: { onDemo: () => void }) {
           <p className="mt-3 text-sm leading-6 text-paper/70">
             Ingresa tus credenciales para gestionar los expedientes de Ate.
           </p>
-          {mode === "demo" ? (
-            <p className="mt-3 rounded-md border border-signal-light/30 bg-signal/10 px-3 py-2 text-xs leading-5 text-paper/80">
-              Sin conexión con la API: puedes revisar el panel en modo demostración, con
-              expedientes de ejemplo.
-            </p>
-          ) : (
-            <p className="mt-3 rounded-md border border-signal-light/30 bg-signal/10 px-3 py-2 text-xs leading-5 text-paper/80">
-              Usa la cuenta institucional asignada por el administrador del sistema.
-            </p>
-          )}
+          <p className="mt-3 rounded-md border border-signal-light/30 bg-signal/10 px-3 py-2 text-xs leading-5 text-paper/80">
+            Usa la cuenta institucional asignada por el administrador del sistema.
+          </p>
           <form onSubmit={handleLogin} className="mt-8 space-y-4">
             <label className="block">
               <span className="mb-2 block text-sm font-semibold">Correo institucional</span>
@@ -130,17 +123,6 @@ function MunicipalLogin({ onDemo }: { onDemo: () => void }) {
               {loading ? "Verificando…" : "Entrar al panel"}
               {!loading && <LogIn aria-hidden="true" />}
             </Button>
-            {mode === "demo" && (
-              <Button
-                type="button"
-                size="lg"
-                variant="ghost"
-                onClick={onDemo}
-                className="h-12 w-full text-paper hover:bg-paper/10 hover:text-paper"
-              >
-                Entrar en modo demostración
-              </Button>
-            )}
           </form>
         </div>
       </div>
@@ -150,7 +132,7 @@ function MunicipalLogin({ onDemo }: { onDemo: () => void }) {
 
 export function MunicipalidadView() {
   const { reports, setStatus, mode } = useReports();
-  const { checking, allowed, exit, enterDemo } = useMunicipalAccess();
+  const { checking, allowed, exit } = useMunicipalAccess();
   const [filter, setFilter] = useState<(typeof filters)[number]>("Todas");
   const [selectedId, setSelectedId] = useState("");
   const [savingStatus, setSavingStatus] = useState<ReportStatus | null>(null);
@@ -175,7 +157,7 @@ export function MunicipalidadView() {
   }
 
   if (checking) return <div className="min-h-screen bg-ink" />;
-  if (!allowed) return <MunicipalLogin onDemo={enterDemo} />;
+  if (!allowed) return <MunicipalLogin />;
 
   const open = reports.filter((report) => report.status !== "Resuelto").length;
   const resolved = reports.filter((report) => report.status === "Resuelto").length;
