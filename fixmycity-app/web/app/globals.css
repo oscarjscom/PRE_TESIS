@@ -1626,7 +1626,7 @@ html[data-theme="oscuro"] :is(.min-h-screen, .min-h-dvh).bg-paper {
 html[data-theme="claro"] :is(.min-h-screen, .min-h-dvh).bg-steel.text-paper {
   --color-steel: #e4ebf7;
   --color-paper: #0a1224;
-  --color-ink: #ffffff;
+  --color-ink: #0a1224;
   --color-card: #ffffff;
   --color-signal: #bcd2ff;
   --color-signal-light: #1d4ed8;
