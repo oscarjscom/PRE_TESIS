@@ -10,6 +10,9 @@ function toPublicUser(user) {
 
 export const AuthService = {
   async register({ name, phone, email, password }) {
+    if (!password || password.length < 8) {
+      throw new Error("La contraseña debe tener al menos 8 caracteres");
+    }
     const existing = await UserModel.findByEmail(email);
     if (existing) throw new Error("El correo ya está registrado");
     const passwordHash = await bcrypt.hash(password, 10);
