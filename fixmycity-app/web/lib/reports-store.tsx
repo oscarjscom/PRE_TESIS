@@ -208,6 +208,7 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
         current_urgency: result.urgencia,
         reasoning: result.razonamiento,
         ...(input.coords ? { lat: input.coords.lat, lng: input.coords.lng } : {}),
+        ...(input.photo ? { photo_url: input.photo } : {}),
       };
 
       try {

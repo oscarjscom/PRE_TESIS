@@ -222,7 +222,7 @@ Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el ser
 
 ## 9. Lo que falta (para que el frontend sepa qué esperar)
 
-- Las páginas en `web/app/` son solo stubs — no están conectadas a la API todavía.
 - No hay endpoints para: clasificación automática por IA, cola de prioridad, analíticas, corrección de clasificación, historial de estados (`status_event`) expuesto por API. Existen en el modelo de datos (`db/schema.sql`) pero no en rutas/controladores todavía — hay que agregarlos según se necesiten.
 - No hay recuperación de contraseña, ni refresh token (el JWT dura 7 días fijos).
-- No hay subida de archivos (fotos) implementada — `photo_url` se manda ya como string en el body, pero no hay endpoint que suba la imagen a un bucket de Supabase Storage todavía.
+- No hay subida de archivos (fotos) a un bucket de Supabase Storage — la foto se manda como string base64 en `photo_url` (ya se envía a la API; antes se perdía en silencio al crear el reporte en modo conectado, ver `web/lib/reports-store.tsx`). Funciona, pero queda guardada como texto crudo en la tabla `report`, no ideal para producción.
+- No hay endpoint para listar zonas (`GET /api/zones` no existe) — el frontend resuelve `zone_id` a mano desde `NEXT_PUBLIC_ZONAS` (ver `web/.env.example`).
