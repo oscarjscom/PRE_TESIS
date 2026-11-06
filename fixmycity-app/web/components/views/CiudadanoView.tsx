@@ -331,7 +331,8 @@ export function CiudadanoView() {
                 )}
                 {mode === "api" && (
                   <p className="mt-2 font-mono text-[9px] text-paper/70">
-                    Por ahora la foto no se envía al servidor: falta la ruta de subida en la API.
+                    La foto se guarda junto con el reporte; todavía no hay un servicio de
+                    almacenamiento de imágenes dedicado.
                   </p>
                 )}
               </div>

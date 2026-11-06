@@ -18,8 +18,8 @@ Para cada paso: la columna **URL** es a dónde mandas la petición, **Qué debe 
 
 ### 2. Registro de usuario
 - **Método / URL**: `POST http://localhost:4000/api/auth/register`
-- **Body**: `{"name":"...", "phone":"...", "email":"...", "password":"...", "role":"usuario"}`
-- **Debe salir**: `201 Created` → objeto con `id`, `name`, `email`, `role`, `created_at` — **sin** `password_hash` (nunca debe aparecer en la respuesta).
+- **Body**: `{"name":"...", "phone":"...", "email":"...", "password":"..."}`
+- **Debe salir**: `201 Created` → objeto con `id`, `name`, `email`, `role` (siempre `"usuario"`, la API lo ignora si lo mandas en el body), `created_at` — **sin** `password_hash` (nunca debe aparecer en la respuesta).
 - Si sale `400` "El correo ya está registrado": usa un email distinto, ya existe en Supabase.
 
 ### 3. Login
@@ -59,7 +59,11 @@ Para cada paso: la columna **URL** es a dónde mandas la petición, **Qué debe 
 - **Debe salir**: `403 Forbidden` → `{"message":"No tienes permiso para esta acción"}`
 
 ### 9. Cambiar estado SIENDO administrador
-- Registra/loguea una cuenta con `"role":"administrador"` (paso 2 y 3), usa ese token.
+- Registra una cuenta normal (paso 2), y en el SQL Editor de Supabase cámbiale el rol a mano:
+  ```sql
+  update "user" set role = 'administrador' where email = '<el-email-que-registraste>';
+  ```
+- Vuelve a hacer login (paso 3) con esa cuenta para obtener un token nuevo ya con `role: "administrador"` (el JWT se firma con el rol que tenía en la base al momento del login).
 - **Método / URL**: `PATCH http://localhost:4000/api/reports/<id>/status`
 - **Body**: `{"status":"En proceso"}`
 - **Debe salir**: `200 OK` → el reporte con el `status` actualizado.
@@ -68,10 +72,8 @@ Para cada paso: la columna **URL** es a dónde mandas la petición, **Qué debe 
 
 ## Si el paso 7 falla por falta de zona
 
-Ejecuta esto una sola vez en el SQL Editor de Supabase para tener datos de prueba:
+Ya existen las 5 zonas reales de Ate (Ate Centro, Ate Norte, Ate Sur, Huaycán, Santa Clara) bajo el distrito "Ate" — no hace falta crear nada. Para obtener un `zone_id` válido, consulta en el SQL Editor de Supabase:
 ```sql
-insert into district (name) values ('Ate') returning id;
--- copia el id que devuelve y úsalo abajo
-insert into zone (district_id, name) values ('<id-del-distrito>', 'Ate Centro') returning id;
--- ese id es el zone_id que usas en el paso 7
+select id, name from zone order by name;
 ```
+Usa cualquiera de esos `id` como `zone_id` en el paso 7. Los mismos ids están guardados en `README.privado.md` (no se commitea) y en `NEXT_PUBLIC_ZONAS` de `web/.env`.
