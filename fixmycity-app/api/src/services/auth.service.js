@@ -9,7 +9,7 @@ function toPublicUser(user) {
 }
 
 export const AuthService = {
-  async register({ name, phone, email, password, role }) {
+  async register({ name, phone, email, password }) {
     const existing = await UserModel.findByEmail(email);
     if (existing) throw new Error("El correo ya está registrado");
     const passwordHash = await bcrypt.hash(password, 10);
@@ -18,7 +18,9 @@ export const AuthService = {
       phone,
       email,
       passwordHash,
-      role: role || "usuario",
+      // El registro público siempre crea cuentas de vecino. El rol "administrador"
+      // nunca se acepta desde el body: se asigna aparte (a mano en Supabase).
+      role: "usuario",
     });
     return toPublicUser(user);
   },

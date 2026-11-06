@@ -106,7 +106,7 @@ Base URL local: `http://localhost:4000`
 ### Autenticación
 
 #### `POST /api/auth/register`
-Crea una cuenta (ciudadano o administrador).
+Crea una cuenta de vecino. Siempre con `role: "usuario"`: esta ruta es pública (cualquiera la llama sin iniciar sesión), así que el backend ignora cualquier `role` que venga en el body y nunca deja crear una cuenta `administrador` por acá — si lo hiciera, cualquiera con la URL de la API podría auto-otorgarse acceso municipal. Para crear una cuenta `administrador`, hay que cambiarle el `role` a mano en la tabla `user` desde el SQL Editor de Supabase.
 
 Body:
 ```json
@@ -114,11 +114,9 @@ Body:
   "name": "Rony Quintana",
   "phone": "+51999999999",
   "email": "rony@example.com",
-  "password": "clave123",
-  "role": "usuario"
+  "password": "clave123"
 }
 ```
-- `role` acepta `"usuario"` o `"administrador"` — si se omite, por defecto es `"usuario"`.
 
 Respuesta `201 Created`:
 ```json
