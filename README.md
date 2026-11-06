@@ -20,5 +20,6 @@ El vecino reporta un problema urbano (bache, poste malogrado, basura, fuga de ag
 1. [`Capitulo_1_FixMyCity.docx`](Capitulo_1_FixMyCity.docx) — Capítulo 1 en Word, con el formato del manual APA de TECSUP (entrega de la semana 6).
 2. [`PROYECTO.md`](PROYECTO.md) — todo el proyecto en un solo documento: qué pide el curso (cronograma, notas, rúbrica, APA) + nuestro plan semana por semana + avance del prototipo.
 3. [`fixmycity-peru/`](fixmycity-peru/) — código y diseño de la app (React + TanStack, mapa con Leaflet, panel municipal con clasificación IA). El código de la app vive solo en este repositorio. Para correrla: `cd fixmycity-peru`, `npm install` y `npm run dev`.
+4. [`fixmycity-app/`](fixmycity-app/) — sistema real (no maqueta): backend Express + Supabase y frontend Next.js conectados por API REST con JWT. `fixmycity-peru/` queda solo como prototipo visual de referencia, sin relación de código con esto. Para correrlo, ver [`fixmycity-app/README.md`](fixmycity-app/README.md) (incluye `docker compose up --build` para levantar ambos juntos).
 
 > Repositorio **privado**. No compartir fuera del equipo.
