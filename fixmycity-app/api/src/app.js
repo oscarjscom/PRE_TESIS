@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import { corsOptions } from "./config/cors.js";
+import { authLimiter } from "./middlewares/rate-limit.middleware.js";
 import { authRouter } from "./routes/auth.routes.js";
 import { reportsRouter } from "./routes/reports.routes.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
@@ -8,10 +9,11 @@ import { errorHandler } from "./middlewares/error.middleware.js";
 export const app = express();
 
 app.use(cors(corsOptions));
-app.use(express.json());
+// 10mb: las fotos de los reportes viajan como string base64 en el body.
+app.use(express.json({ limit: "10mb" }));
 
 app.get("/health", (req, res) => res.json({ status: "ok" }));
-app.use("/api/auth", authRouter);
+app.use("/api/auth", authLimiter, authRouter);
 app.use("/api/reports", reportsRouter);
 
 app.use(errorHandler);

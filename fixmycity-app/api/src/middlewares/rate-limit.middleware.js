@@ -1,0 +1,10 @@
+import rateLimit from "express-rate-limit";
+
+// Limita intentos de login/registro por IP para dificultar fuerza bruta de contraseñas.
+export const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo." },
+});
