@@ -4,11 +4,13 @@ import { AppNav } from "@/components/AppNav";
 import Link from "next/link";
 import { Backdrop } from "@/components/ui/backdrop";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
-import { ArrowRight, Camera, CheckCircle2, LocateFixed, LogIn, LogOut, MapPin, Trash2 } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { ArrowRight, Camera, CheckCircle2, LocateFixed, LogIn, LogOut, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataNotice } from "@/components/DataNotice";
 import { ReportPhoto } from "@/components/ReportPhoto";
+import { LocationPreviewMap } from "@/components/LocationPreviewMap";
+import { FotoDropzone } from "@/components/FotoDropzone";
 import { useAuth } from "@/lib/auth";
 import { useReports } from "@/lib/reports-store";
 import { ATE_ZONES, type AteZone, type ReportStatus } from "@/lib/reports";
@@ -23,11 +25,16 @@ const statusStyle: Record<ReportStatus, string> = {
 const LOGIN_HREF = "/login?next=/ciudadano";
 const SIGNUP_HREF = "/registro?next=/ciudadano";
 
+// Una foto de celular sin achicar puede pesar 8-10 MB y, convertida a texto (base64),
+// supera el límite del body de la API. Se reduce a 1280 px de lado mayor y se comprime
+// a JPEG antes de guardarla en el estado.
+const FOTO_LADO_MAX = 1280;
+const FOTO_CALIDAD = 0.8;
+
 export function CiudadanoView() {
   const { reports, createReport, mode } = useReports();
   const { session, isVecino, isAdmin, logout } = useAuth();
   const router = useRouter();
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const [description, setDescription] = useState("");
   const [address, setAddress] = useState("");
@@ -44,7 +51,26 @@ export function CiudadanoView() {
   function handlePhoto(file: File | undefined) {
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => setPhoto(String(reader.result));
+    reader.onload = () => {
+      const original = String(reader.result);
+      const img = new Image();
+      img.onload = () => {
+        const escala = Math.min(1, FOTO_LADO_MAX / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * escala) || img.width;
+        canvas.height = Math.round(img.height * escala) || img.height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          setPhoto(original);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        setPhoto(canvas.toDataURL("image/jpeg", FOTO_CALIDAD));
+      };
+      // Si la imagen no se puede procesar (formato raro, etc.), se manda tal cual llegó.
+      img.onerror = () => setPhoto(original);
+      img.src = original;
+    };
     reader.readAsDataURL(file);
   }
 
@@ -94,7 +120,6 @@ export function CiudadanoView() {
       setAddress("");
       setPhoto(null);
       setCoords(null);
-      if (fileRef.current) fileRef.current.value = "";
     } catch (error) {
       setFormError(
         error instanceof Error ? error.message : "No se pudo enviar el reporte. Inténtalo de nuevo.",
@@ -247,14 +272,9 @@ export function CiudadanoView() {
                   </Button>
                 </div>
                 {coords && (
-                  <div className="relative mt-3 h-28 overflow-hidden rounded-md bg-steel/40">
-                    <div className="absolute inset-0 opacity-40 [background-image:linear-gradient(var(--color-paper)_1px,transparent_1px),linear-gradient(90deg,var(--color-paper)_1px,transparent_1px)] [background-size:24px_24px]" />
-                    <MapPin
-                      aria-label="Punto marcado"
-                      className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-signal drop-shadow-md"
-                      size={26}
-                    />
-                    <span className="absolute bottom-2 left-2 font-mono text-[9px] uppercase tracking-[0.15em] text-paper/75">
+                  <div className="relative mt-3 h-40 overflow-hidden rounded-md border border-paper/10 bg-steel/40">
+                    <LocationPreviewMap lat={coords.lat} lng={coords.lng} />
+                    <span className="pointer-events-none absolute bottom-2 left-2 rounded-sm bg-ink/70 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.15em] text-paper">
                       Punto GPS · confirma que esté dentro de Ate
                     </span>
                   </div>
@@ -282,14 +302,6 @@ export function CiudadanoView() {
                 <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.15em] text-paper/75">
                   03 · Foto del problema
                 </p>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={(e) => handlePhoto(e.target.files?.[0])}
-                  className="hidden"
-                />
                 {photo ? (
                   <div className="relative">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -300,10 +312,7 @@ export function CiudadanoView() {
                     />
                     <Button
                       type="button"
-                      onClick={() => {
-                        setPhoto(null);
-                        if (fileRef.current) fileRef.current.value = "";
-                      }}
+                      onClick={() => setPhoto(null)}
                       size="icon"
                       variant="ghost"
                       aria-label="Quitar foto"
@@ -316,18 +325,7 @@ export function CiudadanoView() {
                     </span>
                   </div>
                 ) : (
-                  <Button
-                    type="button"
-                    onClick={() => fileRef.current?.click()}
-                    variant="ghost"
-                    className="flex aspect-[16/9] h-auto w-full flex-col items-center justify-center gap-2 whitespace-normal rounded-md border-2 border-dashed border-paper/25 bg-paper/[0.03] text-paper hover:border-signal hover:bg-paper/5 hover:text-paper"
-                  >
-                    <Camera aria-hidden="true" className="size-7 text-signal" />
-                    <span className="font-display text-2xl text-paper">FOTO</span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-paper/75">
-                      Toma o sube una imagen del problema
-                    </span>
-                  </Button>
+                  <FotoDropzone onFile={handlePhoto} />
                 )}
                 {mode === "api" && (
                   <p className="mt-2 font-mono text-[9px] text-paper/70">
