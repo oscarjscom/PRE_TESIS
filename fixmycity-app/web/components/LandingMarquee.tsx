@@ -4,8 +4,6 @@
 // desplaza solo (reemplaza al efecto parallax anterior). Las fotos y sus créditos están
 // en lib/fotos-portada.ts. Las fotos repetidas se marcan como decorativas.
 
-import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Backdrop } from "@/components/ui/backdrop";
 import { ThreeDMarquee, type MarqueeImage } from "@/components/ui/3d-marquee";
 import { FOTOS, fotoSrc, fotoSrcSet, type FotoId } from "@/lib/fotos-portada";
@@ -26,8 +24,6 @@ const IMAGENES: MarqueeImage[] = ORDEN.map((id) => {
   vistas.add(id);
   return { src: fotoSrc(foto), srcSet: fotoSrcSet(foto), alt: foto.alt, decorative };
 });
-
-const CREDITOS = Object.values(FOTOS);
 
 export function LandingMarquee() {
   return (
@@ -57,30 +53,7 @@ export function LandingMarquee() {
         </div>
       </div>
 
-      <div className="relative mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-6 px-5 pb-16 pt-14 sm:px-8 md:pb-24">
-        <Link href="/ciudadano" className="landing-primary-action">
-          Reporta el tuyo <ArrowRight size={17} aria-hidden="true" />
-        </Link>
-        <details className="max-w-xl text-xs text-[#edf1f8]/80">
-          <summary className="cursor-pointer font-mono uppercase tracking-wider focus-ring">
-            Créditos de las fotografías (otras ciudades)
-          </summary>
-          <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
-            {CREDITOS.map((foto) => (
-              <li key={foto.id}>
-                <a
-                  href={foto.source}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 underline-offset-2 hover:underline focus-ring"
-                >
-                  {foto.credit} <ArrowUpRight aria-hidden="true" size={11} />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </details>
-      </div>
+      <div className="pb-16 pt-14 md:pb-24" aria-hidden="true" />
     </section>
   );
 }

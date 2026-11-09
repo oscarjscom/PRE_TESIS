@@ -89,6 +89,10 @@
     scroll-behavior: smooth;
     scrollbar-width: none;
     -ms-overflow-style: none;
+    /* Mismo fondo que body: si no, al hacer "rebote" con el scroll (overscroll) más
+       arriba del principio de la página, se ve un blanco por detrás en vez del fondo
+       del tema. */
+    background-color: var(--color-background);
   }
 
   html::-webkit-scrollbar,
@@ -338,11 +342,13 @@ button:not(:disabled):active,
   width: 2.5rem;
   height: 2.5rem;
   place-items: center;
-  border: 1px solid rgb(255 255 255 / 0.55);
+  border: 2px solid var(--color-tech-3);
   border-radius: 0.45rem;
-  color: var(--color-signal-light);
+  background: var(--color-signal);
+  color: #fff;
   font-size: 1.05rem;
   font-weight: 800;
+  box-shadow: 2px 2px 0 var(--color-tech-1);
   animation: landing-mark-bob 3.2s ease-in-out infinite;
 }
 
@@ -384,10 +390,11 @@ button:not(:disabled):active,
 }
 
 .landing-brand-caption {
-  color: rgb(237 241 248 / 0.65);
+  color: rgb(237 241 248 / 0.85);
   font-family: var(--font-mono);
-  font-size: 0.61rem;
-  letter-spacing: 0.12em;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -1093,17 +1100,61 @@ nav.sticky button[class*="bg-background"] {
 
 .landing-footer {
   display: flex;
-  min-height: 5rem;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  border-top: 1px solid var(--landing-line);
-  color: var(--color-muted-foreground);
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-block: 2rem;
+  background-color: #070b16;
+  color: rgb(237 241 248 / 0.65);
   font-size: 0.75rem;
 }
 
-.landing-footer > span:first-child {
-  color: var(--color-ink);
+.landing-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.landing-footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-top: 1px solid rgb(237 241 248 / 0.12);
+  padding-top: 1.25rem;
+}
+
+.landing-footer-social {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.landing-footer-social a {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  border: 1px solid rgb(237 241 248 / 0.25);
+  color: rgb(237 241 248 / 0.75);
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background-color 0.2s;
+}
+
+.landing-footer-social a:hover {
+  background-color: var(--color-tech-1);
+  border-color: var(--color-tech-1);
+  color: #070b16;
+}
+
+.landing-footer > span:first-child,
+.landing-footer-row > span:first-child {
+  color: #edf1f8;
 }
 
 @media (max-width: 767px) {
@@ -1294,8 +1345,13 @@ nav.sticky button[class*="bg-background"] {
   width: 100%;
   height: 100%;
   place-items: center;
-  color: var(--color-muted-foreground);
-  font-size: 0.68rem;
+  /* Color fijo (no la variable de tema): el fondo de este cuadro no cambia con el
+     tema, así que el texto tampoco debe cambiar o se vuelve invisible en oscuro. */
+  color: #3c4357;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+  padding: 0.5rem;
 }
 
 .reports-workspace {
@@ -1622,10 +1678,40 @@ html[data-theme="oscuro"] :is(.min-h-screen, .min-h-dvh).bg-paper {
   color: var(--color-ink);
 }
 
+/* Tarjetas "siempre oscuras" dentro de esta vista (el formulario de Nuevo
+   reporte en Ciudadano, la tarjeta de datos del vecino en Mi perfil: fondo
+   bg-ink o bg-steel sólido + texto text-paper) se diseñaron para verse igual
+   sin importar el tema: fondo oscuro, letra clara. El bloque de arriba cambia
+   --color-ink/--color-paper para el texto GENERAL de la página, y como son
+   variables heredadas, sin esto también le cambiarían el color a estas
+   tarjetas — por ejemplo bg-ink pasaría a claro (porque --color-ink ahora vale
+   claro) y su propio texto text-paper también pasaría a claro, quedando letra
+   clara sobre fondo claro. Se fijan aquí a los colores de fábrica, igual que
+   .landing-dark hace con el navbar, para que no las toque ningún tema. */
+html[data-theme="oscuro"] :is(.min-h-screen, .min-h-dvh).bg-paper :is([class*="bg-ink"], [class*="bg-steel"])[class*="text-paper"] {
+  --color-ink: #070b16;
+  --color-paper: #edf1f8;
+}
+
+/* El resto de letra text-paper que NO está dentro de una de esas tarjetas
+   fijas (p. ej. chips o botones sueltos directo sobre el fondo de la
+   página) sí debe oscurecerse para combinar con el fondo ya oscurecido de la
+   página. Se excluye el navbar (ya se fija solo con .landing-dark) y las
+   tarjetas fijas de arriba (para no pisar su propio arreglo). */
+html[data-theme="oscuro"] :is(.min-h-screen, .min-h-dvh).bg-paper
+  [class*="text-paper"]:not(header):not(header *):not(:is([class*="bg-ink"], [class*="bg-steel"])[class*="text-paper"]):not(
+    :is([class*="bg-ink"], [class*="bg-steel"])[class*="text-paper"] *
+  ) {
+  color: var(--color-ink);
+}
+
 /* --- Tema claro para las vistas municipales (fondo azul marino por defecto) --- */
 html[data-theme="claro"] :is(.min-h-screen, .min-h-dvh).bg-steel.text-paper {
   --color-steel: #e4ebf7;
-  --color-paper: #0a1224;
+  /* Ojo: --color-paper NO se toca aquí. Muchas tarjetas de esta vista usan
+     bg-background (que vale var(--color-paper)) como fondo claro con texto
+     text-ink encima; si --color-paper se oscurece igual que --color-ink, el
+     texto queda del mismo color que su propio fondo y desaparece. */
   --color-ink: #0a1224;
   --color-card: #ffffff;
   --color-signal: #bcd2ff;
@@ -1645,7 +1731,16 @@ html[data-theme="claro"] :is(.min-h-screen, .min-h-dvh).bg-steel.text-paper {
   --pattern-line: rgb(29 78 216 / 0.14);
   --pattern-stripe: rgb(255 194 26 / 0.14);
   background-color: var(--color-steel);
-  color: var(--color-paper);
+  color: var(--color-ink);
+}
+
+/* Botones/chips "fantasma" (p. ej. los filtros Baches/Veredas/...) usan la
+   clase text-paper pensando en el fondo oscuro de siempre: letra clara sobre
+   fondo oscuro. En tema claro el fondo de la página ya es claro, así que esa
+   misma letra clara queda blanco-sobre-blanco. Se corrige aquí a texto oscuro,
+   sin tocar el navbar (siempre oscuro, por eso el :not(header)). */
+html[data-theme="claro"] :is(.min-h-screen, .min-h-dvh).bg-steel.text-paper [class*="text-paper"]:not(header):not(header *) {
+  color: var(--color-ink);
 }
 
 /* --- Patrones (se apilan en components/ui/backdrop.tsx) --- */

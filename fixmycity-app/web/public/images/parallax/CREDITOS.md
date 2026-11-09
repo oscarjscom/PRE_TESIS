@@ -15,5 +15,7 @@ Fotografías de Wikimedia Commons, usadas con sus licencias. Cada archivo existe
 | acera | Bobjgalindo | CC BY 4.0 | [Acera quebrada de concreto no reparada en Maracay, Venezuela](https://commons.wikimedia.org/wiki/File:Acera_quebrada_de_concreto_no_reparada_en_Maracay,_Venezuela.jpg) |
 | bache-avenida | Autor desconocido | CC0 | [Bache ENP1](https://commons.wikimedia.org/wiki/File:Bache_ENP1.jpg) |
 | avenida | PattayaPatrol | CC BY-SA 4.0 | [DZ6 1685, avenida iluminada](https://commons.wikimedia.org/wiki/File:DZ6_1685_Quiet_city_street_at_night_lined_with_glowing_streetlights_and_empty_lanes_stretching_toward_distant_buildings.jpg) |
+| ciudad-plaza | Wasiwatana | CC BY-SA 4.0 | [Malecón de Miraflores frente al Parque Intihuatana](https://commons.wikimedia.org/wiki/File:Malec%C3%B3n_de_Miraflores_frente_al_Parque_Intihuatana.jpg) |
+| ciudad-malecon | Julia Sumangil | CC BY-SA 4.0 | [Miraflores Boardwalk](https://commons.wikimedia.org/wiki/File:Miraflores_Boardwalk.jpg) |
 
 Las fotos con licencia CC BY-SA obligan a compartir las adaptaciones con la misma licencia y a mantener el crédito visible; en la portada aparece en cada tarjeta.
