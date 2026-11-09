@@ -22,7 +22,7 @@ const statusRank: Record<Report["status"], number> = {
 
 const urgencyBadge: Record<ReportUrgency, string> = {
   Alta: "bg-destructive/20 text-danger-light",
-  Media: "bg-warning/25 text-warning-strong",
+  Media: "bg-warning/25 text-warning",
   Baja: "bg-safe/20 text-safe-light",
 };
 
@@ -72,7 +72,15 @@ export function ColaPrioridadView() {
   return (
     <div className="relative isolate min-h-screen bg-steel text-paper">
       <Backdrop word="PRIORIDAD" accent={3} shapes={6} />
-      <AppNav links={[{ name: "Panel municipal", href: "/municipalidad" }]} actions={[{ name: "Cerrar sesión", icon: LogOut, onClick: exit }]} />
+      <AppNav
+        links={[
+          { name: "Panel municipal", href: "/municipalidad" },
+          { name: "Analíticas", href: "/analiticas" },
+          { name: "Ciudadano", href: "/ciudadano" },
+          { name: "Configuración", href: "/configuracion" },
+        ]}
+        actions={[{ name: "Cerrar sesión", icon: LogOut, onClick: exit }]}
+      />
 
       <main className="page-content px-4 py-10 sm:px-8 md:px-10 md:py-12">
         <header className="mb-8 flex items-end justify-between gap-6 border-b-2 border-paper/20 pb-4">
