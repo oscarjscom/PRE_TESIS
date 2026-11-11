@@ -2,10 +2,11 @@
 
 import { AppNav } from "@/components/AppNav";
 import Link from "next/link";
+import { useTemaClaroFijo } from "@/components/ThemeToggle";
 import { Backdrop } from "@/components/ui/backdrop";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { ArrowRight, ArrowUpRight, MapPin, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, MapPin, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataNotice } from "@/components/DataNotice";
 import { ReportPhoto } from "@/components/ReportPhoto";
@@ -33,6 +34,9 @@ const statusStyle: Record<ReportStatus, string> = {
 };
 
 export function ReportesView() {
+  // Vista pública, siempre en tema claro: no tiene botón para cambiarlo.
+  useTemaClaroFijo();
+
   const { reports, mode } = useReports();
 
   const [statusFilter, setStatusFilter] = useState<ReportStatus | "Todos">("Todos");
@@ -67,8 +71,8 @@ export function ReportesView() {
       <Backdrop word="REPORTES" accent={1} shapes={6} />
       <AppNav
         actions={[
+          { name: "Volver al inicio", icon: ArrowLeft, href: "/" },
           { name: "Reportar", icon: ArrowRight, href: "/ciudadano", variant: "solid" },
-          { name: "Municipalidad", icon: ArrowRight, href: "/municipalidad" },
         ]}
       />
 

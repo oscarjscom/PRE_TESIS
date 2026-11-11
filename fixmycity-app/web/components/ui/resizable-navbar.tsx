@@ -3,85 +3,46 @@
 // Basado en "Resizable Navbar" de Aceternity UI (https://ui.aceternity.com).
 // Ajustes para FixMyCity: enlaces de Next.js (sin recargar la página), colores de la
 // marca, sin modo oscuro, botón de menú accesible, capa de enlaces que no bloquea los
-// clics del logo ni del botón, y sin animación si se pidió reducir el movimiento.
+// clics del logo ni del botón. La barra ya no cambia de tamaño al hacer scroll: se
+// queda siempre como la píldora flotante, en todas las vistas.
 
 import Link from "next/link";
-import React, { createContext, useContext, useEffect, useId, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { Menu, X } from "lucide-react";
-import {
-  AnimatePresence,
-  motion,
-  useMotionValueEvent,
-  useReducedMotion,
-  useScroll,
-} from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/utils";
 
-const SCROLL_THRESHOLD = 100;
 const FLOATING_SHADOW =
   "0 0 0 2px #ffc21a, 5px 7px 0 #2f6bff, 0 18px 40px rgba(0, 0, 0, 0.35)";
-const FLAT_SHADOW = "0 0 0 0 rgba(0, 0, 0, 0)";
 
-const NavbarContext = createContext(false);
-const useCompact = () => useContext(NavbarContext);
-
-function useSpringTransition() {
-  const reducedMotion = useReducedMotion();
-  return reducedMotion
-    ? { duration: 0 }
-    : ({ type: "spring", stiffness: 200, damping: 50 } as const);
-}
-
-/** Contenedor fijo arriba: indica a sus hijos si la página ya bajó lo suficiente. */
+/** Contenedor fijo arriba de la página. */
 export function Navbar({ children, className }: { children: React.ReactNode; className?: string }) {
-  const { scrollY } = useScroll();
-  const [compact, setCompact] = useState(false);
-
-  useMotionValueEvent(scrollY, "change", (latest) => setCompact(latest > SCROLL_THRESHOLD));
-
   return (
-    <NavbarContext.Provider value={compact}>
-      <header className={cn("landing-dark sticky inset-x-0 top-0 z-[1100] w-full", className)}>
-        {children}
-        {/* Cinta de precaución: solo cuando la barra ocupa todo el ancho. */}
-        <div
-          aria-hidden="true"
-          className={cn(
-            "h-1.5 w-full bg-[repeating-linear-gradient(-45deg,#ffc21a_0_10px,#070b16_10px_20px)] transition-opacity duration-300",
-            compact && "opacity-0",
-          )}
-        />
-      </header>
-    </NavbarContext.Provider>
+    // bg-ink: antes la barra de adentro ocupaba el 100% del ancho y tapaba todo este
+    // fondo; ahora que siempre es la píldora angosta, sin esto se verían los costados
+    // del fondo claro de la página por detrás, arriba de todo.
+    <header className={cn("landing-dark sticky inset-x-0 top-0 z-[1100] w-full bg-ink", className)}>
+      {children}
+    </header>
   );
 }
 
-/** Versión de escritorio: barra completa arriba y píldora flotante al bajar. */
+/** Versión de escritorio: siempre la píldora flotante y angosta. */
 export function NavBody({ children, className }: { children: React.ReactNode; className?: string }) {
-  const compact = useCompact();
-  const transition = useSpringTransition();
-
   return (
-    <motion.nav
+    <nav
       aria-label="Navegación principal"
-      animate={{
-        width: compact ? "70%" : "100%",
-        y: compact ? 12 : 0,
-        minHeight: compact ? 64 : 76,
-        borderRadius: compact ? 9999 : 0,
-        borderBottomWidth: compact ? 0 : 3,
-        boxShadow: compact ? FLOATING_SHADOW : FLAT_SHADOW,
-      }}
-      transition={transition}
-      style={{ minWidth: "800px" }}
+      style={{ minWidth: "800px", boxShadow: FLOATING_SHADOW }}
       className={cn(
-        "relative mx-auto hidden w-full flex-row items-center justify-between self-start border-b-tech-3 bg-ink px-5 text-paper backdrop-blur-md lg:flex xl:px-8",
-        compact && "bg-ink/90",
+        // translate-y en vez de margin: un margen aquí se filtra hacia el <header> y el
+        // <body> (se "come" el espacio de arriba de toda la página); un transform es solo
+        // visual y no empuja nada.
+        "relative mx-auto hidden min-h-16 w-[70%] translate-y-3 flex-row items-center justify-between self-start rounded-full bg-ink/90 px-5 text-paper backdrop-blur-md lg:flex xl:px-8",
         className,
       )}
     >
       {children}
-    </motion.nav>
+    </nav>
   );
 }
 
@@ -111,7 +72,7 @@ export function NavItems({
             onMouseEnter={() => setHovered(idx)}
             onFocus={() => setHovered(idx)}
             onBlur={() => setHovered(null)}
-            className="relative block rounded-full px-4 py-2 text-paper/85 transition-colors hover:text-paper focus-ring"
+            className="relative block whitespace-nowrap rounded-full px-4 py-2 text-paper/85 transition-colors hover:text-paper focus-ring"
           >
             {hovered === idx && (
               <motion.span
@@ -127,30 +88,19 @@ export function NavItems({
   );
 }
 
-/** Versión de celular y tableta. */
+/** Versión de celular y tableta: siempre la píldora flotante y angosta. */
 export function MobileNav({ children, className }: { children: React.ReactNode; className?: string }) {
-  const compact = useCompact();
-  const transition = useSpringTransition();
-
   return (
-    <motion.nav
+    <nav
       aria-label="Navegación principal"
-      animate={{
-        width: compact ? "92%" : "100%",
-        y: compact ? 10 : 0,
-        borderRadius: compact ? 16 : 0,
-        borderBottomWidth: compact ? 0 : 3,
-        boxShadow: compact ? FLOATING_SHADOW : FLAT_SHADOW,
-      }}
-      transition={transition}
+      style={{ boxShadow: FLOATING_SHADOW }}
       className={cn(
-        "relative z-50 mx-auto flex w-full flex-col items-center justify-between border-b-tech-3 bg-ink px-4 py-3 text-paper backdrop-blur-md lg:hidden",
-        compact && "bg-ink/90",
+        "relative z-50 mx-auto flex w-[92%] translate-y-2.5 flex-col items-center justify-between rounded-2xl bg-ink/90 px-4 py-3 text-paper backdrop-blur-md lg:hidden",
         className,
       )}
     >
       {children}
-    </motion.nav>
+    </nav>
   );
 }
 
@@ -262,7 +212,7 @@ export function NavbarButton({
   const classes = cn(
     "landing-nav-cta focus-ring cursor-pointer",
     variant === "outline" &&
-      "!border-tech-2 !bg-transparent !text-paper !shadow-none hover:!bg-tech-2 hover:!text-ink",
+      "!border-tech-2 !bg-transparent !text-paper !shadow-[3px_3px_0_var(--color-tech-2)] hover:!bg-tech-2 hover:!text-ink hover:!shadow-[5px_5px_0_var(--color-tech-2)]",
     className,
   );
   if (href === undefined) {

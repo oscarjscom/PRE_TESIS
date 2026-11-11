@@ -103,6 +103,20 @@ export const FOTOS = {
       WIKI +
       "DZ6_1685_Quiet_city_street_at_night_lined_with_glowing_streetlights_and_empty_lanes_stretching_toward_distant_buildings.jpg",
   },
+  "ciudad-plaza": {
+    id: "ciudad-plaza",
+    widths: HD,
+    alt: "Malecón de Miraflores frente al parque Intihuatana, con el mar al fondo",
+    credit: "Wasiwatana · CC BY-SA 4.0",
+    source: WIKI + "Malec%C3%B3n_de_Miraflores_frente_al_Parque_Intihuatana.jpg",
+  },
+  "ciudad-malecon": {
+    id: "ciudad-malecon",
+    widths: [960],
+    alt: "Malecón de Miraflores, con áreas verdes cuidadas junto al mar",
+    credit: "Julia Sumangil · CC BY-SA 4.0",
+    source: WIKI + "Miraflores_Boardwalk.jpg",
+  },
 } satisfies Record<string, FotoPortada>;
 
 export type FotoId = keyof typeof FOTOS;

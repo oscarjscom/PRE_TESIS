@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import type { Report, ReportCategory } from "@/lib/reports";
 
 const vitartePhoto = "/images/ate-vitarte.jpg";
@@ -31,6 +34,20 @@ const referencePhotos: Partial<
     credit: "Santi Chuco · CC BY-SA 4.0",
     source: "https://commons.wikimedia.org/wiki/File:Agencia_Municipal_de_Huayc%C3%A1n.jpg",
   },
+  Escalón: {
+    src: "/images/parallax/escalon-960.jpg",
+    alt: "Escalera de concreto desgastada, con la pintura levantada",
+    credit: "PattayaPatrol · CC BY-SA 4.0",
+    source:
+      "https://commons.wikimedia.org/wiki/File:DSC_7577_A_weathered_concrete_staircase_with_peeling_paint_and_balustrades_leading_up_to_an_open_sunlit_landing_overlooking_a_clear_sky_and_distant_palm.jpg",
+  },
+  "Fuga de agua": {
+    src: "/images/parallax/fuga-960.jpg",
+    alt: "Zanja abierta en una calle para reparar una tubería de agua reventada",
+    credit: "Jordiferrer · CC BY-SA 4.0",
+    source:
+      "https://commons.wikimedia.org/wiki/File:2016_Canonada_d%27aigua_rebentada_al_carrer_Ganduxer_01.jpg",
+  },
   Otro: {
     src: vitartePhoto,
     alt: "Espacio público del sector de Vitarte, distrito de Ate",
@@ -52,10 +69,11 @@ export function ReportPhoto({
 }) {
   const reference = referencePhotos[report.category];
   const src = report.photoUrl ?? reference?.src;
+  const [rota, setRota] = useState(false);
 
   return (
     <figure className={`report-photo ${className}`.trim()}>
-      {src ? (
+      {src && !rota ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={src}
@@ -65,19 +83,20 @@ export function ReportPhoto({
               : (reference?.alt ?? `Imagen referencial para un reporte de ${report.category}`)
           }
           loading="lazy"
+          onError={() => setRota(true)}
         />
       ) : (
         <div
           className="report-photo-empty"
-          aria-label="No hay imagen referencial para esta categoría"
+          aria-label={rota ? "No se pudo cargar la foto" : "No hay imagen referencial para esta categoría"}
         >
-          Sin imagen
+          {rota ? "Foto no disponible" : "Sin imagen"}
         </div>
       )}
       <figcaption>
-        {report.photoUrl ? (
+        {report.photoUrl && !rota ? (
           <span>Foto adjunta</span>
-        ) : reference ? (
+        ) : reference && !report.photoUrl ? (
           compact ? (
             <span>Ate · contexto</span>
           ) : creditLink ? (

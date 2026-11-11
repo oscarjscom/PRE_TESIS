@@ -118,7 +118,15 @@ export function ConfiguracionView() {
   return (
     <div className="relative isolate min-h-screen bg-steel text-paper">
       <Backdrop word="AJUSTES" accent={2} shapes={6} />
-      <AppNav links={[{ name: "Panel municipal", href: "/municipalidad" }]} actions={[{ name: "Cerrar sesión", icon: LogOut, onClick: exit }]} />
+      <AppNav
+        links={[
+          { name: "Panel municipal", href: "/municipalidad" },
+          { name: "Cola de prioridad", href: "/cola-prioridad" },
+          { name: "Analíticas", href: "/analiticas" },
+          { name: "Ciudadano", href: "/ciudadano" },
+        ]}
+        actions={[{ name: "Cerrar sesión", icon: LogOut, onClick: exit }]}
+      />
 
       <main className="page-content px-4 py-10 sm:px-8 md:px-10 md:py-12">
         <header className="mb-8 flex items-end justify-between gap-6 border-b-2 border-paper/20 pb-4">

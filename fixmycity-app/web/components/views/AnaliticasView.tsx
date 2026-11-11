@@ -46,6 +46,13 @@ const tooltipStyle = {
   borderRadius: 8,
   fontSize: 12,
 };
+// Recharts no trae un color de texto por defecto para el valor (solo para el
+// título vía labelStyle): sin esto, "total : 1" se queda en su gris oscuro de
+// fábrica, casi invisible sobre el fondo oscuro de tooltipStyle, en los dos temas.
+const tooltipItemStyle = { color: "#F4F0E6" };
+// Resalte al pasar el mouse sobre una barra: el gris/blanco por defecto de
+// Recharts se ve fuera de lugar; se reemplaza por un tono sutil del tema.
+const tooltipCursorStyle = { fill: "rgba(244,240,230,0.12)" };
 
 export function AnaliticasView() {
   const { reports, mode } = useReports();
@@ -126,7 +133,15 @@ export function AnaliticasView() {
   return (
     <div className="relative isolate min-h-screen bg-steel text-paper">
       <Backdrop word="DATOS" accent={4} shapes={6} />
-      <AppNav links={[{ name: "Panel municipal", href: "/municipalidad" }]} actions={[{ name: "Cerrar sesión", icon: LogOut, onClick: exit }]} />
+      <AppNav
+        links={[
+          { name: "Panel municipal", href: "/municipalidad" },
+          { name: "Cola de prioridad", href: "/cola-prioridad" },
+          { name: "Ciudadano", href: "/ciudadano" },
+          { name: "Configuración", href: "/configuracion" },
+        ]}
+        actions={[{ name: "Cerrar sesión", icon: LogOut, onClick: exit }]}
+      />
 
       <main className="page-content px-4 py-10 sm:px-8 md:px-10 md:py-12">
         <header className="mb-8 flex items-end justify-between gap-6 border-b-2 border-paper/20 pb-4">
@@ -204,7 +219,11 @@ export function AnaliticasView() {
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(244,240,230,0.1)" />
                   <XAxis dataKey="week" stroke="rgba(244,240,230,0.5)" fontSize={11} />
                   <YAxis stroke="rgba(244,240,230,0.5)" fontSize={11} allowDecimals={false} />
-                  <Tooltip contentStyle={tooltipStyle} labelStyle={{ color: "#F4F0E6" }} />
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    labelStyle={{ color: "#F4F0E6" }}
+                    itemStyle={tooltipItemStyle}
+                  />
                   <Line
                     type="monotone"
                     dataKey="reportes"
@@ -233,7 +252,12 @@ export function AnaliticasView() {
                     height={50}
                   />
                   <YAxis stroke="rgba(244,240,230,0.5)" fontSize={11} allowDecimals={false} />
-                  <Tooltip contentStyle={tooltipStyle} labelStyle={{ color: "#F4F0E6" }} />
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    labelStyle={{ color: "#F4F0E6" }}
+                    itemStyle={tooltipItemStyle}
+                    cursor={tooltipCursorStyle}
+                  />
                   <Bar dataKey="total" fill="#33415C" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>

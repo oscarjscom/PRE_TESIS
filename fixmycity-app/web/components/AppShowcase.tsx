@@ -1,10 +1,11 @@
 // Vista previa de la aplicación móvil dentro de la portada: tres celulares con las
 // pantallas principales (mapa, foto y seguimiento). Son ilustraciones dibujadas con
 // HTML; no son capturas de una app publicada. Por eso los botones de las tiendas están
-// marcados como "Próximamente" y la versión web es la opción que funciona hoy.
+// marcados como "Próximamente".
 
-import Link from "next/link";
-import { ArrowRight, Apple, Bell, Camera, Check, ChevronLeft, Locate, Play, Search } from "lucide-react";
+import { Apple, Bell, Camera, Check, ChevronLeft, Locate, Play, Search } from "lucide-react";
+import { AppBackdrop } from "@/components/AppBackdrop";
+import { Backdrop } from "@/components/ui/backdrop";
 import { FOTOS, fotoSrc, fotoSrcSet } from "@/lib/fotos-portada";
 import { cn } from "@/lib/utils";
 
@@ -203,16 +204,22 @@ function StoreBadge({ icon: Icon, tienda, pequeno }: { icon: typeof Apple; tiend
 
 export function AppShowcase() {
   return (
-    <section
-      id="app"
-      aria-labelledby="app-titulo"
-      className="mx-auto grid w-[min(100%,90rem)] items-center gap-12 border-t-4 border-dashed border-tech-2/50 px-5 py-16 sm:px-8 md:py-20 lg:grid-cols-[0.9fr_1.1fr]"
-    >
+    // La foto y las marcas de obra van en este envoltorio de ancho completo (no dentro
+    // del section, que tiene un ancho máximo de 90rem y se ve centrado): así cubren de
+    // borde a borde aunque el contenido quede centrado adentro.
+    <div className="relative isolate border-t-4 border-dashed border-tech-2/50">
+      <AppBackdrop />
+      <Backdrop word="APP" accent={3} shapes={5} />
+      <section
+        id="app"
+        aria-labelledby="app-titulo"
+        className="relative mx-auto grid w-[min(100%,90rem)] items-center gap-12 px-5 py-16 sm:px-8 md:py-20 lg:grid-cols-[0.9fr_1.1fr]"
+      >
       <div className="max-w-xl">
         <p className="landing-eyebrow">App móvil · vista previa</p>
         <h2
           id="app-titulo"
-          className="mt-4 font-display text-4xl font-black leading-[1.02] tracking-tight text-balance text-white [text-shadow:3px_3px_0_var(--color-tech-1)] md:text-6xl"
+          className="mt-4 font-display text-5xl font-black leading-[0.95] tracking-tight text-balance text-white [text-shadow:4px_4px_0_var(--color-tech-1)] md:text-8xl"
         >
           Lleva el reporte <span className="text-gradient-tech">en tu bolsillo.</span>
         </h2>
@@ -244,13 +251,11 @@ export function AppShowcase() {
           <StoreBadge icon={Apple} pequeno="Descárgala en" tienda="App Store" />
           <StoreBadge icon={Play} pequeno="Disponible en" tienda="Google Play" />
         </div>
-        <p className="mt-4 max-w-md text-xs text-[#edf1f8]/70">
-          Las pantallas son una ilustración de cómo se verá la aplicación, que está en desarrollo. Hoy
-          puedes hacer lo mismo desde el navegador.
-        </p>
-        <Link href="/ciudadano" className="landing-primary-action mt-5 inline-flex">
-          Usar la versión web ahora <ArrowRight size={17} aria-hidden="true" />
-        </Link>
+        {/* Todavía no hay una página de descarga de la app móvil: por ahora este botón
+            no lleva a ningún lado. Cuando exista esa página, cambiar este span por un Link. */}
+        <span className="landing-primary-action mt-5 inline-flex cursor-default opacity-80">
+          Descargar aplicación móvil
+        </span>
       </div>
 
       <div
@@ -258,7 +263,6 @@ export function AppShowcase() {
         aria-label="Vista previa de la aplicación móvil: mapa con reportes cercanos, pantalla para agregar una foto y pantalla de seguimiento del expediente."
         className="relative mx-auto h-[28rem] w-full max-w-[40rem] sm:h-[30rem]"
       >
-        <div aria-hidden="true" className="absolute inset-0 rounded-[2rem] pattern-dots opacity-60" />
         <Phone className="absolute left-[2%] top-10 hidden -rotate-[7deg] animate-[tech-float-reverse_7s_ease-in-out_infinite] sm:block">
           <FotoScreen />
         </Phone>
@@ -269,6 +273,7 @@ export function AppShowcase() {
           <MapaScreen />
         </Phone>
       </div>
-    </section>
+      </section>
+    </div>
   );
 }
