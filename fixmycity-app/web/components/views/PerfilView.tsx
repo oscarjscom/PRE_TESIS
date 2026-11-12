@@ -1,5 +1,6 @@
 "use client";
 
+import { AppFooter } from "@/components/AppFooter";
 import { AppNav } from "@/components/AppNav";
 import Link from "next/link";
 import { Backdrop } from "@/components/ui/backdrop";
@@ -118,13 +119,13 @@ export function PerfilView() {
   }
 
   return (
-    <div className="relative isolate min-h-screen bg-paper text-ink">
+    <div className="relative isolate flex min-h-screen flex-col bg-paper text-ink">
       <Backdrop word="PERFIL" accent={4} shapes={6} />
       <AppNav
         actions={[{ name: "Reportar", icon: ArrowRight, href: "/ciudadano", variant: "solid" }]}
       />
 
-      <main className="mx-auto max-w-2xl px-4 py-10 sm:px-8 md:py-12">
+      <main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-8 md:py-12">
         <header className="mb-8 flex items-center gap-4 border-b-2 border-ink pb-4">
           <span className="font-mono text-xs text-signal-strong">(05)</span>
           <div>
@@ -326,6 +327,7 @@ export function PerfilView() {
           </div>
         </section>
       </main>
+      <AppFooter />
     </div>
   );
 }

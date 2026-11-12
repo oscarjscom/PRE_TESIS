@@ -7,6 +7,7 @@
 
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import { AppFooter } from "@/components/AppFooter";
 import { AppNav } from "@/components/AppNav";
 import { useTemaClaroFijo } from "@/components/ThemeToggle";
 import { Backdrop } from "@/components/ui/backdrop";
@@ -39,7 +40,7 @@ export function ComoFuncionaView() {
   const reducedMotion = useReducedMotion();
 
   return (
-    <div className="relative isolate min-h-screen bg-paper text-ink">
+    <div className="relative isolate flex min-h-screen flex-col bg-paper text-ink">
       <Backdrop word="PASOS" accent={2} shapes={6} />
       <AppNav
         actions={[
@@ -48,7 +49,7 @@ export function ComoFuncionaView() {
         ]}
       />
 
-      <main className="page-content mx-auto max-w-3xl px-4 py-10 sm:px-8 md:py-16">
+      <main className="page-content mx-auto w-full max-w-3xl px-4 py-10 sm:px-8 md:py-16">
         <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-ink/65">Guía rápida</p>
         <h1 className="mt-2 font-display text-4xl font-black leading-tight md:text-5xl">
           Cómo reportar en Ate
@@ -102,6 +103,7 @@ export function ComoFuncionaView() {
           ))}
         </ol>
       </main>
+      <AppFooter />
     </div>
   );
 }

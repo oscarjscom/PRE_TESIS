@@ -1,5 +1,6 @@
 "use client";
 
+import { AppFooter } from "@/components/AppFooter";
 import { AppNav } from "@/components/AppNav";
 import { Backdrop } from "@/components/ui/backdrop";
 import { useMemo, useState } from "react";
@@ -70,7 +71,7 @@ export function ColaPrioridadView() {
   if (!allowed) return <AccessRequired what="la cola de prioridad" />;
 
   return (
-    <div className="relative isolate min-h-screen bg-steel text-paper">
+    <div className="relative isolate flex min-h-screen flex-col bg-steel text-paper">
       <Backdrop word="PRIORIDAD" accent={3} shapes={6} />
       <AppNav
         links={[
@@ -189,6 +190,7 @@ export function ColaPrioridadView() {
           )}
         </div>
       </main>
+      <AppFooter />
     </div>
   );
 }

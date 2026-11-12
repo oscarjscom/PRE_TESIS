@@ -1,5 +1,6 @@
 "use client";
 
+import { AppFooter } from "@/components/AppFooter";
 import { AppNav } from "@/components/AppNav";
 import Link from "next/link";
 import { Backdrop } from "@/components/ui/backdrop";
@@ -123,11 +124,11 @@ export function RegistroView() {
   const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
 
   return (
-    <div className="relative isolate min-h-screen bg-paper text-ink">
+    <div className="relative isolate flex min-h-screen flex-col bg-paper text-ink">
       <Backdrop word="CUENTA" accent={2} shapes={6} />
       <AppNav actions={[{ name: "Iniciar sesión", href: loginHref }]} />
 
-      <main className="mx-auto max-w-md px-4 py-10 sm:px-8 md:py-14">
+      <main className="mx-auto w-full max-w-md px-4 py-10 sm:px-8 md:py-14">
         <header className="mb-8 flex items-center gap-4 border-b-2 border-ink pb-4">
           <span className="font-mono text-xs text-signal-strong">(08)</span>
           <div>
@@ -281,6 +282,7 @@ export function RegistroView() {
           </Link>
         </p>
       </main>
+      <AppFooter />
     </div>
   );
 }

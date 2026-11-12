@@ -1,5 +1,6 @@
 "use client";
 
+import { AppFooter } from "@/components/AppFooter";
 import { AppNav } from "@/components/AppNav";
 import { Backdrop } from "@/components/ui/backdrop";
 import { useMemo } from "react";
@@ -131,7 +132,7 @@ export function AnaliticasView() {
   const totalDiff = total - prevTotal;
 
   return (
-    <div className="relative isolate min-h-screen bg-steel text-paper">
+    <div className="relative isolate flex min-h-screen flex-col bg-steel text-paper">
       <Backdrop word="DATOS" accent={4} shapes={6} />
       <AppNav
         links={[
@@ -286,6 +287,7 @@ export function AnaliticasView() {
           </div>
         </section>
       </main>
+      <AppFooter />
     </div>
   );
 }

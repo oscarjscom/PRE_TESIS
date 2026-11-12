@@ -1,5 +1,6 @@
 "use client";
 
+import { AppFooter } from "@/components/AppFooter";
 import { AppNav } from "@/components/AppNav";
 import { Backdrop } from "@/components/ui/backdrop";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -116,7 +117,7 @@ export function ConfiguracionView() {
   if (!allowed) return <AccessRequired what="la configuración" />;
 
   return (
-    <div className="relative isolate min-h-screen bg-steel text-paper">
+    <div className="relative isolate flex min-h-screen flex-col bg-steel text-paper">
       <Backdrop word="AJUSTES" accent={2} shapes={6} />
       <AppNav
         links={[
@@ -342,6 +343,7 @@ export function ConfiguracionView() {
           </div>
         </form>
       </main>
+      <AppFooter />
     </div>
   );
 }

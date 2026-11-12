@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useId, useState } from "react";
-import { ArrowRight, ArrowUpRight, Facebook, Instagram, Music2, Twitter } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { AppFooter } from "@/components/AppFooter";
 import { AppShowcase } from "@/components/AppShowcase";
 import { HeroBackdrop } from "@/components/HeroBackdrop";
 import { useTemaClaroFijo } from "@/components/ThemeToggle";
@@ -128,55 +129,27 @@ export function LandingView() {
         <LandingPoster />
       </main>
 
-      <footer className="landing-footer px-5 sm:px-8">
-        <div className="landing-footer-row">
-          <div>
-            <span className="font-bold tracking-tight">
-              FixMyCity <span className="font-normal">· Ate</span>
-            </span>
-            <p className="mt-1">Una herramienta para cuidar el lugar que compartimos.</p>
-          </div>
-          <div className="landing-footer-social" aria-label="Redes sociales de FixMyCity">
-            <a href="#" aria-label="Instagram" className="focus-ring">
-              <Instagram aria-hidden="true" size={16} />
-            </a>
-            <a href="#" aria-label="Facebook" className="focus-ring">
-              <Facebook aria-hidden="true" size={16} />
-            </a>
-            <a href="#" aria-label="TikTok" className="focus-ring">
-              <Music2 aria-hidden="true" size={16} />
-            </a>
-            <a href="#" aria-label="X (Twitter)" className="focus-ring">
-              <Twitter aria-hidden="true" size={16} />
-            </a>
-          </div>
-        </div>
-
-        <div className="landing-footer-bottom">
-          <span>© {new Date().getFullYear()} FixMyCity · Ate. Todos los derechos reservados.</span>
-          <span>Lima, Perú</span>
-          {/* Las fotos de ejemplo son de Wikimedia Commons con licencia Creative Commons,
-              que exige dar crédito; se juntan aquí, en un solo lugar discreto, en vez de
-              repetirlo debajo de cada foto. */}
-          <details className="text-xs opacity-80">
-            <summary className="cursor-pointer">Créditos de las fotos</summary>
-            <ul className="mt-2 grid gap-1 sm:grid-cols-2">
-              {Object.values(FOTOS).map((foto) => (
-                <li key={foto.id}>
-                  <a
-                    href={foto.source}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 underline-offset-2 hover:underline focus-ring"
-                  >
-                    {foto.credit} <ArrowUpRight aria-hidden="true" size={11} />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </details>
-        </div>
-      </footer>
+      <AppFooter>
+        {/* Las fotos de ejemplo son de Wikimedia Commons con licencia Creative Commons,
+            que exige dar crédito; se juntan aquí, en un solo lugar discreto. */}
+        <details className="w-full text-xs opacity-80 sm:w-auto">
+          <summary className="cursor-pointer">Créditos de las fotos</summary>
+          <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+            {Object.values(FOTOS).map((foto) => (
+              <li key={foto.id}>
+                <a
+                  href={foto.source}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 underline-offset-2 hover:underline focus-ring"
+                >
+                  {foto.credit} <ArrowUpRight aria-hidden="true" size={11} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      </AppFooter>
     </div>
   );
 }

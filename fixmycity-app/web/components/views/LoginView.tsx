@@ -1,5 +1,6 @@
 "use client";
 
+import { AppFooter } from "@/components/AppFooter";
 import { AppNav } from "@/components/AppNav";
 import Link from "next/link";
 import { Backdrop } from "@/components/ui/backdrop";
@@ -50,11 +51,11 @@ export function LoginView() {
   const signupHref = next ? `/registro?next=${encodeURIComponent(next)}` : "/registro";
 
   return (
-    <div className="relative isolate min-h-screen bg-paper text-ink">
+    <div className="relative isolate flex min-h-screen flex-col bg-paper text-ink">
       <Backdrop word="ACCESO" accent={1} shapes={6} />
       <AppNav links={[{ name: "Mapa público", href: "/reportes" }]} />
 
-      <main className="mx-auto max-w-md px-4 py-10 sm:px-8 md:py-14">
+      <main className="mx-auto w-full max-w-md px-4 py-10 sm:px-8 md:py-14">
         <header className="mb-8 flex items-center gap-4 border-b-2 border-ink pb-4">
           <span className="font-mono text-xs text-signal-strong">(07)</span>
           <div>
@@ -120,6 +121,7 @@ export function LoginView() {
           .
         </p>
       </main>
+      <AppFooter />
     </div>
   );
 }

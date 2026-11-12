@@ -1,5 +1,6 @@
 "use client";
 
+import { AppFooter } from "@/components/AppFooter";
 import { AppNav } from "@/components/AppNav";
 import Link from "next/link";
 import { Backdrop } from "@/components/ui/backdrop";
@@ -7,6 +8,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { AlertTriangle, CheckCircle2, Clock3, Inbox, LogIn, LogOut, MapPin, ShieldCheck, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AiClassificationPanel } from "@/components/AiClassificationPanel";
+import { LogoCompleto } from "@/components/Logo";
 import { BentoGrid, BentoGridItem } from "@/components/ui/bento-grid";
 import { DataNotice } from "@/components/DataNotice";
 import { ReportPhoto } from "@/components/ReportPhoto";
@@ -63,11 +65,12 @@ function MunicipalLogin() {
       <Backdrop word="ATE" accent={2} shapes={6} />
       <div className="absolute inset-x-0 top-0 h-1 bg-signal" />
       <div className="w-full max-w-md animate-fmc-up">
-        <Link href="/" className="mb-10 inline-flex items-center gap-3 focus-ring">
-          <span className="grid size-9 place-items-center rounded-full border-2 border-signal font-display text-signal">
-            A
-          </span>
-          <span className="text-xl font-black">FixMyCity</span>
+        <Link
+          href="/"
+          className="landing-brand mb-10 rounded-md focus-ring"
+          aria-label="FixMyCity, Municipalidad de Ate, inicio"
+        >
+          <LogoCompleto className="h-11 w-auto" />
         </Link>
         <div className="rounded-lg border border-paper/15 bg-steel/40 p-6 shadow-document md:p-8">
           <div className="mb-8 flex size-12 items-center justify-center rounded-md bg-signal text-primary-foreground">
@@ -165,7 +168,7 @@ export function MunicipalidadView() {
   const urgent = reports.filter((report) => report.urgency === "Alta").length;
 
   return (
-    <div className="relative isolate min-h-screen bg-steel text-paper">
+    <div className="relative isolate flex min-h-screen flex-col bg-steel text-paper">
       <Backdrop word="CONTROL" accent={0} shapes={6} />
       <AppNav
         links={[
@@ -414,6 +417,7 @@ export function MunicipalidadView() {
           )}
         </div>
       </main>
+      <AppFooter />
     </div>
   );
 }

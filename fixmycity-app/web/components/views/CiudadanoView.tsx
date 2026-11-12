@@ -1,5 +1,6 @@
 "use client";
 
+import { AppFooter } from "@/components/AppFooter";
 import { AppNav } from "@/components/AppNav";
 import Link from "next/link";
 import { Backdrop } from "@/components/ui/backdrop";
@@ -130,7 +131,7 @@ export function CiudadanoView() {
   }
 
   return (
-    <div className="relative isolate min-h-screen bg-paper text-ink">
+    <div className="relative isolate flex min-h-screen flex-col bg-paper text-ink">
       <Backdrop word="VECINO" accent={0} shapes={6} />
       <AppNav
         label="Vista ciudadano"
@@ -415,6 +416,7 @@ export function CiudadanoView() {
           </div>
         </div>
       </main>
+      <AppFooter />
     </div>
   );
 }

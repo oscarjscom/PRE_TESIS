@@ -1,5 +1,6 @@
 "use client";
 
+import { AppFooter } from "@/components/AppFooter";
 import { AppNav } from "@/components/AppNav";
 import Link from "next/link";
 import { Backdrop } from "@/components/ui/backdrop";
@@ -118,7 +119,7 @@ export function NotificacionesView() {
   }, [notices]);
 
   return (
-    <div className="relative isolate min-h-screen bg-paper text-ink">
+    <div className="relative isolate flex min-h-screen flex-col bg-paper text-ink">
       <Backdrop word="AVISOS" accent={3} shapes={6} />
       <AppNav
         links={[
@@ -127,7 +128,7 @@ export function NotificacionesView() {
         ]}
       />
 
-      <main className="mx-auto max-w-2xl px-4 py-10 sm:px-8 md:py-12">
+      <main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-8 md:py-12">
         <header className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b-2 border-ink pb-4">
           <div className="flex items-center gap-4">
             <span className="font-mono text-xs text-signal-strong">(06)</span>
@@ -220,6 +221,7 @@ export function NotificacionesView() {
           ))
         )}
       </main>
+      <AppFooter />
     </div>
   );
 }

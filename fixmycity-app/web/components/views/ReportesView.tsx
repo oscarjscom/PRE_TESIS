@@ -1,5 +1,6 @@
 "use client";
 
+import { AppFooter } from "@/components/AppFooter";
 import { AppNav } from "@/components/AppNav";
 import Link from "next/link";
 import { useTemaClaroFijo } from "@/components/ThemeToggle";
@@ -67,7 +68,7 @@ export function ReportesView() {
   }, [reports, statusFilter, categoryFilter, zoneFilter, sort]);
 
   return (
-    <div className="relative isolate min-h-screen bg-paper text-ink">
+    <div className="relative isolate flex min-h-screen flex-col bg-paper text-ink">
       <Backdrop word="REPORTES" accent={1} shapes={6} />
       <AppNav
         actions={[
@@ -272,6 +273,7 @@ export function ReportesView() {
           </section>
         </div>
       </main>
+      <AppFooter />
     </div>
   );
 }
