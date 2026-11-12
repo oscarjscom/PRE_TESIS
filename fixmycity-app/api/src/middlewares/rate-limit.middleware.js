@@ -20,3 +20,16 @@ export const createReportLimiter = rateLimit({
     message: "Alcanzaste el límite de reportes por hora. Inténtalo de nuevo más tarde.",
   },
 });
+
+// /auth/consultar-dni es, en los hechos, un oráculo público "dame el nombre de
+// este DNI" (no pide contraseña). Va más estricto que authLimiter para que no
+// sirva para cosechar nombres en masa probando DNIs al voleo.
+export const dniLookupLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 8,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    message: "Demasiadas consultas de DNI. Espera unos minutos e inténtalo de nuevo.",
+  },
+});

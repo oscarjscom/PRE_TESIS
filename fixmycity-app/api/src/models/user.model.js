@@ -21,10 +21,46 @@ export const UserModel = {
     return data;
   },
 
-  async create({ name, phone, email, passwordHash, role }) {
+  async findByDniHash(dniHash) {
     const { data, error } = await supabase
       .from("user")
-      .insert({ name, phone, email, password_hash: passwordHash, role })
+      .select("*")
+      .eq("dni_hash", dniHash)
+      .maybeSingle();
+    if (error) throw error;
+    return data;
+  },
+
+  async create({ name, phone, email, passwordHash, role, dniHash, identidadVerificada, nombreReniec, verificadoAt }) {
+    const { data, error } = await supabase
+      .from("user")
+      .insert({
+        name,
+        phone,
+        email,
+        password_hash: passwordHash,
+        role,
+        dni_hash: dniHash ?? null,
+        identidad_verificada: identidadVerificada ?? "pendiente",
+        nombre_reniec: nombreReniec ?? null,
+        verificado_at: verificadoAt ?? null,
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
+  async updateVerification(id, { dniHash, identidadVerificada, nombreReniec, verificadoAt }) {
+    const { data, error } = await supabase
+      .from("user")
+      .update({
+        dni_hash: dniHash ?? null,
+        identidad_verificada: identidadVerificada,
+        nombre_reniec: nombreReniec ?? null,
+        verificado_at: verificadoAt ?? null,
+      })
+      .eq("id", id)
       .select()
       .single();
     if (error) throw error;

@@ -63,6 +63,10 @@ export interface Report {
   category: ReportCategory;
   address: string;
   zone: string;
+  /** Distrito detectado por GPS (geocodificación inversa), no el zone_id autodeclarado. */
+  distritoDetectado?: string | null;
+  /** "sin_gps" | "sin_verificar" | "dentro_jurisdiccion" | "fuera_jurisdiccion" */
+  verificacionUbicacion?: string;
   status: ReportStatus;
   timeAgo: string;
   reporter?: string;

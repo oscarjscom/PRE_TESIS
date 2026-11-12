@@ -124,6 +124,14 @@ export function ReporteDetailView({ id }: { id: string }) {
                   <dt className="text-ink/65">Sector</dt>
                   <dd className="font-semibold">{report.zone}</dd>
                 </div>
+                {report.verificacionUbicacion === "fuera_jurisdiccion" && (
+                  <div className="flex justify-between gap-6">
+                    <dt className="text-ink/65">Verificación GPS</dt>
+                    <dd className="rounded-full bg-warning/15 px-2 py-0.5 text-right text-xs font-semibold text-warning">
+                      Fuera de Ate ({report.distritoDetectado ?? "distrito no identificado"})
+                    </dd>
+                  </div>
+                )}
                 {report.coords && (
                   <div className="flex justify-between gap-6">
                     <dt className="text-ink/65">Coordenadas</dt>

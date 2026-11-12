@@ -4,12 +4,17 @@ import { AppNav } from "@/components/AppNav";
 import Link from "next/link";
 import { Backdrop } from "@/components/ui/backdrop";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
-import { UserPlus } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Loader2, Pencil, ShieldCheck, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataNotice } from "@/components/DataNotice";
 import { useAuth } from "@/lib/auth";
 import { readNextPath } from "@/lib/navegacion";
+import { api, ApiError } from "@/lib/api";
+
+type DniLookup = "idle" | "loading" | "found" | "not_found" | "error";
+
+const DNI_LOOKUP_DEBOUNCE_MS = 500;
 
 const inputClass =
   "h-12 w-full rounded-md border border-ink/20 bg-paper px-4 text-ink outline-none transition duration-200 placeholder:text-ink/60 focus:border-signal focus:ring-2 focus:ring-signal/30";
@@ -20,13 +25,58 @@ export function RegistroView() {
   const { register, session, ready } = useAuth();
   const router = useRouter();
   const [next, setNext] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", phone: "", email: "", password: "", confirm: "" });
+  const [form, setForm] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    password: "",
+    confirm: "",
+    dni: "",
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dniLookup, setDniLookup] = useState<DniLookup>("idle");
+  const [nameEditable, setNameEditable] = useState(true);
+  const lastLookedUpDni = useRef<string | null>(null);
 
   useEffect(() => {
     setNext(readNextPath());
   }, []);
+
+  // Autocompleta el nombre con el que figura en RENIEC apenas el DNI tiene 8
+  // dígitos, en vez de pedirlo dos veces (una escrito, otra para comparar).
+  // Es solo UX: la verificación real sigue pasando en el backend al registrar.
+  useEffect(() => {
+    const dni = form.dni.trim();
+    if (!/^\d{8}$/.test(dni)) {
+      setDniLookup("idle");
+      setNameEditable(true);
+      return;
+    }
+    if (lastLookedUpDni.current === dni) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setDniLookup("loading");
+      try {
+        const { fullName } = await api.consultarDni(dni, controller.signal);
+        lastLookedUpDni.current = dni;
+        setForm((f) => (f.dni.trim() === dni ? { ...f, name: fullName } : f));
+        setNameEditable(false);
+        setDniLookup("found");
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        lastLookedUpDni.current = dni;
+        setNameEditable(true);
+        setDniLookup(err instanceof ApiError && err.status === 404 ? "not_found" : "error");
+      }
+    }, DNI_LOOKUP_DEBOUNCE_MS);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [form.dni]);
 
   useEffect(() => {
     if (!ready || !session) return;
@@ -50,6 +100,10 @@ export function RegistroView() {
       setError("Las contraseñas no coinciden.");
       return;
     }
+    if (form.dni && !/^\d{8}$/.test(form.dni.trim())) {
+      setError("El DNI debe tener 8 dígitos.");
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -58,6 +112,7 @@ export function RegistroView() {
         phone: form.phone,
         email: form.email,
         password: form.password,
+        dni: form.dni,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo crear la cuenta.");
@@ -90,14 +145,69 @@ export function RegistroView() {
           className="space-y-4 rounded-md bg-card p-5 shadow-document ring-1 ring-ink/10 md:p-6"
         >
           <label className="block">
-            <span className="mb-2 block text-sm font-semibold">Nombre completo</span>
+            <span className="mb-2 block text-sm font-semibold">
+              DNI <span className="font-normal text-ink/65">(opcional, para verificar tu identidad)</span>
+            </span>
+            <div className="relative">
+              <input
+                inputMode="numeric"
+                maxLength={8}
+                value={form.dni}
+                onChange={(e) => update("dni", e.target.value.replace(/\D/g, ""))}
+                placeholder="12345678"
+                className={inputClass}
+              />
+              {dniLookup === "loading" && (
+                <Loader2
+                  aria-hidden="true"
+                  className="absolute right-3 top-1/2 size-5 -translate-y-1/2 animate-spin text-ink/50"
+                />
+              )}
+            </div>
+            {dniLookup === "idle" && (
+              <span className="mt-1 block text-xs text-ink/65">
+                Lo validamos contra RENIEC y completamos tu nombre automáticamente. No guardamos tu
+                DNI, solo el resultado de la verificación.
+              </span>
+            )}
+            {dniLookup === "found" && (
+              <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-safe">
+                <ShieldCheck aria-hidden="true" size={14} /> Nombre verificado con RENIEC.
+              </span>
+            )}
+            {dniLookup === "not_found" && (
+              <span className="mt-1 block text-xs text-destructive">
+                No encontramos ese DNI en RENIEC. Revísalo, o escribe tu nombre manualmente.
+              </span>
+            )}
+            {dniLookup === "error" && (
+              <span className="mt-1 block text-xs text-signal-strong">
+                No pudimos consultar RENIEC ahora mismo. Escribe tu nombre y verifica tu identidad
+                después desde tu perfil.
+              </span>
+            )}
+          </label>
+          <label className="block">
+            <span className="mb-2 flex items-center justify-between">
+              <span className="text-sm font-semibold">Nombre completo</span>
+              {!nameEditable && (
+                <button
+                  type="button"
+                  onClick={() => setNameEditable(true)}
+                  className="flex items-center gap-1 text-xs font-semibold text-steel underline-offset-4 hover:underline"
+                >
+                  <Pencil aria-hidden="true" size={12} /> Editar
+                </button>
+              )}
+            </span>
             <input
               required
               autoComplete="name"
+              readOnly={!nameEditable}
               value={form.name}
               onChange={(e) => update("name", e.target.value)}
               placeholder="Nombre y apellido"
-              className={inputClass}
+              className={`${inputClass} ${!nameEditable ? "bg-paper/60 text-ink/80" : ""}`}
             />
           </label>
           <label className="block">

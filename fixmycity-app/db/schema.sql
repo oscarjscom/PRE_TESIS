@@ -87,3 +87,23 @@ create table classification_correction (
   date timestamptz not null default now()
 );
 alter table classification_correction enable row level security;
+
+-- Migración: verificación de identidad (RENIEC) y filtro de distrito por GPS.
+-- Pegar en el SQL Editor de Supabase (proyecto ya existente) o versionar con
+-- `supabase migration new verificacion_identidad_y_distrito`.
+--
+-- El DNI nunca se guarda en texto plano: solo su hash (ver api/src/utils/hash.util.js).
+-- El distrito del reporte se calcula por geocodificación inversa del lat/lng,
+-- no por el domicilio del usuario (ver api/src/services/geocoding.service.js).
+
+alter table "user"
+  add column dni_hash text unique,
+  add column identidad_verificada text not null default 'pendiente'
+    check (identidad_verificada in ('pendiente', 'verificada', 'no_coincide')),
+  add column nombre_reniec text,
+  add column verificado_at timestamptz;
+
+alter table report
+  add column distrito_detectado text,
+  add column verificacion_ubicacion text not null default 'sin_verificar'
+    check (verificacion_ubicacion in ('sin_gps', 'sin_verificar', 'dentro_jurisdiccion', 'fuera_jurisdiccion'));

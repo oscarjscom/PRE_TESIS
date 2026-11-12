@@ -19,6 +19,37 @@ body:json {
     "category": "Bache",
     "zone_id": "UUID_DE_ZONA",
     "address": "Av. Independencia 1250",
-    "description": "Bache profundo en el carril derecho"
+    "description": "Bache profundo en el carril derecho",
+    "lat": -12.0268,
+    "lng": -76.9174
   }
+}
+
+script:post-response {
+  if (res.body && res.body.id) {
+    bru.setVar("reportId", res.body.id);
+  }
+}
+
+docs {
+  Necesita `auth: bearer` con `{{token}}` de una cuenta `role: "usuario"`.
+  Reemplaza `zone_id` por un uuid real de la tabla `zone` (en el SQL Editor
+  de Supabase: `select id, name from zone order by name;` — ya existen las 5
+  zonas de Ate). Guarda el `id` del reporte creado en `{{reportId}}`, lo usa
+  **Change Status** automáticamente.
+
+  `lat`/`lng` son opcionales. Si los mandas, la API geocodifica el punto y
+  calcula `verificacion_ubicacion`:
+  - Las coordenadas de ejemplo (`-12.0268, -76.9174`) están dentro de Ate →
+    sale `"dentro_jurisdiccion"`.
+  - Para probar el caso contrario, usa unas de otro distrito, por ejemplo
+    San Isidro (`-12.0969, -77.0389`) → sale `"fuera_jurisdiccion"`, sin que
+    eso bloquee la creación del reporte.
+  - Sin `lat`/`lng`: sale `"sin_gps"`.
+
+  **Debe salir** `201 Created` con el reporte, `reporter_id` igual al `id`
+  del usuario logueado.
+
+  - `400` "null value in column zone_id": falta un `zone_id` real (ver arriba).
+  - `403`: el token es de una cuenta `role: "administrador"`, no de vecino.
 }

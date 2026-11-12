@@ -5,7 +5,7 @@ meta {
 }
 
 patch {
-  url: {{baseUrl}}/api/reports/UUID_DEL_REPORTE/status
+  url: {{baseUrl}}/api/reports/{{reportId}}/status
   body: json
   auth: bearer
 }
@@ -18,4 +18,20 @@ body:json {
   {
     "status": "En proceso"
   }
+}
+
+docs {
+  Usa `{{reportId}}` (lo guarda **Create** solo) y `{{token}}` — pero ese
+  token tiene que ser de una cuenta `role: "administrador"`, no de la cuenta
+  de vecino que usaste para **Create**.
+
+  Para conseguir uno: registra una cuenta cualquiera, cámbiale el rol a mano
+  en el SQL Editor de Supabase (`update "user" set role = 'administrador'
+  where email = '...'`), y vuelve a correr **Login** con esa cuenta — el JWT
+  firma el rol que tenía al momento del login.
+
+  **Debe salir** `200 OK` con el reporte y el `status` actualizado.
+
+  - `403` "No tienes permiso para esta acción": el token logueado no es de
+    administrador.
 }

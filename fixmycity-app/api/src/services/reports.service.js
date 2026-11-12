@@ -1,8 +1,33 @@
 import { ReportModel } from "../models/report.model.js";
+import { distritoDesdeCoordenadas, esDistritoObjetivo } from "./geocoding.service.js";
+
+// Calcula el distrito real del reporte a partir del GPS (no del domicilio de
+// quien reporta: alguien puede vivir fuera de Ate y reportar algo dentro, o
+// viceversa). Si no hay coordenadas o el servicio de geocodificación falla,
+// el reporte queda "sin verificar" en vez de bloquear la creación.
+async function conUbicacion(data) {
+  if (typeof data.lat !== "number" || typeof data.lng !== "number") {
+    return { ...data, distrito_detectado: null, verificacion_ubicacion: "sin_gps" };
+  }
+
+  const resultado = await distritoDesdeCoordenadas(data.lat, data.lng);
+  const dentroDeJurisdiccion = resultado ? esDistritoObjetivo(resultado.distrito) : null;
+
+  return {
+    ...data,
+    distrito_detectado: resultado?.distrito ?? null,
+    verificacion_ubicacion:
+      dentroDeJurisdiccion === null
+        ? "sin_verificar"
+        : dentroDeJurisdiccion
+          ? "dentro_jurisdiccion"
+          : "fuera_jurisdiccion",
+  };
+}
 
 export const ReportsService = {
   list: () => ReportModel.findAll(),
   getById: (id) => ReportModel.findById(id),
-  create: (data) => ReportModel.create(data),
+  create: async (data) => ReportModel.create(await conUbicacion(data)),
   changeStatus: (id, status) => ReportModel.updateStatus(id, status),
 };

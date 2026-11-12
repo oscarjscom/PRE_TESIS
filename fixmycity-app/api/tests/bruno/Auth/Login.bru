@@ -1,7 +1,7 @@
 meta {
   name: Login
   type: http
-  seq: 2
+  seq: 3
 }
 
 post {
@@ -21,4 +21,15 @@ script:post-response {
   if (res.body && res.body.token) {
     bru.setVar("token", res.body.token);
   }
+}
+
+docs {
+  Inicia sesión con la cuenta creada en **Register**. Guarda el token en
+  `{{token}}` automáticamente (lo usan el resto de requests que necesitan
+  `auth: bearer`), no hace falta copiarlo a mano.
+
+  **Debe salir** `200 OK` con `{"token": "eyJ...", "user": {...}}`.
+
+  Si sale `400` "Credenciales inválidas": revisa `email`/`password`, o corre
+  **Register** primero.
 }

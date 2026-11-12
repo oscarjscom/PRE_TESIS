@@ -1,0 +1,19 @@
+meta {
+  name: Auth
+  seq: 2
+}
+
+docs {
+  # Auth
+
+  Registro, login y verificación de identidad (RENIEC). Correr en este orden:
+
+  1. **ConsultarDni** — autocompleta el nombre a partir de un DNI (lo que
+     hace el formulario de registro mientras escribes). No crea nada.
+  2. **Register** — crea la cuenta de vecino. Si le pones `dni`, intenta
+     verificarla contra RENIEC en el momento.
+  3. **Login** — devuelve el token y lo guarda en `{{token}}` automáticamente.
+  4. **VerificarIdentidad** — reintenta la verificación cuando el registro
+     quedó en `"pendiente"` (RENIEC caído en su momento) o el DNI estaba mal
+     escrito. Necesita el `{{token}}` del paso 3.
+}

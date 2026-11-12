@@ -16,11 +16,27 @@ Para cada paso: la columna **URL** es a dónde mandas la petición, **Qué debe 
 - **Debe salir**: `200 OK` → `{"status":"ok"}`
 - Si no responde nada: el servidor no está corriendo (revisa `npm run dev`).
 
+### 1bis. Autocompletar nombre desde el DNI
+- **Método / URL**: `GET http://localhost:4000/api/auth/consultar-dni?numero=46027897`
+- **Debe salir**: `200 OK` → `{"fullName": "..."}`. Es lo que usa el formulario de registro para rellenar el nombre solo, apenas escribes el DNI.
+- Si sale `400`: el `numero` no tiene 8 dígitos.
+- Si sale `404`: ese DNI no existe en RENIEC.
+- Si sale `429`: pasaste las 8 consultas en 15 minutos desde tu IP (rate limit a propósito, ver `dniLookupLimiter`).
+
 ### 2. Registro de usuario
 - **Método / URL**: `POST http://localhost:4000/api/auth/register`
-- **Body**: `{"name":"...", "phone":"...", "email":"...", "password":"..."}`
-- **Debe salir**: `201 Created` → objeto con `id`, `name`, `email`, `role` (siempre `"usuario"`, la API lo ignora si lo mandas en el body), `created_at` — **sin** `password_hash` (nunca debe aparecer en la respuesta).
+- **Body**: `{"name":"...", "phone":"...", "email":"...", "password":"...", "dni":"..."}` (`dni` es opcional)
+- **Debe salir**: `201 Created` → objeto con `id`, `name`, `email`, `role` (siempre `"usuario"`), `identidad_verificada` (`"verificada"`, `"no_coincide"` o `"pendiente"`), `nombre_reniec`, `created_at` — **sin** `password_hash` ni `dni_hash` (nunca deben aparecer en la respuesta).
 - Si sale `400` "El correo ya está registrado": usa un email distinto, ya existe en Supabase.
+- Si sale `409` "Ya existe una cuenta verificada con este DNI": ese DNI ya se usó en otra cuenta.
+- Si no mandas `DECOLECTA_API_KEY` en `.env`, o el servicio de RENIEC no responde, la cuenta se crea igual con `identidad_verificada: "pendiente"` (modo degradado) — eso es el comportamiento esperado, no un error.
+
+### 2bis. Reintentar verificación de identidad
+- **Método / URL**: `POST http://localhost:4000/api/auth/verificar-identidad`
+- **Header**: `Authorization: Bearer <token del paso 3>`
+- **Body**: `{"dni":"..."}`
+- **Debe salir**: `200 OK` → el usuario con `identidad_verificada` actualizado.
+- Si sale `400` "Esta cuenta ya tiene la identidad verificada": no hace falta reintentar.
 
 ### 3. Login
 - **Método / URL**: `POST http://localhost:4000/api/auth/login`
@@ -49,7 +65,10 @@ Para cada paso: la columna **URL** es a dónde mandas la petición, **Qué debe 
 - **Método / URL**: `POST http://localhost:4000/api/reports`
 - **Header**: `Authorization: Bearer <token del paso 3>`
 - **Body**: `{"category":"Bache", "zone_id":"<uuid real de una zona>", "address":"...", "description":"..."}`
-- **Debe salir**: `201 Created` → el reporte creado, con `id` nuevo y `reporter_id` igual al `id` del usuario logueado.
+- **Debe salir**: `201 Created` → el reporte creado, con `id` nuevo, `reporter_id` igual al `id` del usuario logueado, y `verificacion_ubicacion`.
+- Si mandas `lat`/`lng` dentro de Ate: `verificacion_ubicacion` sale `"dentro_jurisdiccion"` y `distrito_detectado` sale `"Ate"`.
+- Si mandas `lat`/`lng` de otro distrito (por ejemplo San Isidro: `lat: -12.0969, lng: -77.0389`): sale `"fuera_jurisdiccion"`, sin bloquear la creación del reporte.
+- Si no mandas `lat`/`lng`: sale `"sin_gps"`.
 - Si sale `400` "null value in column zone_id": falta crear una zona real en Supabase y usar su `id` (ver sección siguiente).
 - Si sale `403`: el usuario logueado no tiene `role: "usuario"` (quizás iniciaste sesión con una cuenta de administrador).
 

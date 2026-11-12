@@ -7,4 +7,8 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
   corsOrigin: process.env.CORS_ORIGIN || "http://localhost:3000",
+  decolectaApiKey: process.env.DECOLECTA_API_KEY,
+  dniHashSalt: process.env.DNI_HASH_SALT || "fixmycity-dev-salt",
+  distritoObjetivo: process.env.DISTRITO_OBJETIVO || "Ate",
+  geocodingUserAgent: process.env.GEOCODING_USER_AGENT || "FixMyCity-PreTesis/1.0",
 };

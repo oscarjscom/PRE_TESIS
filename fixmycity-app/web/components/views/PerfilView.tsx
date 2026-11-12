@@ -5,10 +5,22 @@ import Link from "next/link";
 import { Backdrop } from "@/components/ui/backdrop";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
-import { ArrowRight, Bell, ChevronRight, FileSearch, History, LogIn, LogOut, Map as MapIcon, UserRound } from "lucide-react";
+import { ArrowRight, Bell, ChevronRight, FileSearch, History, LogIn, LogOut, Map as MapIcon, ShieldCheck, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { useReports } from "@/lib/reports-store";
+
+const ESTADO_IDENTIDAD: Record<string, { label: string; tono: string }> = {
+  verificada: { label: "Identidad verificada con RENIEC", tono: "bg-safe/15 text-safe" },
+  no_coincide: {
+    label: "No pudimos verificar ese DNI: revísalo e inténtalo de nuevo",
+    tono: "bg-destructive/10 text-destructive",
+  },
+  pendiente: {
+    label: "Identidad sin verificar todavía",
+    tono: "bg-signal/10 text-signal-strong",
+  },
+};
 
 const faqs = [
   {
@@ -52,10 +64,31 @@ const links = [
 
 export function PerfilView() {
   const { reports, mode } = useReports();
-  const { session, isVecino, logout } = useAuth();
+  const { session, isVecino, logout, verificarIdentidad } = useAuth();
   const router = useRouter();
   const [code, setCode] = useState("");
   const [notFound, setNotFound] = useState(false);
+  const [dni, setDni] = useState("");
+  const [verificando, setVerificando] = useState(false);
+  const [errorVerificacion, setErrorVerificacion] = useState<string | null>(null);
+
+  async function handleVerificar(e: FormEvent) {
+    e.preventDefault();
+    if (!/^\d{8}$/.test(dni.trim())) {
+      setErrorVerificacion("El DNI debe tener 8 dígitos.");
+      return;
+    }
+    setVerificando(true);
+    setErrorVerificacion(null);
+    try {
+      await verificarIdentidad(dni.trim());
+      setDni("");
+    } catch (err) {
+      setErrorVerificacion(err instanceof Error ? err.message : "No se pudo verificar el DNI.");
+    } finally {
+      setVerificando(false);
+    }
+  }
 
   // Con la API conectada, el resumen cuenta solo los reportes del vecino que inició sesión.
   const mine = useMemo(
@@ -160,6 +193,44 @@ export function PerfilView() {
             </div>
           ) : null}
         </section>
+
+        {session && isVecino && (
+          <section className="mt-4 rounded-md bg-card p-4 shadow-document ring-1 ring-ink/10">
+            <div className="flex items-center gap-2">
+              <ShieldCheck aria-hidden="true" size={18} className="shrink-0 text-steel" />
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  ESTADO_IDENTIDAD[session.user.identidad_verificada ?? "pendiente"].tono
+                }`}
+              >
+                {ESTADO_IDENTIDAD[session.user.identidad_verificada ?? "pendiente"].label}
+              </span>
+            </div>
+            {session.user.identidad_verificada !== "verificada" && (
+              <form onSubmit={handleVerificar} className="mt-3 flex flex-wrap gap-2">
+                <input
+                  inputMode="numeric"
+                  maxLength={8}
+                  value={dni}
+                  onChange={(e) => {
+                    setDni(e.target.value.replace(/\D/g, ""));
+                    setErrorVerificacion(null);
+                  }}
+                  placeholder="Tu DNI (8 dígitos)"
+                  className="min-w-0 flex-1 rounded-md border border-ink/20 bg-paper px-3 py-2 text-sm outline-none placeholder:text-ink/60 focus:border-signal"
+                />
+                <Button type="submit" size="sm" disabled={verificando} className="font-bold">
+                  {verificando ? "Verificando…" : "Verificar con RENIEC"}
+                </Button>
+              </form>
+            )}
+            {errorVerificacion && (
+              <p role="alert" className="mt-2 text-sm font-semibold text-destructive">
+                {errorVerificacion}
+              </p>
+            )}
+          </section>
+        )}
 
         <dl className="mt-4 grid grid-cols-3 gap-3">
           {stats.map((s) => (

@@ -1,7 +1,7 @@
 meta {
   name: Register
   type: http
-  seq: 1
+  seq: 2
 }
 
 post {
@@ -15,6 +15,26 @@ body:json {
     "name": "Rony Quintana",
     "phone": "+51999999999",
     "email": "rony@example.com",
-    "password": "clave123"
+    "password": "clave123",
+    "dni": "46027897"
   }
+}
+
+docs {
+  Crea una cuenta de vecino (`role` siempre `"usuario"`, aunque lo mandes en el
+  body). `dni` es opcional: si lo pones, la API lo valida contra RENIEC
+  (vía Decolecta) y compara el nombre con `name`.
+
+  **Debe salir** `201 Created` con `id`, `name`, `email`, `role`,
+  `identidad_verificada` (`"verificada"` | `"no_coincide"` | `"pendiente"`),
+  `nombre_reniec`, `created_at` — nunca `password_hash` ni `dni_hash`.
+
+  **Antes de volver a correrla**: cambia el `email`, ya existe en Supabase
+  (sale `400` "El correo ya está registrado"). Si usas un `dni` que ya quedó
+  verificado en otra cuenta, sale `409` "Ya existe una cuenta verificada con
+  este DNI".
+
+  Si `DECOLECTA_API_KEY` no está en `.env` o el servicio no responde, la
+  cuenta se crea igual con `identidad_verificada: "pendiente"` — es el modo
+  degradado esperado, no un fallo del endpoint.
 }

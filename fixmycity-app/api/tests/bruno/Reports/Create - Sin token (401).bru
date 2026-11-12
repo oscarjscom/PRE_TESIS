@@ -19,3 +19,13 @@ body:json {
 assert {
   res.status: eq 401
 }
+
+docs {
+  Verifica que `requireAuth` protege la ruta: sin header `Authorization`,
+  **debe salir** `401 Unauthorized` con
+  `{"message":"Token no proporcionado"}`. El assert ya lo marca en rojo/verde
+  automáticamente al correrla.
+
+  Si sale otra cosa: revisa que `routes/reports.routes.js` tenga
+  `requireAuth` antes de `ReportsController.create`.
+}

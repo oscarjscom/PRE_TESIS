@@ -23,6 +23,7 @@ interface RegisterInput {
   phone?: string;
   email: string;
   password: string;
+  dni?: string;
 }
 
 interface AuthState {
@@ -34,6 +35,7 @@ interface AuthState {
   login: (email: string, password: string, requiredRole?: ApiRole) => Promise<ApiUser>;
   register: (input: RegisterInput) => Promise<ApiUser>;
   logout: () => void;
+  verificarIdentidad: (dni: string) => Promise<ApiUser>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -112,10 +114,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email: input.email.trim(),
         password: input.password,
         ...(input.phone?.trim() ? { phone: input.phone.trim() } : {}),
+        ...(input.dni?.trim() ? { dni: input.dni.trim() } : {}),
       });
       return login(input.email, input.password);
     },
     [login],
+  );
+
+  const verificarIdentidad = useCallback(
+    async (dni: string) => {
+      if (!session) throw new ApiError(401, "Inicia sesión para verificar tu identidad.");
+      const user = await api.verificarIdentidad(dni.trim(), session.token);
+      const next = { token: session.token, user };
+      writeSession(next);
+      setSession(next);
+      return user;
+    },
+    [session],
   );
 
   const value = useMemo<AuthState>(
@@ -127,8 +142,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       register,
       logout,
+      verificarIdentidad,
     }),
-    [session, ready, login, register, logout],
+    [session, ready, login, register, logout, verificarIdentidad],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

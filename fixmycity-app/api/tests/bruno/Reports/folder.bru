@@ -1,0 +1,21 @@
+meta {
+  name: Reports
+  seq: 3
+}
+
+docs {
+  # Reports
+
+  Necesita el `{{token}}` que deja `Auth/Login`. Correr en este orden:
+
+  1. **List (público)** — sin token, siempre debe responder `200`.
+  2. **Create - Sin token (401)** — confirma que `requireAuth` protege la ruta.
+  3. **Create (con token)** — crea un reporte real. Reemplaza `zone_id` por un
+     uuid real de la tabla `zone` (ver `api/tests/VERIFICACION.md`, sección final).
+     Si mandas `lat`/`lng`, la API calcula `verificacion_ubicacion` por GPS
+     (dentro o fuera de Ate), sin bloquear la creación.
+  4. **Change Status (rol administrador)** — solo funciona con un token de una
+     cuenta con `role: "administrador"` (se asigna a mano en Supabase, ver
+     VERIFICACION.md paso 9). Reemplaza `UUID_DEL_REPORTE` por el `id` que
+     devolvió el paso 3.
+}

@@ -5,14 +5,24 @@ export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").trim().replace(/\
 
 export type ApiRole = "usuario" | "administrador";
 
+export type IdentidadVerificada = "pendiente" | "verificada" | "no_coincide";
+
 export interface ApiUser {
   id: string;
   name: string;
   phone?: string | null;
   email: string;
   role: ApiRole;
+  identidad_verificada?: IdentidadVerificada;
+  nombre_reniec?: string | null;
   created_at?: string;
 }
+
+export type VerificacionUbicacion =
+  | "sin_gps"
+  | "sin_verificar"
+  | "dentro_jurisdiccion"
+  | "fuera_jurisdiccion";
 
 export interface ApiReport {
   id: string;
@@ -30,6 +40,8 @@ export interface ApiReport {
   current_urgency?: string | null;
   reasoning?: string | null;
   reporter_id?: string | null;
+  distrito_detectado?: string | null;
+  verificacion_ubicacion?: VerificacionUbicacion;
   created_at: string;
 }
 
@@ -119,7 +131,7 @@ export const api = {
   health: () => request<{ status: string }>("/health"),
 
   /** Registro público: siempre crea una cuenta de vecino, por eso no se envía el rol. */
-  register: (input: { name: string; phone?: string; email: string; password: string }) =>
+  register: (input: { name: string; phone?: string; email: string; password: string; dni?: string }) =>
     request<ApiUser>("/api/auth/register", {
       method: "POST",
       body: {
@@ -127,6 +139,7 @@ export const api = {
         email: input.email,
         password: input.password,
         ...(input.phone ? { phone: input.phone } : {}),
+        ...(input.dni ? { dni: input.dni } : {}),
       },
     }),
 
@@ -134,6 +147,15 @@ export const api = {
     request<{ token: string; user: ApiUser }>("/api/auth/login", {
       method: "POST",
       body: { email: input.email, password: input.password },
+    }),
+
+  verificarIdentidad: (dni: string, token: string) =>
+    request<ApiUser>("/api/auth/verificar-identidad", { method: "POST", body: { dni }, token }),
+
+  /** Autocompletar el nombre en el formulario de registro antes de crear la cuenta. */
+  consultarDni: (dni: string, signal?: AbortSignal) =>
+    request<{ fullName: string }>(`/api/auth/consultar-dni?numero=${encodeURIComponent(dni)}`, {
+      signal,
     }),
 
   listReports: (signal?: AbortSignal) => request<ApiReport[]>("/api/reports", { signal }),

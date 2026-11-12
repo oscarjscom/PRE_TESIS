@@ -1,0 +1,24 @@
+meta {
+  name: ConsultarDni
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/auth/consultar-dni?numero=46027897
+  body: none
+  auth: none
+}
+
+docs {
+  Autocompleta el nombre en el formulario de registro a partir del DNI, antes
+  de crear la cuenta (no guarda nada). Pública, pero con rate limit estricto
+  (8 cada 15 min por IP) porque es, en los hechos, un oráculo "dame el nombre
+  de este DNI".
+
+  **Debe salir** `200 OK` con `{"fullName": "..."}`.
+
+  - `400` "El DNI debe tener 8 dígitos": el `numero` no tiene el formato correcto.
+  - `404` "El DNI no se encontró en RENIEC": DNI válido en formato pero inexistente.
+  - `429`: pasaste las 8 consultas en 15 minutos desde esta IP.
+}

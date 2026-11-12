@@ -1,0 +1,35 @@
+meta {
+  name: VerificarIdentidad
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/auth/verificar-identidad
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "dni": "46027897"
+  }
+}
+
+docs {
+  Reintenta la verificación de identidad de la cuenta logueada (necesita el
+  `{{token}}` de **Login**). Pensada para cuando el registro quedó en
+  `"pendiente"` (RENIEC caído en ese momento) o el usuario escribió mal el DNI.
+
+  **Debe salir** `200 OK` con el usuario y su `identidad_verificada`
+  actualizado.
+
+  - `400` "Esta cuenta ya tiene la identidad verificada": no hace falta
+    reintentar.
+  - `409` "Ya existe una cuenta verificada con este DNI": ese DNI pertenece a
+    otra cuenta.
+}

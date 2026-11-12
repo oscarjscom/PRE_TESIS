@@ -4,7 +4,7 @@ import { AppNav } from "@/components/AppNav";
 import Link from "next/link";
 import { Backdrop } from "@/components/ui/backdrop";
 import { useMemo, useState, type FormEvent } from "react";
-import { CheckCircle2, Clock3, Inbox, LogIn, LogOut, MapPin, ShieldCheck, UserCheck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock3, Inbox, LogIn, LogOut, MapPin, ShieldCheck, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AiClassificationPanel } from "@/components/AiClassificationPanel";
 import { BentoGrid, BentoGridItem } from "@/components/ui/bento-grid";
@@ -309,6 +309,15 @@ export function MunicipalidadView() {
                   <span className="flex items-center gap-1.5 font-mono text-[10px] text-paper/70">
                     <MapPin aria-hidden="true" size={13} />
                     {report.zone}
+                    {report.verificacionUbicacion === "fuera_jurisdiccion" && (
+                      <span
+                        title={`El GPS ubica este reporte en ${report.distritoDetectado ?? "otro distrito"}, fuera de Ate`}
+                        className="flex items-center gap-1 rounded-full bg-warning/15 px-1.5 py-0.5 text-warning"
+                      >
+                        <AlertTriangle aria-hidden="true" size={11} />
+                        Fuera de jurisdicción
+                      </span>
+                    )}
                   </span>
                   <span
                     className={`w-fit rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold uppercase ${badgeStyle[report.status]}`}

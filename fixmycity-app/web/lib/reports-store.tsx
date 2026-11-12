@@ -83,6 +83,8 @@ export function mapApiReport(r: ApiReport): Report {
     category: isCategory(r.category) ? r.category : "Otro",
     address: r.address,
     zone: zoneNameFor(r.zone_id),
+    distritoDetectado: r.distrito_detectado ?? undefined,
+    verificacionUbicacion: r.verificacion_ubicacion,
     status,
     timeAgo: valid ? timeAgo(created) : "—",
     reporterId: r.reporter_id ?? undefined,

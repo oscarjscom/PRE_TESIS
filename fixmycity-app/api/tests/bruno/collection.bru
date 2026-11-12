@@ -1,0 +1,26 @@
+docs {
+  # FixMyCity API — colección de pruebas manuales
+
+  Pensada para importarse completa en Bruno y probar la API de punta a punta,
+  en el mismo orden que sigue `api/tests/VERIFICACION.md`.
+
+  ## Antes de correr algo
+  1. Levanta la API: `cd fixmycity-app/api && npm run dev` (debe quedar escuchando en
+     `http://localhost:4000`).
+  2. Selecciona el entorno **Local** (arriba a la derecha en Bruno). Trae `baseUrl`
+     ya configurado.
+  3. Corre las carpetas en orden: `Health` → `Auth` → `Reports`.
+
+  ## Variables automáticas
+  - `{{baseUrl}}` viene del entorno **Local** (`http://localhost:4000`).
+  - `{{token}}` se guarda solo: lo setean `Auth/Login` y `Auth/Register` al
+    responder con éxito, con el script `script:post-response` de cada request.
+    No hace falta copiarlo a mano.
+
+  ## Qué necesitas tener configurado en `api/.env`
+  - `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY`: la API ya no responde sin esto.
+  - `DECOLECTA_API_KEY`: para que `Auth/Register` y `Auth/VerificarIdentidad`
+     verifiquen el DNI contra RENIEC. Si falta, esas requests igual funcionan
+     pero la cuenta queda en `identidad_verificada: "pendiente"` (modo degradado,
+     es el comportamiento esperado, no un error).
+}
