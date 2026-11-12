@@ -7,13 +7,16 @@ import { LogIn } from "lucide-react";
 import { DataNotice } from "@/components/DataNotice";
 import { SiteShell } from "@/components/SiteShell";
 import { Button } from "@/components/ui/button";
-import { Field, cardClass, inputClass } from "@/components/ui/kit";
+import { Callout, Field, cardClass, inputClass } from "@/components/ui/kit";
 import { useAuth } from "@/lib/auth";
 import { readNextPath } from "@/lib/navegacion";
+import { useReports } from "@/lib/reports-store";
 import { cn } from "@/lib/utils";
 
 export function LoginView() {
   const { login, session, ready } = useAuth();
+  const { mode } = useReports();
+  const sinServidor = mode === "demo";
   const router = useRouter();
   const [next, setNext] = useState<string | null>(null);
   const [email, setEmail] = useState("");
@@ -57,7 +60,14 @@ export function LoginView() {
           </p>
         </div>
 
-        <DataNotice className="mt-6" />
+        {sinServidor ? (
+          <Callout tone="warn" className="mt-6">
+            Esta es una versión de demostración, sin servidor de cuentas: no se puede iniciar sesión.
+            Para probarlo con usuarios, la app debe estar conectada a la API.
+          </Callout>
+        ) : (
+          <DataNotice className="mt-6" />
+        )}
 
         <form onSubmit={handleSubmit} className={cn(cardClass, "mt-6 space-y-4 p-5 sm:p-6")} noValidate>
           <Field id="login-email" label="Correo electrónico">
@@ -94,7 +104,7 @@ export function LoginView() {
               {error}
             </p>
           )}
-          <Button type="submit" size="lg" disabled={loading || !email || !password} className="w-full">
+          <Button type="submit" size="lg" disabled={loading || sinServidor || !email || !password} className="w-full">
             {loading ? "Verificando…" : "Entrar"}
             {!loading && <LogIn aria-hidden="true" />}
           </Button>

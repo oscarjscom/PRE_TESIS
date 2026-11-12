@@ -7,10 +7,11 @@ import { Loader2, Pencil, ShieldCheck, UserPlus } from "lucide-react";
 import { DataNotice } from "@/components/DataNotice";
 import { SiteShell } from "@/components/SiteShell";
 import { Button } from "@/components/ui/button";
-import { Field, cardClass, inputClass } from "@/components/ui/kit";
+import { Callout, Field, cardClass, inputClass } from "@/components/ui/kit";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { readNextPath } from "@/lib/navegacion";
+import { useReports } from "@/lib/reports-store";
 import { cn } from "@/lib/utils";
 
 type DniLookup = "idle" | "loading" | "found" | "not_found" | "error";
@@ -21,6 +22,8 @@ const MIN_PASSWORD = 8;
 
 export function RegistroView() {
   const { register, session, ready } = useAuth();
+  const { mode } = useReports();
+  const sinServidor = mode === "demo";
   const router = useRouter();
   const [next, setNext] = useState<string | null>(null);
   const [form, setForm] = useState({
@@ -143,7 +146,14 @@ export function RegistroView() {
           </p>
         </div>
 
-        <DataNotice className="mt-6" />
+        {sinServidor ? (
+          <Callout tone="warn" className="mt-6">
+            Esta es una versión de demostración, sin servidor de cuentas: no se puede crear una cuenta.
+            Para probarlo con usuarios, la app debe estar conectada a la API.
+          </Callout>
+        ) : (
+          <DataNotice className="mt-6" />
+        )}
 
         <form onSubmit={handleSubmit} className={cn(cardClass, "mt-6 space-y-4 p-5 sm:p-6")} noValidate>
           <Field
@@ -265,7 +275,7 @@ export function RegistroView() {
               {error}
             </p>
           )}
-          <Button type="submit" size="lg" disabled={loading} className="w-full">
+          <Button type="submit" size="lg" disabled={loading || sinServidor} className="w-full">
             {loading ? "Creando cuenta…" : "Crear cuenta"}
             {!loading && <UserPlus aria-hidden="true" />}
           </Button>

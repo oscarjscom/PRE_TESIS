@@ -15,6 +15,7 @@ import {
   LogOut,
   Map as MapIcon,
   Plus,
+  UserPlus,
   UserRound,
 } from "lucide-react";
 import { AppFooter } from "@/components/AppFooter";
@@ -22,7 +23,6 @@ import { LogoCompleto } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
-import { useReports } from "@/lib/reports-store";
 import { cn } from "@/lib/utils";
 
 const ENLACES = [
@@ -136,7 +136,6 @@ export function SiteShell({
 }) {
   const pathname = usePathname();
   const { session, isAdmin } = useAuth();
-  const { mode } = useReports();
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas pb-16 text-fg md:pb-0">
@@ -180,14 +179,22 @@ export function SiteShell({
             <ThemeToggle />
             {session ? (
               <MenuCuenta />
-            ) : mode === "api" ? (
-              <Link
-                href="/login"
-                className="hidden items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium text-on-navy-muted transition-colors hover:bg-white/8 hover:text-white focus-ring md:inline-flex"
-              >
-                <LogIn aria-hidden="true" className="size-4" /> Ingresar
-              </Link>
-            ) : null}
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="hidden items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium text-on-navy-muted transition-colors hover:bg-white/8 hover:text-white focus-ring md:inline-flex"
+                >
+                  <LogIn aria-hidden="true" className="size-4" /> Ingresar
+                </Link>
+                <Link
+                  href="/registro"
+                  className="hidden items-center gap-1.5 rounded-full border border-white/25 px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-ring lg:inline-flex"
+                >
+                  <UserPlus aria-hidden="true" className="size-4" /> Crear cuenta
+                </Link>
+              </>
+            )}
             {isAdmin ? (
               <Button asChild variant="accent" size="sm" className="hidden md:inline-flex">
                 <Link href="/municipalidad">
@@ -201,7 +208,7 @@ export function SiteShell({
                 </Link>
               </Button>
             )}
-            {!session && mode === "api" && (
+            {!session && (
               <Link
                 href="/login"
                 className="rounded-full px-3 py-2 text-sm font-medium text-on-navy transition-colors hover:bg-white/10 focus-ring md:hidden"
