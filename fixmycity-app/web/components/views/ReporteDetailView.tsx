@@ -1,20 +1,16 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
-import { AppFooter } from "@/components/AppFooter";
-import { AppNav } from "@/components/AppNav";
 import Link from "next/link";
-import { Backdrop } from "@/components/ui/backdrop";
 import { useEffect, useState } from "react";
+import { ArrowLeft, Check, FileX2, TriangleAlert } from "lucide-react";
+import { LocationPreviewMap } from "@/components/LocationPreviewMap";
 import { ReportPhoto } from "@/components/ReportPhoto";
+import { SiteShell } from "@/components/SiteShell";
+import { Button } from "@/components/ui/button";
+import { Badge, EmptyState, StatusBadge, UrgencyBadge, cardClass } from "@/components/ui/kit";
 import { ALL_STATUSES, type Report, type ReportStatus } from "@/lib/reports";
 import { useReports } from "@/lib/reports-store";
-
-const urgencyStyle: Record<string, string> = {
-  Alta: "bg-signal/15 text-signal-strong",
-  Media: "bg-steel/15 text-steel",
-  Baja: "bg-safe/15 text-safe",
-};
+import { cn } from "@/lib/utils";
 
 type LoadState = "buscando" | "listo" | "no-encontrado" | "error";
 
@@ -53,30 +49,33 @@ export function ReporteDetailView({ id }: { id: string }) {
   if (!report) {
     const loading = state === "buscando" || mode === "cargando";
     return (
-      <div className="grid min-h-screen place-items-center bg-paper px-8 text-ink">
-        <div className="text-center">
-          <h1 className="font-display text-4xl tracking-tight">
-            {loading
-              ? "Buscando expediente…"
-              : state === "error"
-                ? "No pudimos cargar el expediente"
-                : "Expediente no encontrado"}
-          </h1>
-          {!loading && (
-            <p className="mt-2 text-sm text-ink/65">
-              {state === "error"
-                ? "Revisa tu conexión e inténtalo de nuevo."
-                : `El reporte ${id} no existe.`}
-            </p>
-          )}
-          <Link
-            href="/ciudadano"
-            className="mt-6 inline-block rounded-md bg-signal px-4 py-2 text-sm font-bold text-primary-foreground"
+      <SiteShell>
+        <main className="mx-auto w-full max-w-xl px-4 py-16 sm:px-6">
+          <EmptyState
+            icon={FileX2}
+            title={
+              loading
+                ? "Buscando expediente…"
+                : state === "error"
+                  ? "No pudimos cargar el expediente"
+                  : "Expediente no encontrado"
+            }
           >
-            Volver a mis reportes
-          </Link>
-        </div>
-      </div>
+            {!loading && (
+              <>
+                <p>
+                  {state === "error"
+                    ? "Revisa tu conexión e inténtalo de nuevo."
+                    : `El reporte ${id} no existe.`}
+                </p>
+                <Button asChild size="sm" className="mt-4">
+                  <Link href="/ciudadano">Volver a mis reportes</Link>
+                </Button>
+              </>
+            )}
+          </EmptyState>
+        </main>
+      </SiteShell>
     );
   }
 
@@ -84,126 +83,146 @@ export function ReporteDetailView({ id }: { id: string }) {
   const doneMap = new Map<ReportStatus, string>();
   history.forEach((h) => doneMap.set(h.status, h.date));
   const timeline = ALL_STATUSES.filter((s) => s !== "Vencido" || doneMap.has("Vencido"));
+  const fueraDeAte = report.verificacionUbicacion === "fuera_jurisdiccion";
+
+  const fila = "flex items-start justify-between gap-6 py-3";
 
   return (
-    <div className="relative isolate flex min-h-screen flex-col bg-paper text-ink">
-      <Backdrop word="EXPEDIENTE" accent={1} shapes={6} />
-      <AppNav actions={[{ name: "Mis reportes", icon: ArrowLeft, href: "/ciudadano" }]} />
+    <SiteShell>
+      <main className="mx-auto w-full max-w-5xl animate-rise px-4 py-8 sm:px-6 md:py-10">
+        <Link
+          href="/ciudadano"
+          className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-fg-muted hover:text-fg focus-ring"
+        >
+          <ArrowLeft aria-hidden="true" className="size-4" /> Mis reportes
+        </Link>
 
-      <main className="px-8 py-12 md:px-14 md:py-16">
-        <div className="mb-10 flex items-end justify-between gap-6 border-b-2 border-ink pb-4">
+        <header className="mb-6 mt-4 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-ink/65">
-              Expediente {report.code}
-            </p>
-            <h1 className="font-display text-4xl leading-none tracking-tight md:text-5xl">
+            <p className="font-mono text-sm font-semibold text-brand">{report.code}</p>
+            <h1 className="mt-1 text-[28px] font-extrabold leading-tight sm:text-[32px]">
               {report.category}
             </h1>
+            <p className="mt-1 text-[15px] text-fg-muted">{report.address}</p>
           </div>
-          <span
-            className={`rounded-full px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wide ${urgencyStyle[report.urgency ?? "Media"]}`}
-          >
-            Urgencia {report.urgency ?? "Media"}
-          </span>
-        </div>
+          <div className="flex flex-wrap gap-2">
+            <StatusBadge status={report.status} className="px-3 py-1.5 text-sm" />
+            {report.urgency && (
+              <UrgencyBadge urgency={report.urgency} className="px-3 py-1.5 text-sm" />
+            )}
+          </div>
+        </header>
 
-        <div className="grid gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <ReportPhoto report={report} className="report-photo--wide" creditLink />
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+          <div className="space-y-5">
+            <section className={cn(cardClass, "p-4 sm:p-5")}>
+              <ReportPhoto report={report} className="aspect-video w-full" caption />
+              {report.description && (
+                <blockquote className="mt-4 border-l-2 border-brand pl-4 text-[15px] leading-relaxed text-fg">
+                  {report.description}
+                </blockquote>
+              )}
+            </section>
 
-            <div className="mt-6 rounded-lg bg-card/60 p-5 ring-1 ring-ink/10">
-              <dl className="space-y-3 text-sm">
-                <div className="flex justify-between gap-6">
-                  <dt className="text-ink/65">Categoría</dt>
-                  <dd className="font-bold">{report.category}</dd>
+            <section className={cn(cardClass, "px-5 py-2")} aria-label="Datos del reporte">
+              <dl className="divide-y divide-line text-sm">
+                <div className={fila}>
+                  <dt className="text-fg-muted">Zona</dt>
+                  <dd className="text-right font-semibold">{report.zone}</dd>
                 </div>
-                <div className="flex justify-between gap-6">
-                  <dt className="text-ink/65">Dirección</dt>
-                  <dd className="text-right font-bold">{report.address}</dd>
-                </div>
-                <div className="flex justify-between gap-6">
-                  <dt className="text-ink/65">Sector</dt>
-                  <dd className="font-semibold">{report.zone}</dd>
-                </div>
-                {report.verificacionUbicacion === "fuera_jurisdiccion" && (
-                  <div className="flex justify-between gap-6">
-                    <dt className="text-ink/65">Verificación GPS</dt>
-                    <dd className="rounded-full bg-warning/15 px-2 py-0.5 text-right text-xs font-semibold text-warning">
-                      Fuera de Ate ({report.distritoDetectado ?? "distrito no identificado"})
+                {fueraDeAte && (
+                  <div className={fila}>
+                    <dt className="text-fg-muted">Verificación GPS</dt>
+                    <dd>
+                      <Badge tone="warn">
+                        <TriangleAlert aria-hidden="true" className="size-3.5" />
+                        Fuera de Ate ({report.distritoDetectado ?? "distrito no identificado"})
+                      </Badge>
                     </dd>
                   </div>
                 )}
                 {report.coords && (
-                  <div className="flex justify-between gap-6">
-                    <dt className="text-ink/65">Coordenadas</dt>
-                    <dd className="font-mono text-xs">
+                  <div className={fila}>
+                    <dt className="text-fg-muted">Coordenadas</dt>
+                    <dd className="font-mono text-[13px]">
                       {report.coords.lat.toFixed(5)}, {report.coords.lng.toFixed(5)}
                     </dd>
                   </div>
                 )}
-                <div className="flex justify-between gap-6">
-                  <dt className="text-ink/65">Reportado por</dt>
-                  <dd className="font-semibold">{report.reporter ?? "Vecino/a"}</dd>
+                <div className={fila}>
+                  <dt className="text-fg-muted">Reportado por</dt>
+                  <dd className="text-right font-semibold">{report.reporter ?? "Vecino/a"}</dd>
                 </div>
+                {report.reasoning && (
+                  <div className="py-3">
+                    <dt className="text-fg-muted">Clasificación sugerida</dt>
+                    <dd className="mt-1 leading-relaxed">{report.reasoning}</dd>
+                  </div>
+                )}
               </dl>
-
-              {report.description && (
-                <p className="mt-4 border-t border-ink/10 pt-4 text-sm text-pretty text-ink/80">
-                  “{report.description}”
-                </p>
-              )}
-              {report.reasoning && (
-                <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.15em] text-ink/65">
-                  Clasificación automática: {report.reasoning}
-                </p>
-              )}
-            </div>
+            </section>
           </div>
 
-          <div className="lg:col-span-5">
-            <p className="mb-5 font-mono text-[10px] uppercase tracking-[0.2em] text-ink/65">
-              Línea de tiempo
-            </p>
-            <ol className="relative space-y-7 border-l-2 border-ink/15 pl-6">
-              {timeline.map((s) => {
-                const date = doneMap.get(s);
-                const isCurrent = report.status === s;
-                const note = history.find((h) => h.status === s)?.note;
-                return (
-                  <li key={s} className="relative">
-                    <span
-                      className={`absolute -left-[31px] top-1 size-4 rounded-full border-2 ${
-                        isCurrent
-                          ? "border-signal bg-signal ring-4 ring-signal/20"
-                          : date
-                            ? "border-ink bg-ink"
-                            : "border-ink/25 bg-paper"
-                      }`}
-                    />
-                    <p
-                      className={`font-display text-xl leading-none tracking-tight ${
-                        date ? "text-ink" : "text-ink/65"
-                      }`}
-                    >
-                      {s}
-                    </p>
-                    <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.15em] text-ink/65">
-                      {date ?? "Pendiente"}
-                    </p>
-                    {note && <p className="mt-1 text-sm text-ink/65">{note}</p>}
-                    {isCurrent && (
-                      <span className="mt-2 inline-block rounded-full bg-signal/10 px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-wide text-signal-strong">
-                        Estado actual
+          <div className="space-y-5 lg:sticky lg:top-20 lg:self-start">
+            {report.coords && (
+              <section className={cn(cardClass, "overflow-hidden")} aria-label="Ubicación en el mapa">
+                <div className="relative h-52">
+                  <LocationPreviewMap lat={report.coords.lat} lng={report.coords.lng} />
+                </div>
+              </section>
+            )}
+
+            <section className={cn(cardClass, "p-5")} aria-labelledby="seguimiento">
+              <h2 id="seguimiento" className="text-base font-bold">
+                Seguimiento
+              </h2>
+              <ol className="mt-5">
+                {timeline.map((s, i) => {
+                  const date = doneMap.get(s);
+                  const isCurrent = report.status === s;
+                  const note = history.find((h) => h.status === s)?.note;
+                  const ultimo = i === timeline.length - 1;
+                  return (
+                    <li key={s} className="relative flex gap-3.5 pb-6 last:pb-0">
+                      {!ultimo && (
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "absolute left-[11px] top-6 h-full w-0.5",
+                            date ? "bg-brand" : "bg-line",
+                          )}
+                        />
+                      )}
+                      <span
+                        className={cn(
+                          "relative z-10 grid size-6 shrink-0 place-items-center rounded-full",
+                          isCurrent
+                            ? "bg-brand-solid text-white ring-4 ring-brand/20"
+                            : date
+                              ? "bg-brand-solid text-white"
+                              : "bg-surface ring-2 ring-line-strong",
+                        )}
+                      >
+                        {date && <Check aria-hidden="true" className="size-3.5" />}
                       </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
+                      <div className="min-w-0 pt-0.5">
+                        <p className={cn("text-sm font-semibold", !date && "text-fg-subtle")}>
+                          {s}
+                          {isCurrent && (
+                            <span className="ml-2 text-xs font-medium text-brand">Estado actual</span>
+                          )}
+                        </p>
+                        <p className="text-xs text-fg-subtle">{date ?? "Pendiente"}</p>
+                        {note && <p className="mt-1 text-[13px] text-fg-muted">{note}</p>}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
           </div>
         </div>
       </main>
-      <AppFooter />
-    </div>
+    </SiteShell>
   );
 }

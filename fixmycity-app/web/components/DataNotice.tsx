@@ -1,23 +1,18 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { Info, RefreshCw } from "lucide-react";
 import { useReports } from "@/lib/reports-store";
 
 /** Indica de dónde vienen los datos: cargando, modo demostración o error de conexión. */
-export function DataNotice({ tone = "light" }: { tone?: "light" | "dark" }) {
+export function DataNotice({ className = "mb-5" }: { className?: string }) {
   const { mode, notice, refresh } = useReports();
 
   if (mode === "api") return null;
 
-  const box =
-    tone === "dark"
-      ? "border-warning/40 bg-warning/10 text-paper/85"
-      : "border-warning/50 bg-warning/10 text-ink/80";
-
   if (mode === "cargando") {
     return (
-      <p role="status" className={`mb-5 rounded-md border px-3 py-2 text-xs ${box}`}>
-        Cargando reportes desde el servidor…
+      <p role="status" className={`text-sm text-fg-subtle ${className}`}>
+        Cargando reportes…
       </p>
     );
   }
@@ -25,15 +20,18 @@ export function DataNotice({ tone = "light" }: { tone?: "light" | "dark" }) {
   return (
     <div
       role="status"
-      className={`mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border px-3 py-2 text-xs leading-relaxed ${box}`}
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-xl bg-warn-soft px-4 py-2.5 text-sm text-warn ${className}`}
     >
-      <span>{notice ?? "Modo demostración: se muestran expedientes de ejemplo."}</span>
+      <span className="flex min-w-0 items-start gap-2">
+        <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+        {notice ?? "Modo demostración: se muestran expedientes de ejemplo."}
+      </span>
       <button
         type="button"
         onClick={() => void refresh()}
-        className="inline-flex items-center gap-1.5 rounded-md border border-current/30 px-2 py-1 font-mono text-[10px] uppercase focus-ring"
+        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[13px] font-semibold underline-offset-4 hover:underline focus-ring"
       >
-        <RefreshCw aria-hidden="true" size={12} /> Reintentar
+        <RefreshCw aria-hidden="true" className="size-3.5" /> Reintentar
       </button>
     </div>
   );

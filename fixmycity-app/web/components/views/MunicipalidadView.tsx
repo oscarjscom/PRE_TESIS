@@ -1,423 +1,309 @@
 "use client";
 
-import { AppFooter } from "@/components/AppFooter";
-import { AppNav } from "@/components/AppNav";
-import Link from "next/link";
-import { Backdrop } from "@/components/ui/backdrop";
-import { useMemo, useState, type FormEvent } from "react";
-import { AlertTriangle, CheckCircle2, Clock3, Inbox, LogIn, LogOut, MapPin, ShieldCheck, UserCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useMemo, useState } from "react";
+import {
+  CircleCheckBig,
+  Clock3,
+  Inbox,
+  MapPin,
+  Search,
+  ShieldAlert,
+  TriangleAlert,
+  UserCheck,
+} from "lucide-react";
 import { AiClassificationPanel } from "@/components/AiClassificationPanel";
-import { LogoCompleto } from "@/components/Logo";
-import { BentoGrid, BentoGridItem } from "@/components/ui/bento-grid";
-import { DataNotice } from "@/components/DataNotice";
+import { LocationPreviewMap } from "@/components/LocationPreviewMap";
+import { MuniShell } from "@/components/MuniShell";
 import { ReportPhoto } from "@/components/ReportPhoto";
-import { useAuth } from "@/lib/auth";
-import { useMunicipalAccess } from "@/lib/municipal";
-import { cn } from "@/lib/utils";
+import {
+  Badge,
+  EmptyState,
+  StatusBadge,
+  URGENCY_TONE,
+  cardClass,
+  inputClass,
+} from "@/components/ui/kit";
+import { CATEGORIAS } from "@/lib/categorias";
+import {
+  ALL_CATEGORIES,
+  ALL_STATUSES,
+  type ReportCategory,
+  type ReportStatus,
+} from "@/lib/reports";
 import { useReports } from "@/lib/reports-store";
-import { ALL_STATUSES, type ReportCategory, type ReportStatus } from "@/lib/reports";
+import { cn } from "@/lib/utils";
 
-const filters: Array<"Todas" | ReportCategory> = [
-  "Todas",
-  "Bache",
-  "Vereda",
-  "Escalón",
-  "Alumbrado",
-  "Basura",
-  "Fuga de agua",
-  "Otro",
-];
-
-const badgeStyle: Record<ReportStatus, string> = {
-  Recibido: "bg-signal/25 text-signal-light",
-  "En proceso": "bg-paper/15 text-paper",
-  Resuelto: "bg-safe/30 text-safe-light",
-  Vencido: "bg-destructive/25 text-danger-light",
-};
-
-const inputClass =
-  "h-12 w-full rounded-md border border-paper/25 bg-ink/50 px-4 text-paper outline-none transition duration-200 placeholder:text-paper/60 focus:border-signal focus:ring-2 focus:ring-signal/30";
-
-function MunicipalLogin() {
-  const { login } = useAuth();
-  const { mode } = useReports();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleLogin(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setLoading(true);
-    setError(null);
-    try {
-      await login(email, password, "administrador");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo iniciar sesión.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  return (
-    <main className="relative isolate grid min-h-screen place-items-center overflow-hidden bg-ink px-4 py-12 text-paper">
-      <Backdrop word="ATE" accent={2} shapes={6} />
-      <div className="absolute inset-x-0 top-0 h-1 bg-signal" />
-      <div className="w-full max-w-md animate-fmc-up">
-        <Link
-          href="/"
-          className="landing-brand mb-10 rounded-md focus-ring"
-          aria-label="FixMyCity, Municipalidad de Ate, inicio"
-        >
-          <LogoCompleto className="h-11 w-auto" />
-        </Link>
-        <div className="rounded-lg border border-paper/15 bg-steel/40 p-6 shadow-document md:p-8">
-          <div className="mb-8 flex size-12 items-center justify-center rounded-md bg-signal text-primary-foreground">
-            <ShieldCheck aria-hidden="true" size={24} />
-          </div>
-          <p className="font-mono text-[10px] uppercase text-paper/75">Acceso institucional</p>
-          <h1 className="mt-2 font-display text-5xl leading-none">Municipalidad</h1>
-          <p className="mt-3 text-sm leading-6 text-paper/70">
-            Ingresa tus credenciales para gestionar los expedientes de Ate.
-          </p>
-          <p className="mt-3 rounded-md border border-signal-light/30 bg-signal/10 px-3 py-2 text-xs leading-5 text-paper/80">
-            Usa la cuenta institucional asignada por el administrador del sistema.
-          </p>
-          <form onSubmit={handleLogin} className="mt-8 space-y-4">
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold">Correo institucional</span>
-              <input
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="nombre@muniate.gob.pe"
-                className={inputClass}
-              />
-            </label>
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold">Contraseña</span>
-              <input
-                type="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className={inputClass}
-              />
-            </label>
-            {error && (
-              <p
-                role="alert"
-                className="rounded-md border border-danger-light/50 bg-destructive/15 px-3 py-2 text-sm text-paper"
-              >
-                {error}
-              </p>
-            )}
-            <Button
-              type="submit"
-              size="lg"
-              disabled={loading || mode === "cargando"}
-              className="mt-2 h-12 w-full font-bold"
-            >
-              {loading ? "Verificando…" : "Entrar al panel"}
-              {!loading && <LogIn aria-hidden="true" />}
-            </Button>
-          </form>
-        </div>
-      </div>
-    </main>
-  );
-}
+const selectClass = cn(inputClass, "h-10 min-w-0 flex-1 text-sm sm:w-auto sm:flex-none");
 
 export function MunicipalidadView() {
   const { reports, setStatus, mode } = useReports();
-  const { checking, allowed, exit } = useMunicipalAccess();
-  const [filter, setFilter] = useState<(typeof filters)[number]>("Todas");
+  const [category, setCategory] = useState<"Todas" | ReportCategory>("Todas");
+  const [status, setStatusFilter] = useState<"Todos" | ReportStatus>("Todos");
+  const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState("");
-  const [savingStatus, setSavingStatus] = useState<ReportStatus | null>(null);
+  const [saving, setSaving] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
 
-  const visible = useMemo(
-    () => reports.filter((report) => filter === "Todas" || report.category === filter),
-    [filter, reports],
-  );
-  const selected = reports.find((report) => report.id === selectedId) ?? visible[0];
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return reports.filter(
+      (r) =>
+        (category === "Todas" || r.category === category) &&
+        (status === "Todos" || r.status === status) &&
+        (!q || r.code.toLowerCase().includes(q) || r.address.toLowerCase().includes(q)),
+    );
+  }, [reports, category, status, query]);
 
-  async function changeStatus(id: string, status: ReportStatus) {
-    setSavingStatus(status);
+  const selected = visible.find((r) => r.id === selectedId) ?? visible[0];
+
+  async function changeStatus(id: string, next: ReportStatus) {
+    setSaving(true);
     setStatusError(null);
     try {
-      await setStatus(id, status);
+      await setStatus(id, next);
     } catch (err) {
       setStatusError(err instanceof Error ? err.message : "No se pudo cambiar el estado.");
     } finally {
-      setSavingStatus(null);
+      setSaving(false);
     }
   }
 
-  if (checking) return <div className="min-h-screen bg-ink" />;
-  if (!allowed) return <MunicipalLogin />;
-
-  const open = reports.filter((report) => report.status !== "Resuelto").length;
-  const resolved = reports.filter((report) => report.status === "Resuelto").length;
-  const overdue = reports.filter((report) => report.status === "Vencido").length;
-  const urgent = reports.filter((report) => report.urgency === "Alta").length;
+  const indicadores = [
+    {
+      label: "Abiertos",
+      value: reports.filter((r) => r.status !== "Resuelto").length,
+      icon: Inbox,
+      tono: "bg-brand-soft text-brand",
+    },
+    {
+      label: "Urgencia alta",
+      value: reports.filter((r) => r.urgency === "Alta" && r.status !== "Resuelto").length,
+      icon: ShieldAlert,
+      tono: "bg-bad-soft text-bad",
+    },
+    {
+      label: "Resueltos",
+      value: reports.filter((r) => r.status === "Resuelto").length,
+      icon: CircleCheckBig,
+      tono: "bg-ok-soft text-ok",
+    },
+    {
+      label: "Vencidos",
+      value: reports.filter((r) => r.status === "Vencido").length,
+      icon: Clock3,
+      tono: "bg-warn-soft text-warn",
+    },
+  ];
 
   return (
-    <div className="relative isolate flex min-h-screen flex-col bg-steel text-paper">
-      <Backdrop word="CONTROL" accent={0} shapes={6} />
-      <AppNav
-        links={[
-          { name: "Cola de prioridad", href: "/cola-prioridad" },
-          { name: "Analíticas", href: "/analiticas" },
-          { name: "Ciudadano", href: "/ciudadano" },
-          { name: "Configuración", href: "/configuracion" },
-        ]}
-        actions={[{ name: "Cerrar sesión", icon: LogOut, onClick: exit }]}
-      />
-
-      <main className="page-content px-4 py-10 sm:px-8 md:px-10 md:py-12">
-        <header className="mb-8 flex items-end justify-between gap-6 border-b-2 border-paper/20 pb-4">
-          <div className="flex items-center gap-4">
-            <span className="font-mono text-xs text-signal-light">(02)</span>
+    <MuniShell
+      title="Bandeja de reportes"
+      description="Todos los expedientes de Ate. Elige uno para ver su detalle y actualizar su estado."
+    >
+      <dl className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {indicadores.map(({ label, value, icon: Icon, tono }) => (
+          <div key={label} className={cn(cardClass, "flex items-center gap-4 p-4")}>
+            <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", tono)}>
+              <Icon aria-hidden="true" className="size-5" />
+            </span>
             <div>
-              <p className="font-mono text-[10px] uppercase text-paper/75">Vista</p>
-              <h1 className="font-display text-4xl leading-none md:text-5xl">Municipalidad</h1>
+              <dd className="font-display text-2xl font-extrabold leading-none">{value}</dd>
+              <dt className="mt-1 text-[13px] text-fg-muted">{label}</dt>
             </div>
           </div>
-          <p className="hidden font-mono text-[10px] uppercase text-paper/75 sm:block">
-            Centro de control · Ate
-          </p>
-        </header>
-        <DataNotice tone="dark" />
-        <p className="mb-5 text-xs text-paper/70">
-          {mode === "api"
-            ? "Las imágenes de referencia de Ate aportan contexto y no documentan cada incidencia."
-            : "Los expedientes y estados mostrados son referenciales. Las imágenes de Ate aportan contexto y no documentan cada incidencia."}
-        </p>
+        ))}
+      </dl>
 
-        <section aria-label="Indicadores" className="mb-8">
-          <BentoGrid className="max-w-none grid-cols-2 gap-3 md:auto-rows-[9.5rem] md:grid-cols-3">
-            {[
-              {
-                label: "Abiertos",
-                value: open,
-                icon: Inbox,
-                hint: "Expedientes que todavía no están resueltos.",
-                span: "col-span-2",
-              },
-              {
-                label: "Urgencia alta",
-                value: urgent,
-                icon: ShieldCheck,
-                hint: "Los que conviene atender primero.",
-                span: "",
-              },
-              {
-                label: "Resueltos",
-                value: resolved,
-                icon: CheckCircle2,
-                hint: "Atendidos y cerrados.",
-                span: "",
-              },
-              {
-                label: "Vencidos",
-                value: overdue,
-                icon: Clock3,
-                hint: "Superaron el plazo de atención.",
-                span: "col-span-2",
-              },
-            ].map(({ label, value, icon: Icon, hint, span }) => (
-              <BentoGridItem
-                key={label}
-                className={cn(
-                  "rounded-md border-paper/10 bg-ink/40 shadow-document-dark hover:shadow-document-dark",
-                  span,
-                )}
-                titleClassName="my-1 font-mono text-[10px] font-semibold uppercase tracking-wide text-paper/85"
-                descriptionClassName="text-paper/75"
-                header={<p className="font-display text-5xl leading-none">{value}</p>}
-                icon={<Icon aria-hidden="true" size={18} className="text-signal-light" />}
-                title={label}
-                description={hint}
-              />
-            ))}
-          </BentoGrid>
+      <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Filtros">
+        <div className="relative min-w-full flex-1 sm:min-w-52">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar por código o dirección"
+            aria-label="Buscar por código o dirección"
+            className={cn(inputClass, "h-10 pl-9 text-sm")}
+          />
+        </div>
+        <select
+          aria-label="Filtrar por estado"
+          value={status}
+          onChange={(e) => setStatusFilter(e.target.value as "Todos" | ReportStatus)}
+          className={selectClass}
+        >
+          <option value="Todos">Todos los estados</option>
+          {ALL_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Filtrar por categoría"
+          value={category}
+          onChange={(e) => setCategory(e.target.value as "Todas" | ReportCategory)}
+          className={selectClass}
+        >
+          <option value="Todas">Todas las categorías</option>
+          {ALL_CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <section className={cn(cardClass, "overflow-hidden")} aria-label="Expedientes">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3 text-[13px] text-fg-muted">
+            <span className="font-semibold text-fg">Expedientes</span>
+            <span aria-live="polite">
+              {visible.length} de {reports.length}
+            </span>
+          </div>
+          {visible.length === 0 ? (
+            <EmptyState
+              icon={Inbox}
+              title={mode === "cargando" ? "Cargando expedientes…" : "Sin expedientes"}
+              className="m-4"
+            >
+              {mode !== "cargando" && "No hay reportes con esos filtros."}
+            </EmptyState>
+          ) : (
+            <ul className="divide-y divide-line">
+              {visible.map((report) => {
+                const Icono = CATEGORIAS[report.category].icon;
+                const on = report.id === selected?.id;
+                return (
+                  <li key={report.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedId(report.id);
+                        setStatusError(null);
+                      }}
+                      aria-pressed={on}
+                      className={cn(
+                        "flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors focus-ring",
+                        on ? "bg-brand-soft/60" : "hover:bg-surface-2",
+                      )}
+                    >
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-fg-muted">
+                        <Icono aria-hidden="true" className="size-[18px]" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1.5 text-sm font-semibold">
+                          <span className="truncate">{report.address}</span>
+                          {report.correction && (
+                            <UserCheck
+                              aria-label="Clasificación corregida por personal"
+                              className="size-3.5 shrink-0 text-warn"
+                            />
+                          )}
+                        </span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-subtle">
+                          <span className="font-mono">{report.code}</span>
+                          <span>· {report.category}</span>
+                          <span className="inline-flex items-center gap-1">
+                            · <MapPin aria-hidden="true" className="size-3" /> {report.zone}
+                          </span>
+                          {report.verificacionUbicacion === "fuera_jurisdiccion" && (
+                            <span
+                              title={`El GPS ubica este reporte en ${report.distritoDetectado ?? "otro distrito"}, fuera de Ate`}
+                              className="inline-flex items-center gap-1 font-semibold text-warn"
+                            >
+                              <TriangleAlert aria-hidden="true" className="size-3" /> Fuera de
+                              jurisdicción
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                      {report.urgency && (
+                        <Badge tone={URGENCY_TONE[report.urgency]} className="hidden sm:inline-flex">
+                          {report.urgency}
+                        </Badge>
+                      )}
+                      <StatusBadge status={report.status} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
 
-        <div
-          className="mb-5 flex gap-2 overflow-x-auto pb-1"
-          role="group"
-          aria-label="Filtrar por categoría"
-        >
-          {filters.map((item) => (
-            <Button
-              key={item}
-              type="button"
-              size="sm"
-              variant={item === filter ? "default" : "ghost"}
-              onClick={() => setFilter(item)}
-              aria-pressed={item === filter}
-              className={
-                item === filter
-                  ? "shrink-0"
-                  : "shrink-0 bg-paper/10 text-paper hover:bg-paper/20 hover:text-paper"
-              }
-            >
-              {item === "Bache" ? "Baches" : item === "Vereda" ? "Veredas" : item}
-            </Button>
-          ))}
-        </div>
-
-        <div className="grid gap-6 xl:grid-cols-12">
-          <section
-            className="min-w-0 rounded-lg border border-paper/10 bg-ink/40 p-4 shadow-document-dark md:p-5 xl:col-span-7"
-            aria-label="Expedientes"
+        {selected ? (
+          <aside
+            key={selected.id}
+            className={cn(cardClass, "animate-fade divide-y divide-line xl:sticky xl:top-6 xl:self-start")}
+            aria-label={`Detalle de ${selected.code}`}
           >
-            <div className="hidden grid-cols-[minmax(0,1fr)_9rem_7rem] items-center gap-4 border-b border-paper/10 pb-3 font-mono text-[10px] uppercase text-paper/75 sm:grid">
-              <span>Expediente</span>
-              <span>Zona</span>
-              <span>Estado</span>
-            </div>
-            <div className="divide-y divide-paper/10">
-              {visible.map((report) => (
-                <button
-                  key={report.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedId(report.id);
-                    setStatusError(null);
-                  }}
-                  className={`grid w-full gap-2 rounded-sm px-2 py-4 text-left outline-none transition duration-200 focus-visible:ring-2 focus-visible:ring-signal sm:grid-cols-[minmax(0,1fr)_9rem_7rem] sm:items-center sm:gap-4 ${report.id === selected?.id ? "bg-paper/10" : "hover:bg-paper/5"}`}
-                >
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 truncate text-sm font-bold">
-                      {report.code} · {report.category}
-                      {report.correction && (
-                        <UserCheck
-                          aria-label="Clasificación corregida por personal"
-                          className="shrink-0 text-warning"
-                          size={14}
-                        />
-                      )}
-                    </p>
-                    <p className="mt-1 truncate font-mono text-[10px] text-paper/75">
-                      {report.address}
-                    </p>
-                  </div>
-                  <span className="flex items-center gap-1.5 font-mono text-[10px] text-paper/70">
-                    <MapPin aria-hidden="true" size={13} />
-                    {report.zone}
-                    {report.verificacionUbicacion === "fuera_jurisdiccion" && (
-                      <span
-                        title={`El GPS ubica este reporte en ${report.distritoDetectado ?? "otro distrito"}, fuera de Ate`}
-                        className="flex items-center gap-1 rounded-full bg-warning/15 px-1.5 py-0.5 text-warning"
-                      >
-                        <AlertTriangle aria-hidden="true" size={11} />
-                        Fuera de jurisdicción
-                      </span>
-                    )}
-                  </span>
-                  <span
-                    className={`w-fit rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold uppercase ${badgeStyle[report.status]}`}
-                  >
-                    {report.status}
-                  </span>
-                </button>
-              ))}
-              {visible.length === 0 && (
-                <div className="grid place-items-center py-16 text-center text-paper/75">
-                  <Inbox aria-hidden="true" size={32} />
-                  <p className="mt-3 font-bold text-paper">Sin expedientes</p>
-                  <p className="mt-1 text-sm">No hay reportes en esta categoría.</p>
+            <div className="p-5">
+              <p className="font-mono text-[13px] font-semibold text-brand">{selected.code}</p>
+              <h2 className="mt-1 text-lg font-bold leading-snug">{selected.address}</h2>
+              <p className="mt-0.5 text-sm text-fg-muted">
+                {selected.category} · {selected.zone}
+              </p>
+              <ReportPhoto report={selected} className="mt-4 aspect-video w-full" caption />
+              {selected.description && (
+                <p className="mt-3 text-sm leading-relaxed text-fg">{selected.description}</p>
+              )}
+              <dl className="mt-4 grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <dt className="text-fg-subtle">Reportado por</dt>
+                  <dd className="mt-0.5 font-semibold">{selected.reporter ?? "Vecino/a"}</dd>
+                </div>
+                <div>
+                  <dt className="text-fg-subtle">Fecha</dt>
+                  <dd className="mt-0.5 font-semibold">{selected.date ?? "—"}</dd>
+                </div>
+              </dl>
+              {selected.coords && (
+                <div className="relative mt-4 h-36 overflow-hidden rounded-xl border border-line">
+                  <LocationPreviewMap lat={selected.coords.lat} lng={selected.coords.lng} />
                 </div>
               )}
             </div>
-          </section>
 
-          {selected ? (
-            <aside
-              className="overflow-hidden rounded-lg bg-paper text-ink shadow-document xl:col-span-5"
-              aria-label={`Detalle de ${selected.code}`}
-            >
-              <div className="relative p-5 md:p-6">
-                <div className="mb-4 flex items-start justify-between gap-4 pr-20">
-                  <div>
-                    <p className="font-mono text-[10px] uppercase text-ink/65">
-                      Expediente {selected.code}
-                    </p>
-                    <h2 className="mt-1 text-xl font-bold">{selected.address}</h2>
-                  </div>
-                </div>
-                <div
-                  key={`${selected.id}-${selected.status}`}
-                  className="absolute right-5 top-6 rotate-[-8deg] rounded-md border-2 border-signal px-2.5 py-1 font-display text-lg text-signal-strong animate-fmc-stamp"
-                >
-                  {selected.status.toUpperCase()}
-                </div>
-                <ReportPhoto
-                  report={selected}
-                  className="report-photo--wide report-photo--municipal"
-                  creditLink
-                />
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <p className="text-ink/65">Reportado por</p>
-                    <p className="mt-1 font-semibold">{selected.reporter ?? "Vecino/a"}</p>
-                  </div>
-                  <div>
-                    <p className="text-ink/65">Fecha</p>
-                    <p className="mt-1 font-mono text-xs">{selected.date ?? "—"}</p>
-                  </div>
-                </div>
+            <div className="p-5">
+              <label htmlFor="estado" className="text-sm font-bold">
+                Estado del expediente
+              </label>
+              <select
+                id="estado"
+                value={selected.status}
+                disabled={saving}
+                onChange={(e) => void changeStatus(selected.id, e.target.value as ReportStatus)}
+                className={cn(inputClass, "mt-2")}
+              >
+                {ALL_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1.5 text-[13px] text-fg-subtle" aria-live="polite">
+                {saving ? "Guardando…" : "El vecino recibe un aviso con cada cambio."}
+              </p>
+              {statusError && (
+                <p role="alert" className="mt-2 text-[13px] font-medium text-bad">
+                  {statusError}
+                </p>
+              )}
+            </div>
 
-                <div className="mt-6 border-t border-ink/10 pt-5">
-                  <p className="mb-3 font-mono text-[10px] uppercase text-ink/65">Cambiar estado</p>
-                  <div
-                    className="grid grid-cols-2 gap-2"
-                    role="group"
-                    aria-label="Estado del expediente"
-                  >
-                    {ALL_STATUSES.map((status) => (
-                      <Button
-                        key={status}
-                        type="button"
-                        size="sm"
-                        variant={status === selected.status ? "default" : "outline"}
-                        onClick={() => void changeStatus(selected.id, status)}
-                        disabled={savingStatus !== null}
-                        aria-pressed={status === selected.status}
-                        className="transition duration-200"
-                      >
-                        {savingStatus === status ? "Guardando…" : status}
-                      </Button>
-                    ))}
-                  </div>
-                  {statusError && (
-                    <p role="alert" className="mt-3 text-sm font-semibold text-destructive">
-                      {statusError}
-                    </p>
-                  )}
-                </div>
-              </div>
-
+            <div className="p-5">
               <AiClassificationPanel key={selected.id} report={selected} />
-            </aside>
-          ) : (
-            <aside className="grid min-h-72 place-items-center rounded-lg border border-paper/10 bg-ink/40 p-8 text-center text-paper/75 xl:col-span-5">
-              <div>
-                <Inbox aria-hidden="true" className="mx-auto" size={32} />
-                <p className="mt-3 font-bold text-paper">Selecciona un expediente</p>
-              </div>
-            </aside>
-          )}
-        </div>
-      </main>
-      <AppFooter />
-    </div>
+            </div>
+          </aside>
+        ) : (
+          <EmptyState icon={Inbox} title="Selecciona un expediente" className="xl:self-start" />
+        )}
+      </div>
+    </MuniShell>
   );
 }

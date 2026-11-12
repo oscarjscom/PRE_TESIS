@@ -1,19 +1,16 @@
 "use client";
 
-import { AppFooter } from "@/components/AppFooter";
-import { AppNav } from "@/components/AppNav";
 import Link from "next/link";
-import { Backdrop } from "@/components/ui/backdrop";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { LogIn } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { DataNotice } from "@/components/DataNotice";
+import { SiteShell } from "@/components/SiteShell";
+import { Button } from "@/components/ui/button";
+import { Field, cardClass, inputClass } from "@/components/ui/kit";
 import { useAuth } from "@/lib/auth";
 import { readNextPath } from "@/lib/navegacion";
-
-const inputClass =
-  "h-12 w-full rounded-md border border-ink/20 bg-paper px-4 text-ink outline-none transition duration-200 placeholder:text-ink/60 focus:border-signal focus:ring-2 focus:ring-signal/30";
+import { cn } from "@/lib/utils";
 
 export function LoginView() {
   const { login, session, ready } = useAuth();
@@ -51,77 +48,71 @@ export function LoginView() {
   const signupHref = next ? `/registro?next=${encodeURIComponent(next)}` : "/registro";
 
   return (
-    <div className="relative isolate flex min-h-screen flex-col bg-paper text-ink">
-      <Backdrop word="ACCESO" accent={1} shapes={6} />
-      <AppNav links={[{ name: "Mapa público", href: "/reportes" }]} />
+    <SiteShell>
+      <main className="mx-auto w-full max-w-md animate-rise px-4 py-10 sm:px-6 md:py-16">
+        <div className="text-center">
+          <h1 className="text-3xl font-extrabold">Iniciar sesión</h1>
+          <p className="mt-2 text-[15px] text-fg-muted">
+            Entra con tu cuenta de vecino para reportar y seguir tus casos.
+          </p>
+        </div>
 
-      <main className="mx-auto w-full max-w-md px-4 py-10 sm:px-8 md:py-14">
-        <header className="mb-8 flex items-center gap-4 border-b-2 border-ink pb-4">
-          <span className="font-mono text-xs text-signal-strong">(07)</span>
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-ink/65">
-              Cuenta
-            </p>
-            <h1 className="font-display text-4xl leading-none md:text-5xl">Iniciar sesión</h1>
-          </div>
-        </header>
+        <DataNotice className="mt-6" />
 
-        <DataNotice />
-
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-4 rounded-md bg-card p-5 shadow-document ring-1 ring-ink/10 md:p-6"
-        >
-          <label className="block">
-            <span className="mb-2 block text-sm font-semibold">Correo electrónico</span>
+        <form onSubmit={handleSubmit} className={cn(cardClass, "mt-6 space-y-4 p-5 sm:p-6")} noValidate>
+          <Field id="login-email" label="Correo electrónico">
             <input
+              id="login-email"
               type="email"
               required
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setError(null);
+              }}
               placeholder="tu@correo.com"
               className={inputClass}
             />
-          </label>
-          <label className="block">
-            <span className="mb-2 block text-sm font-semibold">Contraseña</span>
+          </Field>
+          <Field id="login-pass" label="Contraseña">
             <input
+              id="login-pass"
               type="password"
               required
               autoComplete="current-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setError(null);
+              }}
               className={inputClass}
             />
-          </label>
+          </Field>
           {error && (
-            <p role="alert" className="text-sm font-semibold text-destructive">
+            <p role="alert" className="rounded-lg bg-bad-soft px-3.5 py-2.5 text-sm font-medium text-bad">
               {error}
             </p>
           )}
-          <Button type="submit" size="lg" disabled={loading} className="h-12 w-full font-bold">
+          <Button type="submit" size="lg" disabled={loading || !email || !password} className="w-full">
             {loading ? "Verificando…" : "Entrar"}
             {!loading && <LogIn aria-hidden="true" />}
           </Button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-ink/75">
+        <p className="mt-6 text-center text-sm text-fg-muted">
           ¿Aún no tienes cuenta?{" "}
-          <Link href={signupHref} className="font-bold text-signal-strong underline-offset-4 hover:underline">
+          <Link href={signupHref} className="font-semibold text-brand underline-offset-4 hover:underline">
             Crea tu cuenta de vecino
           </Link>
         </p>
-        <p className="mt-2 text-center text-xs text-ink/65">
-          Personal municipal: también puedes ingresar desde el{" "}
+        <p className="mt-2 text-center text-[13px] text-fg-subtle">
+          ¿Eres personal municipal?{" "}
           <Link href="/municipalidad" className="font-semibold underline-offset-4 hover:underline">
-            portal municipal
+            Ingresa al portal municipal
           </Link>
-          .
         </p>
       </main>
-      <AppFooter />
-    </div>
+    </SiteShell>
   );
 }

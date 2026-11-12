@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { ImageOff } from "lucide-react";
 import type { Report, ReportCategory } from "@/lib/reports";
+import { cn } from "@/lib/utils";
 
 const vitartePhoto = "/images/ate-vitarte.jpg";
 const huaycanPhoto = "/images/ate-huaycan-plaza.png";
 const huaycanAgencyPhoto = "/images/ate-huaycan-agency.jpg";
 
+// Cuando un reporte no trae foto se muestra una imagen de contexto de Ate, con su crédito.
 const referencePhotos: Partial<
   Record<ReportCategory, { src: string; alt: string; credit: string; source: string }>
 > = {
@@ -56,62 +59,75 @@ const referencePhotos: Partial<
   },
 };
 
+/**
+ * Foto de un reporte. El tamaño lo decide quien la usa con `className`
+ * (por ejemplo "size-14" o "aspect-video w-full"). Con `caption` se indica debajo
+ * si es la foto adjunta o una imagen de contexto, con su crédito.
+ */
 export function ReportPhoto({
   report,
-  className = "",
-  creditLink = false,
-  compact = false,
+  className,
+  caption = false,
 }: {
   report: Pick<Report, "category" | "photoUrl" | "code" | "address">;
   className?: string;
-  creditLink?: boolean;
-  compact?: boolean;
+  caption?: boolean;
 }) {
   const reference = referencePhotos[report.category];
   const src = report.photoUrl ?? reference?.src;
   const [rota, setRota] = useState(false);
+  const esAdjunta = Boolean(report.photoUrl) && !rota;
 
   return (
-    <figure className={`report-photo ${className}`.trim()}>
-      {src && !rota ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={src}
-          alt={
-            report.photoUrl
-              ? `Foto adjunta al reporte ${report.code} de ${report.category} en ${report.address}`
-              : (reference?.alt ?? `Imagen referencial para un reporte de ${report.category}`)
-          }
-          loading="lazy"
-          onError={() => setRota(true)}
-        />
-      ) : (
-        <div
-          className="report-photo-empty"
-          aria-label={rota ? "No se pudo cargar la foto" : "No hay imagen referencial para esta categoría"}
-        >
-          {rota ? "Foto no disponible" : "Sin imagen"}
-        </div>
-      )}
-      <figcaption>
-        {report.photoUrl && !rota ? (
-          <span>Foto adjunta</span>
-        ) : reference && !report.photoUrl ? (
-          compact ? (
-            <span>Ate · contexto</span>
-          ) : creditLink ? (
-            <a href={reference.source} target="_blank" rel="noreferrer">
-              Ate · imagen contextual, no evidencia · {reference.credit}
-            </a>
-          ) : (
-            <span title={`${reference.credit} · Wikimedia Commons`}>
-              Ate · imagen contextual, no evidencia · {reference.credit}
-            </span>
-          )
-        ) : (
-          <span>Sin imagen referencial</span>
+    <figure className={cn("min-w-0", !caption && className)}>
+      <div
+        className={cn(
+          "relative overflow-hidden rounded-xl bg-surface-2",
+          caption ? className : "size-full",
         )}
-      </figcaption>
+      >
+        {src && !rota ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={src}
+            alt={
+              report.photoUrl
+                ? `Foto adjunta al reporte ${report.code} de ${report.category} en ${report.address}`
+                : (reference?.alt ?? `Imagen referencial para un reporte de ${report.category}`)
+            }
+            loading="lazy"
+            decoding="async"
+            onError={() => setRota(true)}
+            className="absolute inset-0 size-full object-cover"
+          />
+        ) : (
+          <div className="absolute inset-0 grid place-items-center text-fg-subtle">
+            <ImageOff aria-hidden="true" className="size-5" />
+            <span className="sr-only">{rota ? "No se pudo cargar la foto" : "Sin imagen"}</span>
+          </div>
+        )}
+      </div>
+      {caption && (
+        <figcaption className="mt-2 text-xs text-fg-subtle">
+          {esAdjunta ? (
+            "Foto adjunta por el vecino."
+          ) : reference && !report.photoUrl ? (
+            <>
+              Imagen de contexto de Ate, no es evidencia del caso.{" "}
+              <a
+                href={reference.source}
+                target="_blank"
+                rel="noreferrer"
+                className="underline underline-offset-2 hover:text-fg"
+              >
+                {reference.credit}
+              </a>
+            </>
+          ) : (
+            "Sin foto disponible."
+          )}
+        </figcaption>
+      )}
     </figure>
   );
 }

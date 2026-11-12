@@ -1,27 +1,38 @@
 "use client";
 
-import { AppFooter } from "@/components/AppFooter";
-import { AppNav } from "@/components/AppNav";
 import Link from "next/link";
-import { Backdrop } from "@/components/ui/backdrop";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { ArrowRight, Camera, CheckCircle2, LocateFixed, LogIn, LogOut, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useMemo, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CircleCheckBig,
+  Inbox,
+  LocateFixed,
+  LogIn,
+  MapPinned,
+  Send,
+  Trash2,
+} from "lucide-react";
 import { DataNotice } from "@/components/DataNotice";
-import { ReportPhoto } from "@/components/ReportPhoto";
-import { LocationPreviewMap } from "@/components/LocationPreviewMap";
 import { FotoDropzone } from "@/components/FotoDropzone";
+import { LocationPreviewMap } from "@/components/LocationPreviewMap";
+import { ReportPhoto } from "@/components/ReportPhoto";
+import { SiteShell } from "@/components/SiteShell";
+import { Button } from "@/components/ui/button";
+import {
+  Callout,
+  EmptyState,
+  Field,
+  PageHeader,
+  StatusBadge,
+  cardClass,
+  inputClass,
+} from "@/components/ui/kit";
 import { useAuth } from "@/lib/auth";
+import { ATE_ZONES, type AteZone } from "@/lib/reports";
 import { useReports } from "@/lib/reports-store";
-import { ATE_ZONES, type AteZone, type ReportStatus } from "@/lib/reports";
-
-const statusStyle: Record<ReportStatus, string> = {
-  Recibido: "bg-signal/10 text-signal-strong",
-  "En proceso": "bg-steel/10 text-steel",
-  Resuelto: "bg-safe/10 text-safe",
-  Vencido: "bg-destructive/10 text-destructive",
-};
+import { cn } from "@/lib/utils";
 
 const LOGIN_HREF = "/login?next=/ciudadano";
 const SIGNUP_HREF = "/registro?next=/ciudadano";
@@ -32,11 +43,16 @@ const SIGNUP_HREF = "/registro?next=/ciudadano";
 const FOTO_LADO_MAX = 1280;
 const FOTO_CALIDAD = 0.8;
 
+const MIN_DESCRIPCION = 10;
+const MAX_DESCRIPCION = 400;
+
+const PASOS = ["Ubicación", "Problema", "Foto y envío"] as const;
+
 export function CiudadanoView() {
   const { reports, createReport, mode } = useReports();
-  const { session, isVecino, isAdmin, logout } = useAuth();
-  const router = useRouter();
+  const { session, isVecino, isAdmin } = useAuth();
 
+  const [paso, setPaso] = useState(0);
   const [description, setDescription] = useState("");
   const [address, setAddress] = useState("");
   const [zone, setZone] = useState<AteZone>("Ate Centro");
@@ -45,9 +61,17 @@ export function CiudadanoView() {
   const [geoState, setGeoState] = useState<"idle" | "loading" | "error">("idle");
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<{ id: string; code: string } | null>(null);
+  const [errorPaso, setErrorPaso] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
   const needsAccount = mode === "api" && !isVecino;
+
+  // Con la API conectada y sesión de vecino, la lista muestra solo sus reportes.
+  const propios = mode === "api" && isVecino && session ? session.user.id : null;
+  const lista = useMemo(
+    () => (propios ? reports.filter((r) => r.reporterId === propios) : reports).slice(0, 6),
+    [propios, reports],
+  );
 
   function handlePhoto(file: File | undefined) {
     if (!file) return;
@@ -85,7 +109,7 @@ export function CiudadanoView() {
       (pos) => {
         setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setGeoState("idle");
-        setFormError(null);
+        setErrorPaso(null);
         if (!address.trim()) {
           setAddress(
             `Punto GPS ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`,
@@ -97,11 +121,34 @@ export function CiudadanoView() {
     );
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!description.trim() || sending) return;
-    if (!address.trim() && !coords) {
-      setFormError("Indica una dirección o comparte tu ubicación GPS dentro de Ate.");
+  function validar(p: number): string | null {
+    if (p === 0 && !address.trim() && !coords) {
+      return "Escribe una dirección o usa tu ubicación para marcar el punto.";
+    }
+    if (p === 1 && description.trim().length < MIN_DESCRIPCION) {
+      return `Cuéntanos un poco más: al menos ${MIN_DESCRIPCION} caracteres.`;
+    }
+    return null;
+  }
+
+  function avanzar() {
+    const problema = validar(paso);
+    setErrorPaso(problema);
+    if (!problema) setPaso((p) => Math.min(p + 1, PASOS.length - 1));
+  }
+
+  function irA(destino: number) {
+    if (destino < paso) {
+      setErrorPaso(null);
+      setPaso(destino);
+    }
+  }
+
+  async function enviar() {
+    if (sending) return;
+    const problema = validar(0) ?? validar(1);
+    if (problema) {
+      setFormError(problema);
       return;
     }
     if (needsAccount) {
@@ -121,6 +168,7 @@ export function CiudadanoView() {
       setAddress("");
       setPhoto(null);
       setCoords(null);
+      setPaso(0);
     } catch (error) {
       setFormError(
         error instanceof Error ? error.message : "No se pudo enviar el reporte. Inténtalo de nuevo.",
@@ -131,292 +179,342 @@ export function CiudadanoView() {
   }
 
   return (
-    <div className="relative isolate flex min-h-screen flex-col bg-paper text-ink">
-      <Backdrop word="VECINO" accent={0} shapes={6} />
-      <AppNav
-        label="Vista ciudadano"
-        links={[
-          { name: "Notificaciones", href: "/notificaciones" },
-          { name: "Mi perfil", href: "/perfil" },
-          { name: "Mapa público", href: "/reportes" },
-        ]}
-        actions={[
-          ...(session
-            ? [{ name: "Salir", icon: LogOut, onClick: logout }]
-            : mode === "api"
-              ? [{ name: "Ingresar", icon: LogIn, href: LOGIN_HREF }]
-              : []),
-          { name: "Municipalidad", icon: ArrowRight, href: "/municipalidad" },
-        ]}
-      />
-
-      <main className="page-content px-4 py-10 sm:px-8 md:px-10 md:py-12">
-        <div className="mb-12 flex items-end justify-between gap-6 border-b-2 border-ink pb-4">
-          <div className="flex items-center gap-4">
-            <span className="font-mono text-xs text-signal-strong">(01)</span>
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-ink/65">Vista</p>
-              <h1 className="font-display text-4xl leading-none tracking-tight md:text-5xl">
-                Ciudadano
-              </h1>
-            </div>
-          </div>
-          <p className="hidden max-w-[32ch] text-sm text-pretty text-ink/65 md:block">
-            Cuéntanos qué ocurre en tu zona de Ate y consulta el estado de tus reportes.
-          </p>
-        </div>
+    <SiteShell>
+      <main className="mx-auto w-full max-w-5xl animate-rise px-4 py-8 sm:px-6 md:py-10">
+        <PageHeader
+          eyebrow="Vecinos de Ate"
+          title="Reportar un problema"
+          description="Tres pasos cortos. Al terminar recibes un código para seguir tu caso."
+        />
 
         <DataNotice />
 
-        <div className="grid gap-8 lg:grid-cols-12">
-          <div className="min-w-0 lg:col-span-7">
-            <form
-              onSubmit={handleSubmit}
-              className="relative rounded-lg bg-ink p-5 text-paper shadow-document md:p-8"
-            >
-              <div className="mb-6 flex items-center justify-between">
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-paper/75">
-                  Nuevo reporte · Distrito de Ate
-                </p>
-                <span className="font-mono text-[10px] text-signal-light">~1 min</span>
-              </div>
-
-              {needsAccount && (
-                <div className="mb-5 rounded-md border border-signal-light/40 bg-signal/10 p-4 text-sm text-paper/85">
-                  {isAdmin ? (
-                    <p>
-                      Estás con una cuenta municipal. Para enviar reportes, ingresa con una cuenta
-                      de vecino.
-                    </p>
-                  ) : (
-                    <>
-                      <p>Para enviar un reporte necesitas una cuenta de vecino.</p>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <Button asChild size="sm" className="font-bold">
-                          <Link href={LOGIN_HREF}>
-                            <LogIn aria-hidden="true" /> Iniciar sesión
-                          </Link>
-                        </Button>
-                        <Button
-                          asChild
-                          size="sm"
-                          variant="outline"
-                          className="border-paper/30 bg-transparent text-paper hover:bg-paper/10 hover:text-paper"
-                        >
-                          <Link href={SIGNUP_HREF}>Crear cuenta</Link>
-                        </Button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-
-              <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="rounded-md border border-paper/10 bg-paper/5 p-4 focus-within:border-signal focus-within:ring-2 focus-within:ring-signal/20">
-                  <span className="mb-1 block font-mono text-[9px] uppercase tracking-[0.15em] text-paper/75">
-                    Dirección o referencia
-                  </span>
-                  <input
-                    value={address}
-                    onChange={(e) => {
-                      setAddress(e.target.value);
-                      setFormError(null);
-                    }}
-                    placeholder="Av. Independencia 1250"
-                    className="w-full bg-transparent text-sm font-bold text-paper outline-none placeholder:text-paper/60"
-                  />
-                  <span className="mt-1 block font-mono text-[9px] text-paper/70">
-                    Usa una dirección de Ate o marca el GPS.
-                  </span>
-                </label>
-                <label className="rounded-md border border-paper/10 bg-paper/5 p-4 focus-within:border-signal focus-within:ring-2 focus-within:ring-signal/20">
-                  <span className="mb-1 block font-mono text-[9px] uppercase tracking-[0.15em] text-paper/75">
-                    Zona dentro de Ate
-                  </span>
-                  <select
-                    value={zone}
-                    onChange={(e) => setZone(e.target.value as AteZone)}
-                    className="w-full bg-transparent text-sm font-bold text-paper outline-none"
-                  >
-                    {ATE_ZONES.map((z) => (
-                      <option key={z} value={z} className="bg-ink">
-                        {z}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <div className="mb-5 rounded-md border border-paper/15 p-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="font-mono text-[9px] uppercase tracking-[0.15em] text-paper/75">
-                      01 · Ubicación
-                    </p>
-                    <p className="mt-1 font-mono text-xs text-paper/80">
-                      {coords
-                        ? `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`
-                        : geoState === "error"
-                          ? "No pudimos obtener tu GPS · usa la dirección"
-                          : "Sin punto marcado"}
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    onClick={useMyLocation}
-                    variant="outline"
-                    size="sm"
-                    className="border-signal-light bg-transparent font-mono text-[10px] uppercase text-signal-light hover:bg-signal/20 hover:text-signal-light"
-                  >
-                    <LocateFixed aria-hidden="true" />
-                    {geoState === "loading" ? "Ubicando…" : "Usar mi ubicación"}
-                  </Button>
-                </div>
-                {coords && (
-                  <div className="relative mt-3 h-40 overflow-hidden rounded-md border border-paper/10 bg-steel/40">
-                    <LocationPreviewMap lat={coords.lat} lng={coords.lng} />
-                    <span className="pointer-events-none absolute bottom-2 left-2 rounded-sm bg-ink/70 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.15em] text-paper">
-                      Punto GPS · confirma que esté dentro de Ate
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <label className="mb-5 block rounded-md border border-paper/10 bg-paper/5 p-4 focus-within:border-signal focus-within:ring-2 focus-within:ring-signal/20">
-                <span className="mb-1 block font-mono text-[9px] uppercase tracking-[0.15em] text-paper/75">
-                  02 · ¿Qué está pasando?
-                </span>
-                <textarea
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  rows={3}
-                  required
-                  placeholder="Ej.: La vereda está rota frente al colegio y dificulta el paso."
-                  className="w-full resize-none bg-transparent text-sm font-semibold text-paper outline-none placeholder:text-paper/60"
-                />
-                <span className="mt-1 block font-mono text-[9px] text-paper/75">
-                  La sugerencia de categoría y urgencia se basa en el texto; no analiza la foto.
-                </span>
-              </label>
-
-              <div className="mb-5">
-                <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.15em] text-paper/75">
-                  03 · Foto del problema
-                </p>
-                {photo ? (
-                  <div className="relative">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={photo}
-                      alt="Vista previa de la foto de evidencia que adjuntaste"
-                      className="aspect-[16/9] w-full rounded-md object-cover outline-1 -outline-offset-1 outline-paper/10"
-                    />
-                    <Button
-                      type="button"
-                      onClick={() => setPhoto(null)}
-                      size="icon"
-                      variant="ghost"
-                      aria-label="Quitar foto"
-                      className="absolute right-2 top-2 bg-ink/80 text-paper hover:bg-ink hover:text-paper"
-                    >
-                      <Trash2 aria-hidden="true" />
-                    </Button>
-                    <span className="absolute bottom-2 left-2 rounded-sm bg-ink/70 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.15em] text-paper/70">
-                      Evidencia adjunta
-                    </span>
-                  </div>
-                ) : (
-                  <FotoDropzone onFile={handlePhoto} />
-                )}
-                {mode === "api" && (
-                  <p className="mt-2 font-mono text-[9px] text-paper/70">
-                    La foto se guarda junto con el reporte; todavía no hay un servicio de
-                    almacenamiento de imágenes dedicado.
-                  </p>
-                )}
-              </div>
-
-              <Button type="submit" disabled={sending} size="lg" className="h-12 w-full font-bold">
-                {sending ? "Preparando tu reporte…" : "Enviar reporte"}
-                {!sending && <ArrowRight aria-hidden="true" />}
-              </Button>
-
-              {formError && (
-                <p
-                  role="alert"
-                  className="mt-3 rounded-md border border-danger-light/50 bg-destructive/15 px-3 py-2 text-sm text-paper"
-                >
-                  {formError}
-                </p>
-              )}
-
-              {sent && !sending && (
-                <Button
-                  type="button"
-                  onClick={() => router.push(`/reporte/${sent.id}`)}
-                  variant="outline"
-                  className="mt-3 w-full border-paper/25 bg-transparent font-mono text-[10px] uppercase text-paper hover:border-signal hover:bg-transparent hover:text-signal"
-                >
-                  <CheckCircle2 aria-hidden="true" /> {sent.code} creado · Ver detalle
+        {needsAccount && (
+          <Callout tone="brand" className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <span>
+              {isAdmin
+                ? "Estás con una cuenta municipal. Para enviar reportes, ingresa con una cuenta de vecino."
+                : "Puedes llenar el reporte ahora; para enviarlo necesitas una cuenta de vecino."}
+            </span>
+            {!isAdmin && (
+              <span className="flex flex-wrap gap-2">
+                <Button asChild size="sm">
+                  <Link href={LOGIN_HREF}>
+                    <LogIn aria-hidden="true" /> Iniciar sesión
+                  </Link>
                 </Button>
-              )}
-            </form>
-          </div>
+                <Button asChild size="sm" variant="outline">
+                  <Link href={SIGNUP_HREF}>Crear cuenta</Link>
+                </Button>
+              </span>
+            )}
+          </Callout>
+        )}
 
-          <div className="min-w-0 lg:col-span-5">
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink/65">
-                  Expedientes de Ate
-                </p>
-                <p className="mt-1 text-[11px] text-ink/60">
-                  {mode === "api"
-                    ? "Reportes registrados en el sistema."
-                    : "Registros referenciales; los envíos nuevos se guardan en esta sesión."}
-                </p>
-              </div>
-              <span className="font-mono text-[10px] text-ink/65">{reports.length} reportes</span>
+        {sent ? (
+          <section className={cn(cardClass, "animate-rise px-6 py-12 text-center")} aria-live="polite">
+            <span className="mx-auto grid size-16 place-items-center rounded-full bg-ok-soft text-ok">
+              <CircleCheckBig aria-hidden="true" className="size-8" />
+            </span>
+            <h2 className="mt-5 text-2xl font-extrabold">Reporte enviado</h2>
+            <p className="mt-2 text-[15px] text-fg-muted">Guarda tu código de expediente:</p>
+            <p className="mx-auto mt-3 w-fit rounded-xl bg-surface-2 px-5 py-2.5 font-mono text-xl font-bold tracking-wider">
+              {sent.code}
+            </p>
+            <div className="mt-7 flex flex-wrap justify-center gap-3">
+              <Button asChild size="lg">
+                <Link href={`/reporte/${sent.id}`}>
+                  Ver seguimiento <ArrowRight aria-hidden="true" />
+                </Link>
+              </Button>
+              <Button size="lg" variant="outline" onClick={() => setSent(null)}>
+                Hacer otro reporte
+              </Button>
             </div>
-            <div className="space-y-3">
-              {reports.map((r) => (
-                <Link
-                  key={r.id}
-                  href={`/reporte/${r.id}`}
-                  className="flex items-center justify-between gap-3 rounded-md bg-card p-4 shadow-document ring-1 ring-ink/10 transition duration-200 hover:-translate-y-0.5 hover:ring-signal/50 focus-ring"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <ReportPhoto report={r} className="report-photo--thumb" compact />
-                    <div className="min-w-0">
-                      <p className="font-mono text-[9px] uppercase tracking-[0.15em] text-ink/65">
-                        {r.code} · {r.category}
-                      </p>
-                      <p className="mt-0.5 truncate text-sm font-bold">{r.address}</p>
-                      <p className="mt-1 font-mono text-[10px] text-ink/65">{r.timeAgo}</p>
+          </section>
+        ) : (
+          <section className={cn(cardClass, "overflow-hidden")} aria-label="Nuevo reporte">
+            {/* Indicador de pasos */}
+            <ol className="grid grid-cols-3 border-b border-line bg-surface-2/60">
+              {PASOS.map((nombre, i) => {
+                const hecho = i < paso;
+                const actual = i === paso;
+                return (
+                  <li key={nombre}>
+                    <button
+                      type="button"
+                      onClick={() => irA(i)}
+                      disabled={!hecho}
+                      aria-current={actual ? "step" : undefined}
+                      className={cn(
+                        "flex w-full items-center gap-2.5 px-3 py-3.5 text-left text-sm font-semibold transition-colors focus-ring sm:px-5",
+                        actual ? "text-fg" : hecho ? "cursor-pointer text-fg-muted hover:text-fg" : "text-fg-subtle",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold transition-colors",
+                          actual
+                            ? "bg-brand-solid text-white"
+                            : hecho
+                              ? "bg-ok-soft text-ok"
+                              : "bg-surface text-fg-subtle ring-1 ring-line-strong",
+                        )}
+                      >
+                        {hecho ? <Check aria-hidden="true" className="size-4" /> : i + 1}
+                      </span>
+                      <span className="hidden truncate sm:inline">{nombre}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+
+            <div key={paso} className="animate-fade p-5 sm:p-7">
+              {paso === 0 && (
+                <div className="grid gap-6 md:grid-cols-2">
+                  <div className="space-y-5">
+                    <h2 className="text-xl font-bold">¿Dónde está el problema?</h2>
+                    <Field
+                      id="direccion"
+                      label="Dirección o referencia"
+                      hint="Por ejemplo: Av. Nicolás Ayllón 5200, frente al mercado."
+                    >
+                      <input
+                        id="direccion"
+                        value={address}
+                        onChange={(e) => {
+                          setAddress(e.target.value);
+                          setErrorPaso(null);
+                        }}
+                        autoComplete="street-address"
+                        placeholder="Calle, avenida o referencia"
+                        className={inputClass}
+                      />
+                    </Field>
+                    <Field id="zona" label="Zona de Ate">
+                      <select
+                        id="zona"
+                        value={zone}
+                        onChange={(e) => setZone(e.target.value as AteZone)}
+                        className={inputClass}
+                      >
+                        {ATE_ZONES.map((z) => (
+                          <option key={z} value={z}>
+                            {z}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={useMyLocation}
+                        disabled={geoState === "loading"}
+                      >
+                        <LocateFixed aria-hidden="true" />
+                        {geoState === "loading"
+                          ? "Ubicando…"
+                          : coords
+                            ? "Actualizar mi ubicación"
+                            : "Usar mi ubicación"}
+                      </Button>
+                      {geoState === "error" && (
+                        <p role="alert" className="mt-2 text-[13px] text-warn">
+                          No pudimos obtener tu GPS. Revisa el permiso de ubicación o escribe la
+                          dirección.
+                        </p>
+                      )}
                     </div>
                   </div>
-                  <span
-                    className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wide ${statusStyle[r.status]}`}
-                  >
-                    {r.status}
-                  </span>
-                </Link>
-              ))}
-              {reports.length === 0 && (
-                <div className="grid place-items-center rounded-lg border border-dashed border-ink/20 py-16 text-center text-ink/65">
-                  <Camera aria-hidden="true" size={32} />
-                  <p className="mt-3 font-bold text-ink">
-                    {mode === "cargando" ? "Cargando reportes…" : "Aún no hay reportes"}
-                  </p>
-                  {mode !== "cargando" && (
-                    <p className="mt-1 text-sm">Tu primer reporte del distrito aparecerá aquí.</p>
-                  )}
+
+                  <div className="relative min-h-64 overflow-hidden rounded-xl border border-line bg-surface-2">
+                    {coords ? (
+                      <>
+                        <div className="absolute inset-0">
+                          <LocationPreviewMap lat={coords.lat} lng={coords.lng} />
+                        </div>
+                        <span className="pointer-events-none absolute bottom-2 left-2 z-[500] rounded-lg bg-navy/85 px-2.5 py-1 text-xs font-medium text-white">
+                          {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
+                        </span>
+                      </>
+                    ) : (
+                      <div className="absolute inset-0 grid place-items-center p-6 text-center">
+                        <div>
+                          <MapPinned aria-hidden="true" className="mx-auto size-8 text-fg-subtle" />
+                          <p className="mt-3 text-sm font-semibold text-fg-muted">
+                            Aquí verás el punto en el mapa
+                          </p>
+                          <p className="mt-1 text-[13px] text-fg-subtle">
+                            Toca «Usar mi ubicación» para marcarlo.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
+
+              {paso === 1 && (
+                <div className="mx-auto max-w-2xl space-y-5">
+                  <h2 className="text-xl font-bold">¿Qué está pasando?</h2>
+                  <Field
+                    id="descripcion"
+                    label="Describe el problema"
+                    hint="Menciona si hay riesgo, si está cerca de un colegio, hospital o paradero, y qué tan grande es el daño."
+                  >
+                    <textarea
+                      id="descripcion"
+                      value={description}
+                      onChange={(e) => {
+                        setDescription(e.target.value.slice(0, MAX_DESCRIPCION));
+                        setErrorPaso(null);
+                      }}
+                      rows={5}
+                      placeholder="Ej.: La vereda está rota frente al colegio y los niños tropiezan al salir."
+                      className={cn(inputClass, "h-auto resize-none py-3 leading-relaxed")}
+                    />
+                  </Field>
+                  <div className="flex items-start justify-between gap-4 text-[13px] text-fg-subtle">
+                    <p>La categoría y la urgencia se sugieren a partir de este texto.</p>
+                    <span className="shrink-0 tabular-nums">
+                      {description.length}/{MAX_DESCRIPCION}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {paso === 2 && (
+                <div className="grid gap-6 md:grid-cols-2">
+                  <div>
+                    <h2 className="text-xl font-bold">Agrega una foto</h2>
+                    <p className="mt-1 text-sm text-fg-muted">
+                      Es opcional, pero ayuda al personal a entender el problema.
+                    </p>
+                    <div className="mt-4">
+                      {photo ? (
+                        <div className="relative overflow-hidden rounded-xl border border-line">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={photo}
+                            alt="Vista previa de la foto que adjuntaste"
+                            className="aspect-video w-full object-cover"
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => setPhoto(null)}
+                            className="absolute right-2 top-2 shadow-card"
+                          >
+                            <Trash2 aria-hidden="true" /> Quitar
+                          </Button>
+                        </div>
+                      ) : (
+                        <FotoDropzone onFile={handlePhoto} />
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl bg-surface-2 p-5">
+                    <h3 className="text-sm font-bold uppercase tracking-[0.1em] text-fg-subtle">
+                      Revisa tu reporte
+                    </h3>
+                    <dl className="mt-4 space-y-4 text-sm">
+                      <div>
+                        <dt className="text-fg-subtle">Ubicación</dt>
+                        <dd className="mt-0.5 font-semibold">{address.trim() || "Punto GPS marcado"}</dd>
+                        <dd className="text-fg-muted">{zone}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-fg-subtle">Descripción</dt>
+                        <dd className="mt-0.5 whitespace-pre-line leading-relaxed">{description.trim()}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                </div>
+              )}
+
+              {(errorPaso || formError) && (
+                <p role="alert" className="mt-5 rounded-lg bg-bad-soft px-3.5 py-2.5 text-sm font-medium text-bad">
+                  {errorPaso ?? formError}
+                </p>
+              )}
             </div>
+
+            <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-4 sm:px-7">
+              {paso > 0 ? (
+                <Button type="button" variant="ghost" onClick={() => irA(paso - 1)}>
+                  <ArrowLeft aria-hidden="true" /> Atrás
+                </Button>
+              ) : (
+                <span />
+              )}
+              {paso < PASOS.length - 1 ? (
+                <Button type="button" size="lg" onClick={avanzar}>
+                  Continuar <ArrowRight aria-hidden="true" />
+                </Button>
+              ) : (
+                <Button type="button" size="lg" onClick={() => void enviar()} disabled={sending}>
+                  {sending ? "Enviando…" : "Enviar reporte"}
+                  {!sending && <Send aria-hidden="true" />}
+                </Button>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Reportes */}
+        <section className="mt-12" aria-labelledby="mis-reportes">
+          <div className="mb-4 flex items-end justify-between gap-4">
+            <div>
+              <h2 id="mis-reportes" className="text-xl font-bold">
+                {propios ? "Mis reportes" : "Reportes recientes de Ate"}
+              </h2>
+              <p className="mt-0.5 text-sm text-fg-muted">
+                {propios
+                  ? "Toca uno para ver su seguimiento."
+                  : "Revisa si tu problema ya fue reportado."}
+              </p>
+            </div>
+            <Link
+              href="/reportes"
+              className="shrink-0 rounded text-sm font-semibold text-brand underline-offset-4 hover:underline focus-ring"
+            >
+              Ver mapa
+            </Link>
           </div>
-        </div>
+          {lista.length === 0 ? (
+            <EmptyState icon={Inbox} title={mode === "cargando" ? "Cargando reportes…" : "Aún no hay reportes"}>
+              {mode !== "cargando" && "Tu primer reporte aparecerá aquí."}
+            </EmptyState>
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {lista.map((r) => (
+                <li key={r.id}>
+                  <Link
+                    href={`/reporte/${r.id}`}
+                    className={cn(
+                      cardClass,
+                      "flex items-center gap-3.5 p-3.5 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-brand focus-ring",
+                    )}
+                  >
+                    <ReportPhoto report={r} className="size-14 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{r.address}</p>
+                      <p className="mt-0.5 truncate text-xs text-fg-subtle">
+                        {r.code} · {r.category} · {r.timeAgo}
+                      </p>
+                    </div>
+                    <StatusBadge status={r.status} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </main>
-      <AppFooter />
-    </div>
+    </SiteShell>
   );
 }

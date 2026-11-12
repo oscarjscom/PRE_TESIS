@@ -1,6 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect } from "react";
+import { RotateCw, TriangleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export default function ErrorPage({ error, reset }: { error: Error; reset: () => void }) {
   useEffect(() => {
@@ -8,29 +11,24 @@ export default function ErrorPage({ error, reset }: { error: Error; reset: () =>
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          No pudimos cargar esta página
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Ocurrió un problema. Puedes intentarlo de nuevo o volver al inicio.
+    <main className="grid min-h-dvh place-items-center bg-canvas px-4 text-fg">
+      <div className="max-w-md animate-rise text-center">
+        <span className="mx-auto grid size-14 place-items-center rounded-full bg-warn-soft text-warn">
+          <TriangleAlert aria-hidden="true" className="size-7" />
+        </span>
+        <h1 className="mt-5 text-2xl font-extrabold">No pudimos cargar esta página</h1>
+        <p className="mt-2 text-[15px] leading-relaxed text-fg-muted">
+          Ocurrió un problema inesperado. Puedes intentarlo de nuevo o volver al inicio.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={reset}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Intentar de nuevo
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Volver al inicio
-          </a>
+          <Button type="button" onClick={reset}>
+            <RotateCw aria-hidden="true" /> Intentar de nuevo
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/">Volver al inicio</Link>
+          </Button>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

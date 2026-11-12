@@ -1,18 +1,15 @@
 "use client";
 
-import { AppFooter } from "@/components/AppFooter";
-import { AppNav } from "@/components/AppNav";
-import Link from "next/link";
-import { useTemaClaroFijo } from "@/components/ThemeToggle";
-import { Backdrop } from "@/components/ui/backdrop";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, MapPin, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight, MapPin, SearchX, X } from "lucide-react";
 import { DataNotice } from "@/components/DataNotice";
 import { ReportPhoto } from "@/components/ReportPhoto";
+import { SiteShell } from "@/components/SiteShell";
+import { Button } from "@/components/ui/button";
+import { EmptyState, PageHeader, StatusBadge, cardClass, inputClass } from "@/components/ui/kit";
 import { reportTime } from "@/lib/fechas";
-import { useReports } from "@/lib/reports-store";
 import {
   ALL_CATEGORIES,
   ALL_STATUSES,
@@ -21,111 +18,107 @@ import {
   type ReportCategory,
   type ReportStatus,
 } from "@/lib/reports";
+import { useReports } from "@/lib/reports-store";
+import { cn } from "@/lib/utils";
 
 // El mapa usa Leaflet, que necesita el navegador.
 const ReportsMap = dynamic(() => import("@/components/ReportsMap").then((m) => m.ReportsMap), {
   ssr: false,
 });
 
-const statusStyle: Record<ReportStatus, string> = {
-  Recibido: "bg-signal/10 text-signal-strong",
-  "En proceso": "bg-steel/10 text-steel",
-  Resuelto: "bg-safe/10 text-safe",
-  Vencido: "bg-destructive/10 text-destructive",
-};
+const selectClass = cn(inputClass, "h-10 min-w-0 pr-8 text-sm sm:w-auto");
 
 export function ReportesView() {
-  // Vista pública, siempre en tema claro: no tiene botón para cambiarlo.
-  useTemaClaroFijo();
-
   const { reports, mode } = useReports();
 
   const [statusFilter, setStatusFilter] = useState<ReportStatus | "Todos">("Todos");
   const [categoryFilter, setCategoryFilter] = useState<ReportCategory | "Todas">("Todas");
-  const [sort, setSort] = useState<"recientes" | "antiguos">("recientes");
   const [zoneFilter, setZoneFilter] = useState("Todas");
-  const [selected, setSelected] = useState<Report | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const stats = useMemo(
-    () => ({
-      total: reports.length,
-      abiertos: reports.filter((r) => r.status === "Recibido" || r.status === "En proceso").length,
-      resueltos: reports.filter((r) => r.status === "Resuelto").length,
-      vencidos: reports.filter((r) => r.status === "Vencido").length,
-    }),
+    () => [
+      { label: "Reportados", value: reports.length, tono: "text-fg" },
+      {
+        label: "En atención",
+        value: reports.filter((r) => r.status === "Recibido" || r.status === "En proceso").length,
+        tono: "text-brand",
+      },
+      {
+        label: "Resueltos",
+        value: reports.filter((r) => r.status === "Resuelto").length,
+        tono: "text-ok",
+      },
+      {
+        label: "Vencidos",
+        value: reports.filter((r) => r.status === "Vencido").length,
+        tono: "text-bad",
+      },
+    ],
     [reports],
   );
 
-  const filtered = useMemo(() => {
-    const list = reports.filter(
-      (r) =>
-        (statusFilter === "Todos" || r.status === statusFilter) &&
-        (categoryFilter === "Todas" || r.category === categoryFilter) &&
-        (zoneFilter === "Todas" || r.zone === zoneFilter),
-    );
-    const direction = sort === "recientes" ? -1 : 1;
-    return [...list].sort((a, b) => direction * (reportTime(a) - reportTime(b)));
-  }, [reports, statusFilter, categoryFilter, zoneFilter, sort]);
+  const filtered = useMemo(
+    () =>
+      reports
+        .filter(
+          (r) =>
+            (statusFilter === "Todos" || r.status === statusFilter) &&
+            (categoryFilter === "Todas" || r.category === categoryFilter) &&
+            (zoneFilter === "Todas" || r.zone === zoneFilter),
+        )
+        .sort((a, b) => reportTime(b) - reportTime(a)),
+    [reports, statusFilter, categoryFilter, zoneFilter],
+  );
+
+  const selected = filtered.find((r) => r.id === selectedId) ?? null;
+  const hayFiltros = statusFilter !== "Todos" || categoryFilter !== "Todas" || zoneFilter !== "Todas";
+
+  function limpiar() {
+    setStatusFilter("Todos");
+    setCategoryFilter("Todas");
+    setZoneFilter("Todas");
+  }
 
   return (
-    <div className="relative isolate flex min-h-screen flex-col bg-paper text-ink">
-      <Backdrop word="REPORTES" accent={1} shapes={6} />
-      <AppNav
-        actions={[
-          { name: "Volver al inicio", icon: ArrowLeft, href: "/" },
-          { name: "Reportar", icon: ArrowRight, href: "/ciudadano", variant: "solid" },
-        ]}
-      />
+    <SiteShell sinPie>
+      <main className="mx-auto w-full max-w-7xl animate-rise px-4 py-8 sm:px-6 md:py-10">
+        <PageHeader
+          eyebrow="Transparencia"
+          title="Mapa de reportes"
+          description="Todo lo reportado en Ate y en qué estado está. Revisa antes de reportar lo mismo."
+          actions={
+            <Button asChild>
+              <Link href="/ciudadano">
+                Reportar <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+          }
+        />
 
-      <main className="page-content reports-workspace px-4 py-6 sm:px-8 md:px-10 md:py-7">
-        <div className="reports-heading mb-5 flex items-end justify-between gap-6 border-b-2 border-ink pb-3">
-          <div className="flex items-center gap-4">
-            <span className="font-mono text-xs text-signal-strong">(00)</span>
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-ink/65">
-                Transparencia
-              </p>
-              <h1 className="font-display text-4xl leading-none tracking-tight md:text-5xl">
-                Reportes públicos
-              </h1>
-            </div>
-          </div>
-          <p className="hidden max-w-[34ch] text-sm text-pretty text-ink/65 md:block">
-            Todo lo reportado en Ate: revisa el estado antes de reportar de nuevo lo mismo.
-          </p>
-        </div>
         <DataNotice />
-        <p className="reports-data-note mb-4 text-xs leading-relaxed text-ink/65">
-          {mode === "api"
-            ? "Las fotos de referencia muestran lugares de Ate y no documentan cada incidencia. Consulta los créditos en el detalle."
-            : "Los expedientes mostrados son referenciales. Las fotos muestran lugares de Ate y no documentan cada incidencia. Consulta los créditos en el detalle."}
-        </p>
 
-        <div className="reports-stats mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            { label: "Reportados", value: stats.total, color: "text-ink" },
-            { label: "Abiertos", value: stats.abiertos, color: "text-signal-strong" },
-            { label: "Resueltos", value: stats.resueltos, color: "text-safe" },
-            { label: "Vencidos", value: stats.vencidos, color: "text-destructive" },
-          ].map((s) => (
-            <div
-              key={s.label}
-              className="rounded-lg bg-card p-4 shadow-document ring-1 ring-ink/10"
-            >
-              <p className={`font-display text-3xl leading-none ${s.color}`}>{s.value}</p>
-              <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.2em] text-ink/65">
-                {s.label}
-              </p>
+        <dl className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {stats.map((s) => (
+            <div key={s.label} className={cn(cardClass, "px-4 py-3.5")}>
+              <dd className={cn("font-display text-2xl font-extrabold leading-none", s.tono)}>
+                {s.value}
+              </dd>
+              <dt className="mt-1.5 text-xs font-medium text-fg-muted">{s.label}</dt>
             </div>
           ))}
-        </div>
+        </dl>
 
-        <div className="reports-toolbar mb-3 flex flex-wrap items-center gap-3">
+        <div
+          className="mb-4 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap"
+          role="group"
+          aria-label="Filtros"
+        >
           <select
             aria-label="Filtrar por estado"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as ReportStatus | "Todos")}
-            className="rounded-md border border-ink/15 bg-card px-3 py-2 text-sm font-semibold outline-none focus:border-signal"
+            className={selectClass}
           >
             <option value="Todos">Todos los estados</option>
             {ALL_STATUSES.map((s) => (
@@ -138,7 +131,7 @@ export function ReportesView() {
             aria-label="Filtrar por categoría"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value as ReportCategory | "Todas")}
-            className="rounded-md border border-ink/15 bg-card px-3 py-2 text-sm font-semibold outline-none focus:border-signal"
+            className={selectClass}
           >
             <option value="Todas">Todas las categorías</option>
             {ALL_CATEGORIES.map((c) => (
@@ -151,7 +144,7 @@ export function ReportesView() {
             aria-label="Filtrar por zona de Ate"
             value={zoneFilter}
             onChange={(e) => setZoneFilter(e.target.value)}
-            className="rounded-md border border-ink/15 bg-card px-3 py-2 text-sm font-semibold outline-none focus:border-signal"
+            className={selectClass}
           >
             <option value="Todas">Todo Ate</option>
             {ATE_ZONES.map((z) => (
@@ -160,120 +153,114 @@ export function ReportesView() {
               </option>
             ))}
           </select>
-          <select
-            aria-label="Ordenar reportes"
-            value={sort}
-            onChange={(e) => setSort(e.target.value as "recientes" | "antiguos")}
-            className="rounded-md border border-ink/15 bg-card px-3 py-2 text-sm font-semibold outline-none focus:border-signal"
-          >
-            <option value="recientes">Más recientes</option>
-            <option value="antiguos">Más antiguos</option>
-          </select>
-          <span className="ml-auto font-mono text-[11px] text-ink/65">
-            {filtered.length} reporte{filtered.length === 1 ? "" : "s"}
+          {hayFiltros && (
+            <Button type="button" variant="ghost" size="sm" onClick={limpiar}>
+              <X aria-hidden="true" /> Limpiar
+            </Button>
+          )}
+          <span className="ml-auto text-right text-sm text-fg-muted" aria-live="polite">
+            {filtered.length} resultado{filtered.length === 1 ? "" : "s"}
           </span>
         </div>
 
-        <div className="reports-workspace-grid">
-          <section className="reports-list-panel" aria-label="Reportes">
-            <div className="reports-list-heading">
-              <h2>Reportes de Ate</h2>
-              <span>{filtered.length} casos</span>
-            </div>
-            <div className="reports-list-scroll">
-              {filtered.map((r) => (
-                <Link key={r.id} href={`/reporte/${r.id}`} className="reports-list-item focus-ring">
-                  <ReportPhoto report={r} className="report-photo--list" compact />
-                  <span className="min-w-0">
-                    <span className="reports-item-meta">
-                      {r.code} · {r.category} · {r.zone}
-                    </span>
-                    <span className="reports-item-address">{r.address}</span>
-                    <span className="reports-item-time">{r.timeAgo}</span>
-                  </span>
-                  <span
-                    className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wide ${statusStyle[r.status]}`}
-                  >
-                    {r.status}
-                  </span>
-                </Link>
-              ))}
-              {filtered.length === 0 && (
-                <div className="grid place-items-center py-16 text-center text-ink/65">
-                  {mode === "cargando" ? (
-                    <p className="font-bold text-ink">Cargando reportes…</p>
-                  ) : (
-                    <>
-                      <p className="font-bold text-ink">No hay casos con esos filtros</p>
-                      <p className="mt-1 text-sm">Cambia o limpia los filtros para ver más.</p>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
-          </section>
-
-          <section className="reports-map-panel" aria-label="Mapa de reportes">
-            <div className="reports-map-heading">
-              <span>
-                <MapPin size={15} aria-hidden="true" /> Mapa de Ate
-              </span>
-              <span>{zoneFilter === "Todas" ? "Distrito de Ate" : zoneFilter}</span>
-            </div>
-            <div className="reports-map-canvas">
-              <ReportsMap
-                reports={filtered}
-                selectedId={selected?.id ?? null}
-                onSelectReport={setSelected}
-              />
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+          {/* Mapa: primero en celular, a la derecha en escritorio */}
+          <section
+            className={cn(
+              cardClass,
+              "relative order-first h-80 overflow-hidden lg:sticky lg:top-20 lg:order-last lg:h-[calc(100dvh-7rem)] lg:min-h-[28rem]",
+            )}
+            aria-label="Mapa de reportes"
+          >
+            <ReportsMap
+              reports={filtered}
+              selectedId={selected?.id ?? null}
+              onSelectReport={(r: Report) => setSelectedId(r.id)}
+            />
+            {selected && (
               <aside
-                className={`reports-map-detail ${selected ? "is-selected" : ""}`}
+                className="absolute inset-x-3 bottom-3 z-[500] animate-rise rounded-2xl border border-line bg-surface p-4 shadow-pop sm:inset-x-auto sm:left-3 sm:top-3 sm:bottom-auto sm:w-80"
                 aria-live="polite"
               >
-                {selected ? (
-                  <div>
-                    <div className="mb-3 flex items-start justify-between gap-3">
-                      <div>
-                        <p className="reports-item-meta">
-                          {selected.code} · {selected.zone}
-                        </p>
-                        <h3 className="mt-1 font-bold">{selected.category}</h3>
-                      </div>
-                      <button
-                        onClick={() => setSelected(null)}
-                        aria-label="Cerrar detalle del reporte"
-                        className="shrink-0 rounded-full p-1 text-ink/65 hover:bg-ink/5 hover:text-ink"
-                      >
-                        <X size={16} aria-hidden="true" />
-                      </button>
-                    </div>
-                    <span
-                      className={`inline-block rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wide ${statusStyle[selected.status]}`}
-                    >
-                      {selected.status}
-                    </span>
-                    <p className="mt-2 text-sm font-semibold">{selected.address}</p>
-                    <p className="mt-1 text-xs text-ink/65">
-                      {selected.description ?? "Sin descripción adicional."}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs text-fg-subtle">
+                      {selected.code} · {selected.zone}
                     </p>
-                    <ReportPhoto report={selected} className="report-photo--map" creditLink />
-                    <Button asChild size="sm" className="mt-3 w-full font-bold">
-                      <Link href={`/reporte/${selected.id}`}>
-                        Ver seguimiento <ArrowUpRight aria-hidden="true" />
-                      </Link>
-                    </Button>
+                    <h3 className="mt-0.5 truncate text-base font-bold">{selected.category}</h3>
                   </div>
-                ) : (
-                  <p className="flex items-center gap-2 text-sm text-ink/70">
-                    <MapPin size={16} aria-hidden="true" /> Selecciona un punto para ver el reporte.
-                  </p>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId(null)}
+                    aria-label="Cerrar detalle"
+                    className="-mr-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-full text-fg-subtle hover:bg-surface-2 hover:text-fg focus-ring"
+                  >
+                    <X aria-hidden="true" className="size-4" />
+                  </button>
+                </div>
+                <div className="mt-3 flex gap-3">
+                  <ReportPhoto report={selected} className="size-16 shrink-0" />
+                  <div className="min-w-0">
+                    <StatusBadge status={selected.status} />
+                    <p className="mt-1.5 line-clamp-2 text-sm font-medium">{selected.address}</p>
+                  </div>
+                </div>
+                <Button asChild size="sm" className="mt-3 w-full">
+                  <Link href={`/reporte/${selected.id}`}>
+                    Ver seguimiento <ArrowRight aria-hidden="true" />
+                  </Link>
+                </Button>
               </aside>
-            </div>
+            )}
+          </section>
+
+          {/* Lista */}
+          <section aria-label="Lista de reportes">
+            {filtered.length === 0 ? (
+              <EmptyState
+                icon={SearchX}
+                title={mode === "cargando" ? "Cargando reportes…" : "No hay reportes con esos filtros"}
+              >
+                {mode !== "cargando" && hayFiltros && (
+                  <Button type="button" variant="outline" size="sm" onClick={limpiar} className="mt-3">
+                    Limpiar filtros
+                  </Button>
+                )}
+              </EmptyState>
+            ) : (
+              <ul className="space-y-2.5">
+                {filtered.map((r) => {
+                  const on = r.id === selected?.id;
+                  return (
+                    <li key={r.id}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(on ? null : r.id)}
+                        aria-pressed={on}
+                        className={cn(
+                          cardClass,
+                          "flex w-full items-center gap-3.5 p-3 text-left transition-[border-color,box-shadow] duration-200 hover:border-brand focus-ring",
+                          on && "border-brand ring-2 ring-brand/20",
+                        )}
+                      >
+                        <ReportPhoto report={r} className="size-14 shrink-0" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-semibold">{r.address}</span>
+                          <span className="mt-0.5 flex items-center gap-1 truncate text-xs text-fg-subtle">
+                            <MapPin aria-hidden="true" className="size-3 shrink-0" />
+                            {r.zone} · {r.category} · {r.timeAgo}
+                          </span>
+                        </span>
+                        <StatusBadge status={r.status} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </section>
         </div>
       </main>
-      <AppFooter />
-    </div>
+    </SiteShell>
   );
 }

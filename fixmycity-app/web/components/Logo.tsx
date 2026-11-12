@@ -39,7 +39,7 @@ export function LogoCompleto({ className }: { className?: string }) {
           <rect x="3" width="3" height="6" fill="#070b16" />
         </pattern>
       </defs>
-      <rect x="1.5" y="4.5" width="39" height="39" rx="8" fill="#1d4ed8" stroke="#ffc21a" strokeWidth="2.5" />
+      <rect x="1.5" y="4.5" width="39" height="39" rx="9" fill="#1d4ed8" stroke="#ffc21a" strokeWidth="2.5" />
       <g transform="translate(5.5 8) scale(1.3)">
         <Pin />
       </g>
@@ -48,8 +48,8 @@ export function LogoCompleto({ className }: { className?: string }) {
         y="22"
         textLength="128"
         lengthAdjust="spacingAndGlyphs"
-        fontFamily="Archivo, 'Arial Black', sans-serif"
-        fontWeight="900"
+        fontFamily="var(--font-jakarta), 'Arial Black', sans-serif"
+        fontWeight="800"
         fontSize="23"
       >
         <tspan fill="#ffffff">FixMy</tspan>
@@ -61,14 +61,26 @@ export function LogoCompleto({ className }: { className?: string }) {
         y="44.5"
         textLength="128"
         lengthAdjust="spacing"
-        fontFamily="'JetBrains Mono', ui-monospace, monospace"
+        fontFamily="var(--font-inter), ui-sans-serif, sans-serif"
         fontWeight="600"
-        fontSize="9.6"
-        fill="#edf1f8"
-        fillOpacity="0.85"
+        fontSize="9.2"
+        fill="#eef2fc"
+        fillOpacity="0.8"
       >
         MUNICIPALIDAD DE ATE
       </text>
+    </svg>
+  );
+}
+
+/** Solo el isotipo, para espacios pequeños. */
+export function LogoIsotipo({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 42 42" aria-hidden="true" className={className}>
+      <rect x="1.5" y="1.5" width="39" height="39" rx="9" fill="#1d4ed8" stroke="#ffc21a" strokeWidth="2.5" />
+      <g transform="translate(5.5 5) scale(1.3)">
+        <Pin />
+      </g>
     </svg>
   );
 }

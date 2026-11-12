@@ -8,7 +8,7 @@ const COLUMNAS = [
     titulo: "Explorar",
     links: [
       { name: "Inicio", href: "/" },
-      { name: "Reportes públicos", href: "/reportes" },
+      { name: "Mapa de reportes", href: "/reportes" },
       { name: "Cómo funciona", href: "/como-funciona" },
     ],
   },
@@ -36,31 +36,31 @@ const REDES = [
 /** Pie de página común. `children` se muestra en la franja inferior (p. ej. créditos de fotos). */
 export function AppFooter({ children }: { children?: ReactNode }) {
   return (
-    <footer className="relative z-10 mt-auto bg-[#070b16] text-[#edf1f8]/70">
-      <div className="h-1.5 w-full bg-[repeating-linear-gradient(-45deg,#ffc21a_0_14px,#070b16_14px_28px)]" />
-      <div className="mx-auto grid max-w-[90rem] gap-10 px-5 py-12 sm:px-8 md:grid-cols-[1.3fr_2fr] md:py-14">
+    <footer className="bg-navy text-on-navy-muted">
+      <div aria-hidden="true" className="tape h-1.5 w-full" />
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.3fr_2fr]">
         <div>
           <Link
             href="/"
-            className="landing-brand rounded-md focus-ring"
+            className="inline-flex rounded-md focus-ring"
             aria-label="FixMyCity, Municipalidad de Ate, inicio"
           >
-            <LogoCompleto className="h-12 w-auto" />
+            <LogoCompleto className="h-11 w-auto" />
           </Link>
           <p className="mt-5 max-w-sm text-sm leading-relaxed">
             Una herramienta para cuidar el lugar que compartimos: reporta lo que ves en tu barrio y
             sigue cómo avanza.
           </p>
-          <p className="mt-4 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.15em] text-[#edf1f8]/60">
-            <MapPin aria-hidden="true" size={13} className="text-[#ffc21a]" /> Ate · Lima, Perú
+          <p className="mt-4 inline-flex items-center gap-2 text-sm">
+            <MapPin aria-hidden="true" size={15} className="text-sun" /> Ate · Lima, Perú
           </p>
-          <div className="mt-6 flex items-center gap-2.5" aria-label="Redes sociales de FixMyCity">
+          <div className="mt-6 flex items-center gap-2" aria-label="Redes sociales de FixMyCity">
             {REDES.map(({ name, icon: Icon }) => (
               <a
                 key={name}
                 href="#"
                 aria-label={name}
-                className="grid size-9 place-items-center rounded-full border border-[#edf1f8]/25 text-[#edf1f8]/75 transition-colors duration-200 hover:border-[#ffc21a] hover:bg-[#ffc21a] hover:text-[#070b16] focus-ring"
+                className="grid size-9 place-items-center rounded-full border border-navy-line text-on-navy-muted transition-colors duration-200 hover:border-sun hover:bg-sun hover:text-sun-ink focus-ring"
               >
                 <Icon aria-hidden="true" size={16} />
               </a>
@@ -71,7 +71,7 @@ export function AppFooter({ children }: { children?: ReactNode }) {
         <nav aria-label="Enlaces del pie de página" className="grid grid-cols-2 gap-8 sm:grid-cols-3">
           {COLUMNAS.map((col) => (
             <div key={col.titulo}>
-              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ffc21a]">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sun">
                 {col.titulo}
               </p>
               <ul className="mt-4 space-y-2.5">
@@ -79,7 +79,7 @@ export function AppFooter({ children }: { children?: ReactNode }) {
                   <li key={l.href}>
                     <Link
                       href={l.href}
-                      className="text-sm text-[#edf1f8]/75 transition-colors duration-200 hover:text-white focus-ring"
+                      className="rounded text-sm transition-colors duration-200 hover:text-white focus-ring"
                     >
                       {l.name}
                     </Link>
@@ -91,11 +91,10 @@ export function AppFooter({ children }: { children?: ReactNode }) {
         </nav>
       </div>
 
-      <div className="border-t border-[#edf1f8]/10">
-        {/* pb-20: deja libre la esquina donde flota el botón de tema (fixed, abajo a la izquierda). */}
-        <div className="mx-auto flex max-w-[90rem] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 pb-20 pt-5 text-xs sm:px-8">
+      <div className="border-t border-navy-line">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-5 text-xs sm:px-6">
           <span>© {new Date().getFullYear()} FixMyCity · Ate. Todos los derechos reservados.</span>
-          <span className="text-[#edf1f8]/55">Proyecto académico · TECSUP</span>
+          <span>Proyecto académico · TECSUP</span>
           {children}
         </div>
       </div>

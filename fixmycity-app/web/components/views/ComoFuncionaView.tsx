@@ -1,109 +1,142 @@
 "use client";
 
-// Página pública con los pasos para reportar: capturas reales de la vista Ciudadano,
-// cada una con un recuadro rojo señalando la parte de la pantalla de la que habla ese
-// paso. Antes vivían dentro de la portada ("Atención vecinal"); ahora tienen su propia
-// vista enlazada desde la navegación, para no saturar el inicio de cuadros y botones.
-
-import { ArrowLeft, ArrowRight } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
-import { AppFooter } from "@/components/AppFooter";
-import { AppNav } from "@/components/AppNav";
-import { useTemaClaroFijo } from "@/components/ThemeToggle";
-import { Backdrop } from "@/components/ui/backdrop";
+import Link from "next/link";
+import { ArrowRight, Camera, ChevronDown, MapPinned, Send } from "lucide-react";
+import { SiteShell } from "@/components/SiteShell";
+import { Button } from "@/components/ui/button";
+import { PageHeader, StatusBadge, cardClass } from "@/components/ui/kit";
+import { Reveal } from "@/components/ui/motion";
+import type { ReportStatus } from "@/lib/reports";
+import { cn } from "@/lib/utils";
 
 const PASOS = [
   {
-    numero: "01",
+    icon: MapPinned,
     titulo: "Indica dónde está el problema",
-    texto: "Escribe la dirección o comparte tu ubicación: el mapa marca el punto exacto dentro de Ate.",
-    imagen: "/images/guia/paso-1-ubicacion.png",
+    texto:
+      "Escribe la dirección o una referencia y elige tu zona de Ate. Si estás en el lugar, toca «Usar mi ubicación» y el mapa marcará el punto exacto.",
+    consejo: "Mientras más precisa la ubicación, más rápido la encuentra la cuadrilla.",
   },
   {
-    numero: "02",
-    titulo: "Describe qué está pasando",
-    texto: "Cuenta qué ocurre, con tus palabras. Si puedes, más abajo puedes adjuntar una foto (no es obligatoria).",
-    imagen: "/images/guia/paso-2-descripcion.png",
+    icon: Camera,
+    titulo: "Cuenta qué está pasando",
+    texto:
+      "Describe el problema con tus palabras: qué es, si hay riesgo para las personas y qué tan grande es. Si puedes, agrega una foto.",
+    consejo: "Con tu descripción la app sugiere la categoría y la urgencia del reporte.",
   },
   {
-    numero: "03",
-    titulo: "Recibe tu expediente",
-    texto: "Al enviar el reporte, te damos un código de expediente. Guárdalo para consultar su estado más adelante.",
-    imagen: "/images/guia/paso-3-expediente.png",
+    icon: Send,
+    titulo: "Envía y sigue tu expediente",
+    texto:
+      "Al enviar recibes un código, por ejemplo EXP-1240. Con él consultas el estado cuando quieras, y te avisamos cada vez que cambie.",
+    consejo: "Encuentras todos tus avisos en la sección Notificaciones.",
+  },
+];
+
+const ESTADOS: Array<{ status: ReportStatus; texto: string }> = [
+  { status: "Recibido", texto: "Tu reporte quedó registrado y espera ser asignado." },
+  { status: "En proceso", texto: "El personal municipal ya lo está atendiendo." },
+  { status: "Resuelto", texto: "El problema fue atendido y el caso se cerró." },
+  { status: "Vencido", texto: "Superó el plazo de atención y sigue pendiente." },
+];
+
+const PREGUNTAS = [
+  {
+    q: "¿Necesito una cuenta?",
+    a: "Para enviar reportes, sí: con tu cuenta de vecino confirmamos que cada reporte lo hace una persona real. Para consultar un expediente basta con su código.",
+  },
+  {
+    q: "¿Quién decide la categoría y la urgencia?",
+    a: "La aplicación las sugiere a partir de tu descripción: si hay riesgo para las personas, si está cerca de un colegio, hospital o paradero, el tipo de vía y la magnitud del problema. El personal municipal puede revisarlas y corregirlas.",
+  },
+  {
+    q: "¿Por qué mi reporte se derivó a otra entidad?",
+    a: "No todos los problemas los atiende la municipalidad: el alumbrado de las vías públicas corresponde a la empresa de distribución eléctrica y las fugas en la red de agua o desagüe, a Sedapal.",
+  },
+  {
+    q: "¿Mis datos se publican?",
+    a: "No. En el mapa público solo se muestran el problema, su ubicación y su estado. Tu nombre y tus datos de contacto no aparecen.",
   },
 ];
 
 export function ComoFuncionaView() {
-  // Vista pública, siempre en tema claro: no tiene botón para cambiarlo.
-  useTemaClaroFijo();
-
-  const reducedMotion = useReducedMotion();
-
   return (
-    <div className="relative isolate flex min-h-screen flex-col bg-paper text-ink">
-      <Backdrop word="PASOS" accent={2} shapes={6} />
-      <AppNav
-        actions={[
-          { name: "Volver al inicio", icon: ArrowLeft, href: "/" },
-          { name: "Reportar", icon: ArrowRight, href: "/ciudadano", variant: "solid" },
-        ]}
-      />
+    <SiteShell>
+      <main className="mx-auto w-full max-w-3xl animate-rise px-4 py-8 sm:px-6 md:py-12">
+        <PageHeader
+          eyebrow="Guía rápida"
+          title="Cómo reportar en Ate"
+          description="Reportar toma menos de un minuto. Así funciona, paso a paso."
+        />
 
-      <main className="page-content mx-auto w-full max-w-3xl px-4 py-10 sm:px-8 md:py-16">
-        <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-ink/65">Guía rápida</p>
-        <h1 className="mt-2 font-display text-4xl font-black leading-tight md:text-5xl">
-          Cómo reportar en Ate
-        </h1>
-        <p className="mt-4 max-w-2xl text-base text-ink/75 md:text-lg">
-          Tres pasos, sin perder el hilo: así se ve la aplicación mientras la usas.
-        </p>
-
-        <ol className="mt-10 grid gap-10">
-          {PASOS.map((paso, index) => (
-            <motion.li
-              key={paso.numero}
-              initial={reducedMotion ? false : { opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.5, delay: reducedMotion ? 0 : index * 0.12, ease: "easeOut" }}
-              className="grid gap-4 border-b border-ink/10 pb-10 last:border-b-0 sm:grid-cols-[auto_1fr] sm:items-start"
-            >
-              <span className="font-display text-4xl font-black leading-none text-signal">
-                {paso.numero}
-              </span>
-              <div>
-                <h2 className="text-lg font-bold md:text-xl">{paso.titulo}</h2>
-                <p className="mt-1 text-base text-ink/75">{paso.texto}</p>
-
-                {/* Captura real de la vista Ciudadano con un recuadro rojo señalando la
-                    parte de la pantalla de la que habla este paso. */}
-                <div className="relative mt-4 max-w-xl">
-                  <motion.div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -inset-1.5 rounded-lg border-[3px] border-destructive"
-                    animate={
-                      reducedMotion
-                        ? undefined
-                        : { boxShadow: ["0 0 0 0 rgba(192,51,42,0.35)", "0 0 0 6px rgba(192,51,42,0)"] }
-                    }
-                    transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
-                  />
-                  <span className="absolute -left-3 -top-3 z-10 grid size-7 place-items-center rounded-full border-2 border-paper bg-destructive font-mono text-xs font-extrabold text-white">
-                    {index + 1}
-                  </span>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={paso.imagen}
-                    alt={`Captura de la aplicación: ${paso.titulo.toLowerCase()}`}
-                    className="w-full rounded-lg border border-ink/15 shadow-document"
-                  />
-                </div>
-              </div>
-            </motion.li>
+        <ol className="space-y-4">
+          {PASOS.map(({ icon: Icon, titulo, texto, consejo }, i) => (
+            <li key={titulo}>
+              <Reveal delay={i * 0.06}>
+                <article className={cn(cardClass, "flex gap-4 p-5 sm:gap-5 sm:p-6")}>
+                  <div className="flex flex-col items-center gap-2">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-sun text-sun-ink">
+                      <Icon aria-hidden="true" className="size-5" />
+                    </span>
+                    <span className="text-xs font-bold text-fg-subtle">Paso {i + 1}</span>
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-lg font-bold">{titulo}</h2>
+                    <p className="mt-1.5 text-[15px] leading-relaxed text-fg-muted">{texto}</p>
+                    <p className="mt-3 rounded-lg bg-brand-soft px-3 py-2 text-[13px] font-medium text-brand-ink">
+                      {consejo}
+                    </p>
+                  </div>
+                </article>
+              </Reveal>
+            </li>
           ))}
         </ol>
+
+        <section className="mt-12" aria-labelledby="estados">
+          <h2 id="estados" className="text-2xl font-extrabold">
+            Qué significa cada estado
+          </h2>
+          <dl className={cn(cardClass, "mt-4 divide-y divide-line px-5")}>
+            {ESTADOS.map(({ status, texto }) => (
+              <div key={status} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 py-4">
+                <dt className="w-28 shrink-0">
+                  <StatusBadge status={status} />
+                </dt>
+                <dd className="min-w-0 flex-1 text-[15px] text-fg-muted">{texto}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="mt-12" aria-labelledby="preguntas">
+          <h2 id="preguntas" className="text-2xl font-extrabold">
+            Preguntas frecuentes
+          </h2>
+          <div className={cn(cardClass, "mt-4 divide-y divide-line")}>
+            {PREGUNTAS.map((f) => (
+              <details key={f.q} className="group px-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded py-4 text-[15px] font-semibold focus-ring [&::-webkit-details-marker]:hidden">
+                  {f.q}
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-fg-subtle transition-transform duration-200 group-open:rotate-180"
+                  />
+                </summary>
+                <p className="pb-4 text-[15px] leading-relaxed text-fg-muted">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <div className="mt-10 flex justify-center">
+          <Button asChild size="lg">
+            <Link href="/ciudadano">
+              Reportar un problema <ArrowRight aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
       </main>
-      <AppFooter />
-    </div>
+    </SiteShell>
   );
 }

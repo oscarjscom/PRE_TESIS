@@ -1,16 +1,16 @@
 "use client";
 
-import { AppFooter } from "@/components/AppFooter";
-import { AppNav } from "@/components/AppNav";
 import Link from "next/link";
-import { Backdrop } from "@/components/ui/backdrop";
 import { useMemo, useState } from "react";
 import { BellOff, CheckCheck, LogIn } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { DataNotice } from "@/components/DataNotice";
+import { SiteShell } from "@/components/SiteShell";
+import { Button } from "@/components/ui/button";
+import { EmptyState, PageHeader, STATUS_TONE, cardClass } from "@/components/ui/kit";
 import { useAuth } from "@/lib/auth";
-import { parseStamp, useReports } from "@/lib/reports-store";
 import type { Report, ReportCategory, ReportStatus } from "@/lib/reports";
+import { parseStamp, useReports } from "@/lib/reports-store";
+import { cn } from "@/lib/utils";
 
 const problemLabel: Record<ReportCategory, string> = {
   Bache: "bache",
@@ -33,7 +33,7 @@ const statusCopy: Record<ReportStatus, { title: string; body: (r: Report) => str
       `El reporte de ${problemLabel[r.category]} en ${r.address} ya está siendo atendido.`,
   },
   Resuelto: {
-    title: "¡Reporte resuelto!",
+    title: "Reporte resuelto",
     body: (r) =>
       `El reporte de ${problemLabel[r.category]} en ${r.address} fue marcado como resuelto.`,
   },
@@ -44,12 +44,7 @@ const statusCopy: Record<ReportStatus, { title: string; body: (r: Report) => str
   },
 };
 
-const accent: Record<ReportStatus, string> = {
-  Recibido: "border-l-steel",
-  "En proceso": "border-l-warning",
-  Resuelto: "border-l-safe",
-  Vencido: "border-l-destructive",
-};
+const dotTone = { brand: "bg-brand", warn: "bg-warn", ok: "bg-ok", bad: "bg-bad", neutral: "bg-fg-subtle" };
 
 interface Notice {
   key: string;
@@ -119,74 +114,51 @@ export function NotificacionesView() {
   }, [notices]);
 
   return (
-    <div className="relative isolate flex min-h-screen flex-col bg-paper text-ink">
-      <Backdrop word="AVISOS" accent={3} shapes={6} />
-      <AppNav
-        links={[
-          { name: "Mis reportes", href: "/ciudadano" },
-          { name: "Mi perfil", href: "/perfil" },
-        ]}
-      />
-
-      <main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-8 md:py-12">
-        <header className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b-2 border-ink pb-4">
-          <div className="flex items-center gap-4">
-            <span className="font-mono text-xs text-signal-strong">(06)</span>
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-ink/65">
-                Avisos
-              </p>
-              <h1 className="font-display text-4xl leading-none md:text-5xl">Notificaciones</h1>
-            </div>
-          </div>
-          {unread.size > 0 && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setReadKeys(new Set(notices.map((n) => n.key)))}
-              className="font-mono text-[10px] uppercase"
-            >
-              <CheckCheck aria-hidden="true" /> Marcar como leídas
-            </Button>
-          )}
-        </header>
+    <SiteShell>
+      <main className="mx-auto w-full max-w-2xl animate-rise px-4 py-8 sm:px-6 md:py-10">
+        <PageHeader
+          title="Notificaciones"
+          description="Te avisamos cada vez que uno de tus reportes cambia de estado."
+          actions={
+            unread.size > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setReadKeys(new Set(notices.map((n) => n.key)))}
+              >
+                <CheckCheck aria-hidden="true" /> Marcar como leídas
+              </Button>
+            ) : undefined
+          }
+        />
 
         <DataNotice />
 
         {needsLogin ? (
-          <div className="grid place-items-center rounded-lg border border-dashed border-ink/20 py-16 text-center text-ink/65">
-            <LogIn aria-hidden="true" size={32} />
-            <p className="mt-3 font-bold text-ink">Inicia sesión para ver tus avisos</p>
-            <p className="mt-1 max-w-sm text-sm">
-              Te avisamos aquí cuando tus reportes cambien de estado.
-            </p>
-            <Button asChild size="sm" className="mt-4 font-bold">
+          <EmptyState icon={LogIn} title="Inicia sesión para ver tus avisos">
+            <p>Aquí aparecerán los cambios de estado de tus reportes.</p>
+            <Button asChild size="sm" className="mt-4">
               <Link href="/login?next=/notificaciones">Iniciar sesión</Link>
             </Button>
-          </div>
+          </EmptyState>
         ) : notices.length === 0 ? (
-          <div className="grid place-items-center rounded-lg border border-dashed border-ink/20 py-16 text-center text-ink/65">
-            <BellOff aria-hidden="true" size={32} />
-            <p className="mt-3 font-bold text-ink">
-              {mode === "cargando" ? "Cargando avisos…" : "Sin notificaciones"}
-            </p>
-            {mode !== "cargando" && (
-              <p className="mt-1 text-sm">
-                Te avisaremos aquí cuando tus reportes cambien de estado.
-              </p>
-            )}
-          </div>
+          <EmptyState
+            icon={BellOff}
+            title={mode === "cargando" ? "Cargando avisos…" : "Sin notificaciones"}
+          >
+            {mode !== "cargando" && "Te avisaremos aquí cuando tus reportes cambien de estado."}
+          </EmptyState>
         ) : (
           groups.map(([label, items]) => (
             <section key={label} className="mb-8" aria-labelledby={`grupo-${label}`}>
               <h2
                 id={`grupo-${label}`}
-                className="mb-3 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-ink/65"
+                className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-fg-subtle"
               >
                 {label}
               </h2>
-              <ul className="space-y-3">
+              <ul className="space-y-2.5">
                 {items.map((n) => {
                   const copy = statusCopy[n.status];
                   const isUnread = unread.has(n.key);
@@ -195,23 +167,38 @@ export function NotificacionesView() {
                       <Link
                         href={`/reporte/${n.report.id}`}
                         onClick={() => setReadKeys((s) => new Set(s).add(n.key))}
-                        className={`block rounded-md border-l-4 bg-card p-4 shadow-document ring-1 ring-ink/10 transition duration-200 hover:-translate-y-0.5 hover:ring-signal/50 focus-ring ${accent[n.status]}`}
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <p className="font-bold">{copy.title}</p>
-                          {isUnread && (
-                            <span className="mt-1.5 size-2 shrink-0 rounded-full bg-signal">
-                              <span className="sr-only">No leída</span>
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-1 text-sm text-ink/75">{copy.body(n.report)}</p>
-                        {n.note && n.status !== "Vencido" && (
-                          <p className="mt-1 text-sm text-ink/75">Nota: {n.note}.</p>
+                        className={cn(
+                          cardClass,
+                          "flex gap-3.5 p-4 transition-[border-color] duration-200 hover:border-brand focus-ring",
+                          isUnread && "bg-brand-soft/40",
                         )}
-                        <p className="mt-2 font-mono text-[10px] uppercase text-ink/65">
-                          {n.report.code} · {n.date}
-                        </p>
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "mt-1.5 size-2.5 shrink-0 rounded-full",
+                            dotTone[STATUS_TONE[n.status]],
+                          )}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-start justify-between gap-3">
+                            <span className="font-semibold">{copy.title}</span>
+                            {isUnread && (
+                              <span className="shrink-0 rounded-full bg-brand-solid px-2 py-0.5 text-[11px] font-semibold text-white">
+                                Nuevo
+                              </span>
+                            )}
+                          </span>
+                          <span className="mt-1 block text-sm leading-relaxed text-fg-muted">
+                            {copy.body(n.report)}
+                          </span>
+                          {n.note && n.status !== "Vencido" && (
+                            <span className="mt-1 block text-sm text-fg-muted">Nota: {n.note}.</span>
+                          )}
+                          <span className="mt-2 block text-xs text-fg-subtle">
+                            {n.report.code} · {n.date}
+                          </span>
+                        </span>
                       </Link>
                     </li>
                   );
@@ -221,7 +208,6 @@ export function NotificacionesView() {
           ))
         )}
       </main>
-      <AppFooter />
-    </div>
+    </SiteShell>
   );
 }

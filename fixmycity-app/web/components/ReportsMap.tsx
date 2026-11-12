@@ -6,10 +6,10 @@ import "leaflet/dist/leaflet.css";
 import type { Report, ReportStatus } from "@/lib/reports";
 
 const STATUS_COLOR: Record<ReportStatus, string> = {
-  Recibido: "#C23F19",
-  "En proceso": "#33415C",
-  Resuelto: "#2E5E50",
-  Vencido: "#b3261e",
+  Recibido: "#1d4ed8",
+  "En proceso": "#d97706",
+  Resuelto: "#157f4f",
+  Vencido: "#c0271f",
 };
 
 const ATE_CENTER: [number, number] = [-12.0284, -76.9175];

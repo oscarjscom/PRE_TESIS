@@ -1,8 +1,18 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { Providers } from "./providers";
 import { TEMA_INICIAL } from "@/components/ThemeToggle";
 import "./globals.css";
+
+// next/font sirve las tipografías desde la propia app: sin peticiones a Google al cargar.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-jakarta",
+  weight: ["600", "700", "800"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "FixMyCity Ate — Reportes ciudadanos",
@@ -24,15 +34,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es-PE" data-theme="claro" suppressHydrationWarning>
+    <html
+      lang="es-PE"
+      data-theme="claro"
+      className={`${inter.variable} ${jakarta.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: TEMA_INICIAL }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap"
-        />
       </head>
       <body>
         <Providers>{children}</Providers>
