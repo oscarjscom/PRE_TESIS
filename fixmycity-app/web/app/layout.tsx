@@ -1,18 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { Providers } from "./providers";
 import { TEMA_INICIAL } from "@/components/ThemeToggle";
 import "./globals.css";
 
-// next/font sirve las tipografías desde la propia app: sin peticiones a Google al cargar.
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-jakarta",
-  weight: ["600", "700", "800"],
-  display: "swap",
-});
+// Tipografías: Inter para texto y Plus Jakarta Sans para títulos (ver --font-sans y
+// --font-display en globals.css). Se piden a Google Fonts al cargar la página.
+const FUENTES =
+  "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap";
 
 export const metadata: Metadata = {
   title: "FixMyCity Ate — Reportes ciudadanos",
@@ -34,13 +29,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="es-PE"
-      data-theme="claro"
-      className={`${inter.variable} ${jakarta.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang="es-PE" data-theme="claro" suppressHydrationWarning>
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href={FUENTES} />
         <script dangerouslySetInnerHTML={{ __html: TEMA_INICIAL }} />
       </head>
       <body>

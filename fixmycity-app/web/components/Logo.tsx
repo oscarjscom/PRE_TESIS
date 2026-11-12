@@ -48,7 +48,7 @@ export function LogoCompleto({ className }: { className?: string }) {
         y="22"
         textLength="128"
         lengthAdjust="spacingAndGlyphs"
-        fontFamily="var(--font-jakarta), 'Arial Black', sans-serif"
+        fontFamily="'Plus Jakarta Sans', 'Arial Black', sans-serif"
         fontWeight="800"
         fontSize="23"
       >
@@ -61,7 +61,7 @@ export function LogoCompleto({ className }: { className?: string }) {
         y="44.5"
         textLength="128"
         lengthAdjust="spacing"
-        fontFamily="var(--font-inter), ui-sans-serif, sans-serif"
+        fontFamily="Inter, ui-sans-serif, sans-serif"
         fontWeight="600"
         fontSize="9.2"
         fill="#eef2fc"
