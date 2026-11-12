@@ -10,6 +10,7 @@ import Link from "next/link";
 import React, { useEffect, useId, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { LogoCompleto } from "@/components/Logo";
 import { cn } from "@/lib/utils";
 
 const FLOATING_SHADOW =
@@ -32,12 +33,14 @@ export function NavBody({ children, className }: { children: React.ReactNode; cl
   return (
     <nav
       aria-label="Navegación principal"
-      style={{ minWidth: "800px", boxShadow: FLOATING_SHADOW }}
+      style={{ boxShadow: FLOATING_SHADOW }}
       className={cn(
         // translate-y en vez de margin: un margen aquí se filtra hacia el <header> y el
         // <body> (se "come" el espacio de arriba de toda la página); un transform es solo
         // visual y no empuja nada.
-        "relative mx-auto hidden min-h-16 w-[70%] translate-y-3 flex-row items-center justify-between self-start rounded-full bg-ink/90 px-5 text-paper backdrop-blur-md lg:flex xl:px-8",
+        // Ancho escalonado: con 70% fijo, en pantallas de ~1024 px los enlaces se montaban
+        // sobre los botones de la derecha.
+        "relative mx-auto hidden min-h-16 w-[94%] translate-y-3 flex-row items-center justify-between self-start rounded-full bg-ink/90 px-5 text-paper backdrop-blur-md lg:flex xl:w-[82%] xl:px-8 2xl:w-[70%]",
         className,
       )}
     >
@@ -178,17 +181,15 @@ export function MobileNavToggle({
   );
 }
 
-/** Marca de FixMyCity (usa los estilos globales .landing-brand). */
+/** Logo completo de FixMyCity, enlaza al inicio. */
 export function NavbarLogo() {
   return (
-    <Link href="/" className="landing-brand focus-ring" aria-label="FixMyCity Ate, inicio">
-      <span className="landing-mark" aria-hidden="true">
-        A
-      </span>
-      <span>
-        <span className="block text-lg font-extrabold tracking-tight">FixMyCity</span>
-        <span className="landing-brand-caption">Municipalidad de Ate</span>
-      </span>
+    <Link
+      href="/"
+      className="landing-brand relative z-20 shrink-0 rounded-md focus-ring"
+      aria-label="FixMyCity, Municipalidad de Ate, inicio"
+    >
+      <LogoCompleto className="h-10 w-auto lg:h-12" />
     </Link>
   );
 }
