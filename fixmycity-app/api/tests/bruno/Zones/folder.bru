@@ -1,0 +1,15 @@
+meta {
+  name: Zones
+  seq: 4
+}
+
+docs {
+  # Zones
+
+  Ruta pública, sin token. Sirve para resolver a mano los `zone_id` que pide
+  `Reports/Create`, y es lo que el frontend usa para no tener que
+  copiar uuids de Supabase a `web/.env`.
+
+  1. **List (público)** — siempre debe responder `200`, con `[]` si todavía
+     no hay filas en la tabla `zone`.
+}

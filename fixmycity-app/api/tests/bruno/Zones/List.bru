@@ -1,0 +1,17 @@
+meta {
+  name: List (público)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/zones
+  body: none
+  auth: none
+}
+
+docs {
+  Ruta pública, sin token. **Debe salir** `200 OK` con un array de zonas:
+  `{ id, name, district_id, district_name }` (`[]` si la tabla `zone` está
+  vacía todavía).
+}

@@ -30,9 +30,9 @@ import {
   inputClass,
 } from "@/components/ui/kit";
 import { useAuth } from "@/lib/auth";
-import { ATE_ZONES, type AteZone } from "@/lib/reports";
 import { useReports } from "@/lib/reports-store";
 import { cn } from "@/lib/utils";
+import { useZones } from "@/lib/zonas";
 
 const LOGIN_HREF = "/login?next=/ciudadano";
 const SIGNUP_HREF = "/registro?next=/ciudadano";
@@ -51,11 +51,12 @@ const PASOS = ["Ubicación", "Problema", "Foto y envío"] as const;
 export function CiudadanoView() {
   const { reports, createReport, mode } = useReports();
   const { session, isVecino, isAdmin } = useAuth();
+  const zonas = useZones();
 
   const [paso, setPaso] = useState(0);
   const [description, setDescription] = useState("");
   const [address, setAddress] = useState("");
-  const [zone, setZone] = useState<AteZone>("Ate Centro");
+  const [zone, setZone] = useState("Ate Centro");
   const [photo, setPhoto] = useState<string | null>(null);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [geoState, setGeoState] = useState<"idle" | "loading" | "error">("idle");
@@ -296,12 +297,12 @@ export function CiudadanoView() {
                       <select
                         id="zona"
                         value={zone}
-                        onChange={(e) => setZone(e.target.value as AteZone)}
+                        onChange={(e) => setZone(e.target.value)}
                         className={inputClass}
                       >
-                        {ATE_ZONES.map((z) => (
-                          <option key={z} value={z}>
-                            {z}
+                        {zonas.map((z) => (
+                          <option key={z.id} value={z.name}>
+                            {z.name}
                           </option>
                         ))}
                       </select>

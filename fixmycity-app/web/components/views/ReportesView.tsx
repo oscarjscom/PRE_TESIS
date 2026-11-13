@@ -13,13 +13,13 @@ import { reportTime } from "@/lib/fechas";
 import {
   ALL_CATEGORIES,
   ALL_STATUSES,
-  ATE_ZONES,
   type Report,
   type ReportCategory,
   type ReportStatus,
 } from "@/lib/reports";
 import { useReports } from "@/lib/reports-store";
 import { cn } from "@/lib/utils";
+import { useZones } from "@/lib/zonas";
 
 // El mapa usa Leaflet, que necesita el navegador.
 const ReportsMap = dynamic(() => import("@/components/ReportsMap").then((m) => m.ReportsMap), {
@@ -30,6 +30,7 @@ const selectClass = cn(inputClass, "h-10 min-w-0 pr-8 text-sm sm:w-auto");
 
 export function ReportesView() {
   const { reports, mode } = useReports();
+  const zonas = useZones();
 
   const [statusFilter, setStatusFilter] = useState<ReportStatus | "Todos">("Todos");
   const [categoryFilter, setCategoryFilter] = useState<ReportCategory | "Todas">("Todas");
@@ -147,9 +148,9 @@ export function ReportesView() {
             className={selectClass}
           >
             <option value="Todas">Todo Ate</option>
-            {ATE_ZONES.map((z) => (
-              <option key={z} value={z}>
-                {z}
+            {zonas.map((z) => (
+              <option key={z.id} value={z.name}>
+                {z.name}
               </option>
             ))}
           </select>

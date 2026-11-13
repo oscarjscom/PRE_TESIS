@@ -25,7 +25,7 @@ import {
   type ReportUrgency,
   type StatusEvent,
 } from "./reports";
-import { zoneIdFor, zoneNameFor } from "./zonas";
+import { ensureZonesLoaded, zoneIdFor, zoneNameFor } from "./zonas";
 
 export { formatStamp, parseStamp } from "./fechas";
 
@@ -147,7 +147,7 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      const list = await api.listReports(signal);
+      const [, list] = await Promise.all([ensureZonesLoaded(), api.listReports(signal)]);
       setStored(list.map(mapApiReport));
       setMode("api");
       setNotice(null);

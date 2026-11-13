@@ -54,6 +54,13 @@ export interface ApiReport {
   status_event?: ApiStatusEvent[];
 }
 
+export interface ApiZone {
+  id: string;
+  name: string;
+  district_id: string;
+  district_name: string | null;
+}
+
 /** Campos que el frontend envía al crear un reporte. Nunca se envían estado ni autor. */
 export interface NewReportBody {
   category: string;
@@ -166,6 +173,8 @@ export const api = {
     request<{ fullName: string }>(`/api/auth/consultar-dni?numero=${encodeURIComponent(dni)}`, {
       signal,
     }),
+
+  listZones: (signal?: AbortSignal) => request<ApiZone[]>("/api/zones", { signal }),
 
   listReports: (signal?: AbortSignal) => request<ApiReport[]>("/api/reports", { signal }),
 

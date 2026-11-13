@@ -40,8 +40,6 @@ export const ALL_CATEGORIES: ReportCategory[] = [
 ];
 export const ALL_URGENCIES: ReportUrgency[] = ["Alta", "Media", "Baja"];
 export const ALL_STATUSES: ReportStatus[] = ["Recibido", "En proceso", "Resuelto", "Vencido"];
-export const ATE_ZONES = ["Ate Centro", "Ate Norte", "Ate Sur", "Huaycán", "Santa Clara"] as const;
-export type AteZone = (typeof ATE_ZONES)[number];
 
 export interface Correction {
   by: string;

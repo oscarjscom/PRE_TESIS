@@ -198,6 +198,17 @@ Respuesta `200 OK`: el reporte con el estado actualizado.
 
 Errores: `401` / `403` (igual que arriba, pero exige `administrador`).
 
+### Zonas
+
+#### `GET /api/zones`
+Pública, sin token. Respuesta `200 OK`: array de zonas, cada una con el `district_id`/`district_name` al que pertenece.
+```json
+[
+  { "id": "uuid", "name": "Ate Centro", "district_id": "uuid", "district_name": "Ate" }
+]
+```
+El `id` de cada zona es el `zone_id` que exige `POST /api/reports`.
+
 ### Salud
 
 #### `GET /health`
@@ -210,6 +221,7 @@ Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el ser
 | `GET /api/reports`, `GET /api/reports/:id` | Cualquiera (pública) |
 | `POST /api/reports` | Solo `role: usuario` |
 | `PATCH /api/reports/:id/status` | Solo `role: administrador` |
+| `GET /api/zones` | Cualquiera (pública) |
 | `POST /api/auth/register`, `POST /api/auth/login` | Cualquiera (pública) |
 
 ## 8. Cómo probar
@@ -223,4 +235,3 @@ Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el ser
 - No hay endpoints para: clasificación automática por IA, cola de prioridad, analíticas, corrección de clasificación, historial de estados (`status_event`) expuesto por API. Existen en el modelo de datos (`db/schema.sql`) pero no en rutas/controladores todavía — hay que agregarlos según se necesiten.
 - No hay recuperación de contraseña, ni refresh token (el JWT dura 7 días fijos).
 - No hay subida de archivos (fotos) a un bucket de Supabase Storage — la foto se manda como string base64 en `photo_url` (ya se envía a la API; antes se perdía en silencio al crear el reporte en modo conectado, ver `web/lib/reports-store.tsx`). Funciona, pero queda guardada como texto crudo en la tabla `report`, no ideal para producción.
-- No hay endpoint para listar zonas (`GET /api/zones` no existe) — el frontend resuelve `zone_id` a mano desde `NEXT_PUBLIC_ZONAS` (ver `web/.env.example`).

@@ -106,8 +106,8 @@ Para cada paso: la columna **URL** es a dónde mandas la petición, **Qué debe 
 
 ## Si el paso 7 falla por falta de zona
 
-Ya existen las 5 zonas reales de Ate (Ate Centro, Ate Norte, Ate Sur, Huaycán, Santa Clara) bajo el distrito "Ate" — no hace falta crear nada. Para obtener un `zone_id` válido, consulta en el SQL Editor de Supabase:
+Ya existen las 5 zonas reales de Ate (Ate Centro, Ate Norte, Ate Sur, Huaycán, Santa Clara) bajo el distrito "Ate" — no hace falta crear nada. Para obtener un `zone_id` válido, pide `GET http://localhost:4000/api/zones` (ruta pública, sin token) y toma el `id` de la zona que quieras. También puedes consultarlo en el SQL Editor de Supabase:
 ```sql
 select id, name from zone order by name;
 ```
-Usa cualquiera de esos `id` como `zone_id` en el paso 7. Los mismos ids están guardados en `README.privado.md` (no se commitea) y en `NEXT_PUBLIC_ZONAS` de `web/.env`.
+Usa cualquiera de esos `id` como `zone_id` en el paso 7.
