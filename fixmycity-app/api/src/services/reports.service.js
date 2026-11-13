@@ -29,5 +29,6 @@ export const ReportsService = {
   list: () => ReportModel.findAll(),
   getById: (id) => ReportModel.findById(id),
   create: async (data) => ReportModel.create(await conUbicacion(data)),
-  changeStatus: (id, status) => ReportModel.updateStatus(id, status),
+  changeStatus: (id, status, performedById) => ReportModel.updateStatus(id, status, performedById),
+  addNote: (id, note, performedById) => ReportModel.addNote(id, note, performedById),
 };

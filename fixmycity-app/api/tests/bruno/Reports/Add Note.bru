@@ -1,0 +1,42 @@
+meta {
+  name: Add Note (avance, rol administrador)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/reports/{{reportId}}/notes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "note": "Ya mandamos personal, falta un día para traer el repuesto."
+  }
+}
+
+docs {
+  Agrega una nota de avance SIN cambiar el estado del reporte — pensada para
+  cuando hay más de 100 reportes al día y no se puede resolver todo al toque,
+  pero sí contar qué se está haciendo. Usa `{{reportId}}` (lo guarda
+  **Create** solo) y un `{{token}}` de una cuenta `role: "administrador"`
+  (igual que **Change Status**).
+
+  Se puede correr varias veces seguidas: cada nota queda guardada aparte, y
+  el vecino las ve todas en `/reporte/<código>`, en la sección "Avances"
+  (más reciente primero), separada del "Seguimiento" por estado.
+
+  **Debe salir** `201 Created` con el reporte y el avance agregado en
+  `status_event`, con el mismo `status` de antes.
+
+  - `400` "La nota no puede estar vacía": falta el texto o solo tiene espacios.
+  - `400` "La nota no puede superar los 500 caracteres".
+  - `403` "No tienes permiso para esta acción": el token logueado no es de
+    administrador.
+  - `404` "Reporte no encontrado": el `{{reportId}}` no existe.
+}

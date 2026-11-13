@@ -55,6 +55,13 @@ export interface StatusEvent {
   note?: string;
 }
 
+/** Nota de avance del personal municipal, independiente de un cambio de estado. */
+export interface Avance {
+  note: string;
+  date: string;
+  status: ReportStatus;
+}
+
 export interface Report {
   /** Identificador interno: el uuid de la API o el código en modo demostración. */
   id: string;
@@ -84,6 +91,8 @@ export interface Report {
   aiUrgency?: ReportUrgency;
   correction?: Correction | undefined;
   history?: StatusEvent[];
+  /** Notas de avance del personal municipal, más reciente primero. */
+  avances?: Avance[];
 }
 
 export function isCategory(value: unknown): value is ReportCategory {

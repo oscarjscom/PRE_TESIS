@@ -20,3 +20,9 @@ reportsRouter.patch(
   requireRole("administrador"),
   ReportsController.changeStatus,
 );
+reportsRouter.post(
+  "/:id/notes",
+  requireAuth,
+  requireRole("administrador"),
+  ReportsController.addNote,
+);

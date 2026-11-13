@@ -72,6 +72,17 @@ Para cada paso: la columna **URL** es a dónde mandas la petición, **Qué debe 
 - Si sale `400` "null value in column zone_id": falta crear una zona real en Supabase y usar su `id` (ver sección siguiente).
 - Si sale `403`: el usuario logueado no tiene `role: "usuario"` (quizás iniciaste sesión con una cuenta de administrador).
 
+### 7bis. Agregar un avance SIN cambiar el estado
+
+- **Método / URL**: `POST http://localhost:4000/api/reports/<id>/notes`
+- **Header**: `Authorization: Bearer <token de un administrador>`
+- **Body**: `{"note":"Ya mandamos personal, falta un día para el repuesto."}`
+- **Debe salir**: `201 Created` → el reporte con el avance agregado en `status_event`, y el mismo `status` de antes (esto no cambia el estado).
+- Puedes repetir el paso con otra nota: se van acumulando, todas con el mismo `status`.
+- El vecino los ve en `/reporte/<código>`, en una sección aparte llamada "Avances" (más reciente primero), debajo del "Seguimiento" por estado.
+- Si sale `400` "La nota no puede estar vacía": falta el texto, o solo tiene espacios.
+- Si sale `403`: el token no es de un administrador.
+
 ### 8. Cambiar estado SIN ser administrador
 - **Método / URL**: `PATCH http://localhost:4000/api/reports/<id>/status`
 - **Header**: `Authorization: Bearer <token de un usuario con role=usuario>`

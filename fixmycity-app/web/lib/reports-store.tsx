@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { api, API_URL, ApiError, type ApiReport, type NewReportBody } from "./api";
+import { api, API_URL, ApiError, type ApiReport, type ApiStatusEvent, type NewReportBody } from "./api";
 import { useAuth } from "./auth";
 import { classifyReport } from "./classify";
 import { formatStamp, timeAgo } from "./fechas";
@@ -18,6 +18,7 @@ import {
   isCategory,
   isStatus,
   isUrgency,
+  type Avance,
   type Report,
   type ReportCategory,
   type ReportStatus,
@@ -53,6 +54,7 @@ interface Store {
   refresh: () => Promise<void>;
   createReport: (input: NewReportInput) => Promise<Report>;
   setStatus: (id: string, status: ReportStatus) => Promise<void>;
+  addNote: (id: string, note: string) => Promise<void>;
   correctClassification: (id: string, input: CorrectionInput) => void;
   restoreAiClassification: (id: string) => void;
   fetchReport: (id: string) => Promise<Report | null>;
@@ -73,9 +75,36 @@ export function mapApiReport(r: ApiReport): Report {
   const coords =
     typeof r.lat === "number" && typeof r.lng === "number" ? { lat: r.lat, lng: r.lng } : undefined;
 
-  // La API todavía no expone el historial de estados (status_event).
-  const history: StatusEvent[] = [{ status: "Recibido", date: stamp }];
-  if (status !== "Recibido") history.push({ status, date: "Fecha no registrada" });
+  const eventos = [...(r.status_event ?? [])].sort((a, b) => a.date.localeCompare(b.date));
+
+  // El stepper de "Seguimiento" quiere un paso por estado (el primero en que se alcanzó),
+  // sin importar cuántas notas de avance se hayan agregado después en ese mismo estado.
+  const vistos = new Set<string>();
+  const history: StatusEvent[] = [];
+  for (const ev of eventos) {
+    if (vistos.has(ev.status)) continue;
+    vistos.add(ev.status);
+    const fecha = new Date(ev.date);
+    history.push({
+      status: isStatus(ev.status) ? ev.status : status,
+      date: Number.isNaN(fecha.getTime()) ? "Fecha no registrada" : formatStamp(fecha),
+    });
+  }
+  if (history.length === 0) history.push({ status: "Recibido", date: stamp });
+
+  // Las notas de avance sí pueden repetirse dentro de un mismo estado: van aparte,
+  // de la más reciente a la más antigua.
+  const avances: Avance[] = eventos
+    .filter((ev): ev is ApiStatusEvent & { note: string } => Boolean(ev.note?.trim()))
+    .map((ev) => {
+      const fecha = new Date(ev.date);
+      return {
+        note: ev.note.trim(),
+        date: Number.isNaN(fecha.getTime()) ? "Fecha no registrada" : formatStamp(fecha),
+        status: isStatus(ev.status) ? ev.status : status,
+      };
+    })
+    .reverse();
 
   return {
     id: r.id,
@@ -100,6 +129,7 @@ export function mapApiReport(r: ApiReport): Report {
     aiCategory,
     aiUrgency,
     history,
+    avances,
   };
 }
 
@@ -227,15 +257,13 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
 
   const setStatus = useCallback(
     async (id: string, status: ReportStatus) => {
-      const stamp = formatStamp(new Date());
-      const withEvent = (r: Report): Report => ({
-        ...r,
-        status,
-        history: [...(r.history ?? []), { status, date: stamp }],
-      });
-
       if (mode !== "api") {
-        setStored((rs) => rs.map((r) => (r.id === id ? withEvent(r) : r)));
+        const stamp = formatStamp(new Date());
+        setStored((rs) =>
+          rs.map((r) =>
+            r.id === id ? { ...r, status, history: [...(r.history ?? []), { status, date: stamp }] } : r,
+          ),
+        );
         return;
       }
       if (!session || session.user.role !== "administrador") {
@@ -243,13 +271,36 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
       }
       try {
         const updated = mapApiReport(await api.changeStatus(id, status, session.token));
+        setStored((rs) => rs.map((r) => (r.id === id ? updated : r)));
+      } catch (error) {
+        rethrow(error);
+      }
+    },
+    [mode, session, rethrow],
+  );
+
+  const addNote = useCallback(
+    async (id: string, note: string) => {
+      const trimmed = note.trim();
+      if (!trimmed) throw new ApiError(400, "La nota no puede estar vacía.");
+
+      if (mode !== "api") {
+        const stamp = formatStamp(new Date());
         setStored((rs) =>
           rs.map((r) =>
             r.id === id
-              ? { ...withEvent(r), status: updated.status, urgency: updated.urgency ?? r.urgency }
+              ? { ...r, avances: [{ note: trimmed, date: stamp, status: r.status }, ...(r.avances ?? [])] }
               : r,
           ),
         );
+        return;
+      }
+      if (!session || session.user.role !== "administrador") {
+        throw new ApiError(403, "Solo el personal municipal puede agregar avances.");
+      }
+      try {
+        const updated = mapApiReport(await api.addReportNote(id, trimmed, session.token));
+        setStored((rs) => rs.map((r) => (r.id === id ? updated : r)));
       } catch (error) {
         rethrow(error);
       }
@@ -340,6 +391,7 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
       refresh: () => load(),
       createReport,
       setStatus,
+      addNote,
       correctClassification,
       restoreAiClassification,
       fetchReport,
@@ -351,6 +403,7 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
       load,
       createReport,
       setStatus,
+      addNote,
       correctClassification,
       restoreAiClassification,
       fetchReport,

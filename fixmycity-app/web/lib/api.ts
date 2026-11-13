@@ -24,6 +24,14 @@ export type VerificacionUbicacion =
   | "dentro_jurisdiccion"
   | "fuera_jurisdiccion";
 
+export interface ApiStatusEvent {
+  id: string;
+  status: string;
+  note: string | null;
+  date: string;
+  performed_by_id: string | null;
+}
+
 export interface ApiReport {
   id: string;
   folio?: string | null;
@@ -43,6 +51,7 @@ export interface ApiReport {
   distrito_detectado?: string | null;
   verificacion_ubicacion?: VerificacionUbicacion;
   created_at: string;
+  status_event?: ApiStatusEvent[];
 }
 
 /** Campos que el frontend envía al crear un reporte. Nunca se envían estado ni autor. */
@@ -169,6 +178,14 @@ export const api = {
     request<ApiReport>(`/api/reports/${encodeURIComponent(id)}/status`, {
       method: "PATCH",
       body: { status },
+      token,
+    }),
+
+  /** Nota de avance del personal municipal, independiente de un cambio de estado. */
+  addReportNote: (id: string, note: string, token: string) =>
+    request<ApiReport>(`/api/reports/${encodeURIComponent(id)}/notes`, {
+      method: "POST",
+      body: { note },
       token,
     }),
 };

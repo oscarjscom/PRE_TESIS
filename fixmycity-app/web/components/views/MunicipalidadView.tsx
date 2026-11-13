@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   CircleCheckBig,
   Clock3,
   Inbox,
   MapPin,
+  MessageSquareText,
   Search,
   ShieldAlert,
   TriangleAlert,
@@ -15,6 +16,7 @@ import { AiClassificationPanel } from "@/components/AiClassificationPanel";
 import { LocationPreviewMap } from "@/components/LocationPreviewMap";
 import { MuniShell } from "@/components/MuniShell";
 import { ReportPhoto } from "@/components/ReportPhoto";
+import { Button } from "@/components/ui/button";
 import {
   Badge,
   EmptyState,
@@ -36,13 +38,16 @@ import { cn } from "@/lib/utils";
 const selectClass = cn(inputClass, "h-10 min-w-0 flex-1 text-sm sm:w-auto sm:flex-none");
 
 export function MunicipalidadView() {
-  const { reports, setStatus, mode } = useReports();
+  const { reports, setStatus, addNote, mode } = useReports();
   const [category, setCategory] = useState<"Todas" | ReportCategory>("Todas");
   const [status, setStatusFilter] = useState<"Todos" | ReportStatus>("Todos");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState("");
   const [saving, setSaving] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [nota, setNota] = useState("");
+  const [guardandoNota, setGuardandoNota] = useState(false);
+  const [notaError, setNotaError] = useState<string | null>(null);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -56,6 +61,11 @@ export function MunicipalidadView() {
 
   const selected = visible.find((r) => r.id === selectedId) ?? visible[0];
 
+  useEffect(() => {
+    setNota("");
+    setNotaError(null);
+  }, [selected?.id]);
+
   async function changeStatus(id: string, next: ReportStatus) {
     setSaving(true);
     setStatusError(null);
@@ -65,6 +75,21 @@ export function MunicipalidadView() {
       setStatusError(err instanceof Error ? err.message : "No se pudo cambiar el estado.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function agregarAvance(e: FormEvent) {
+    e.preventDefault();
+    if (!selected || !nota.trim()) return;
+    setGuardandoNota(true);
+    setNotaError(null);
+    try {
+      await addNote(selected.id, nota);
+      setNota("");
+    } catch (err) {
+      setNotaError(err instanceof Error ? err.message : "No se pudo guardar el avance.");
+    } finally {
+      setGuardandoNota(false);
     }
   }
 
@@ -292,6 +317,51 @@ export function MunicipalidadView() {
               {statusError && (
                 <p role="alert" className="mt-2 text-[13px] font-medium text-bad">
                   {statusError}
+                </p>
+              )}
+            </div>
+
+            <div className="p-5">
+              <label htmlFor="nota-avance" className="flex items-center gap-1.5 text-sm font-bold">
+                <MessageSquareText aria-hidden="true" className="size-4 text-fg-subtle" />
+                Agregar avance
+              </label>
+              <p className="mt-1 text-[13px] text-fg-subtle">
+                Cuéntale al vecino qué se está haciendo, sin que eso cambie el estado (ej. &ldquo;ya
+                asignamos personal, falta un día para el repuesto&rdquo;).
+              </p>
+              {selected.avances && selected.avances.length > 0 && (
+                <ul className="mt-3 max-h-40 space-y-2.5 overflow-y-auto pr-1">
+                  {selected.avances.map((avance, i) => (
+                    <li key={i} className="border-l-2 border-line-strong pl-3 text-[13px]">
+                      <p className="font-semibold text-fg-subtle">{avance.date}</p>
+                      <p className="text-fg-muted">{avance.note}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <form onSubmit={agregarAvance} className="mt-3">
+                <textarea
+                  id="nota-avance"
+                  value={nota}
+                  onChange={(e) => setNota(e.target.value)}
+                  maxLength={500}
+                  rows={3}
+                  placeholder="Escribe el avance…"
+                  className={cn(inputClass, "h-auto resize-none py-2")}
+                />
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <p className="text-[13px] text-fg-subtle" aria-live="polite">
+                    {guardandoNota ? "Guardando…" : `${nota.length}/500`}
+                  </p>
+                  <Button type="submit" size="sm" disabled={guardandoNota || !nota.trim()}>
+                    Guardar avance
+                  </Button>
+                </div>
+              </form>
+              {notaError && (
+                <p role="alert" className="mt-2 text-[13px] font-medium text-bad">
+                  {notaError}
                 </p>
               )}
             </div>

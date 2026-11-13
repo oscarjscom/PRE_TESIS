@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, FileX2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Check, FileX2, MessageSquareText, TriangleAlert } from "lucide-react";
 import { LocationPreviewMap } from "@/components/LocationPreviewMap";
 import { ReportPhoto } from "@/components/ReportPhoto";
 import { SiteShell } from "@/components/SiteShell";
@@ -220,6 +220,23 @@ export function ReporteDetailView({ id }: { id: string }) {
                 })}
               </ol>
             </section>
+
+            {report.avances && report.avances.length > 0 && (
+              <section className={cn(cardClass, "p-5")} aria-labelledby="avances">
+                <h2 id="avances" className="flex items-center gap-2 text-base font-bold">
+                  <MessageSquareText aria-hidden="true" className="size-[18px] text-fg-subtle" />
+                  Avances
+                </h2>
+                <ul className="mt-4 space-y-4">
+                  {report.avances.map((avance, i) => (
+                    <li key={i} className="border-l-2 border-brand/40 pl-3.5">
+                      <p className="text-[13px] font-semibold text-fg-subtle">{avance.date}</p>
+                      <p className="mt-0.5 text-sm leading-relaxed text-fg">{avance.note}</p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
         </div>
       </main>
