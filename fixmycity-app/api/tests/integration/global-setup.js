@@ -33,7 +33,15 @@ export default async function globalSetup() {
 
   const sinFiltro = "00000000-0000-0000-0000-000000000000";
   // Orden por las foreign keys: primero lo que depende de otras tablas.
-  for (const tabla of ["status_event", "report", "user", "zone", "district"]) {
+  for (const tabla of [
+    "status_event",
+    "report",
+    "refresh_token",
+    "password_reset_token",
+    "user",
+    "zone",
+    "district",
+  ]) {
     const { error } = await supabase.from(tabla).delete().neq("id", sinFiltro);
     if (error) throw new Error(`No se pudo limpiar "${tabla}" en el proyecto de pruebas: ${error.message}`);
   }

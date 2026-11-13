@@ -21,6 +21,9 @@ script:post-response {
   if (res.body && res.body.token) {
     bru.setVar("token", res.body.token);
   }
+  if (res.body && res.body.refreshToken) {
+    bru.setVar("refreshToken", res.body.refreshToken);
+  }
 }
 
 docs {
@@ -28,7 +31,7 @@ docs {
   `{{token}}` automáticamente (lo usan el resto de requests que necesitan
   `auth: bearer`), no hace falta copiarlo a mano.
 
-  **Debe salir** `200 OK` con `{"token": "eyJ...", "user": {...}}`.
+  **Debe salir** `200 OK` con `{"token": "eyJ...", "refreshToken": "...", "user": {...}}`.
 
   Si sale `400` "Credenciales inválidas": revisa `email`/`password`, o corre
   **Register** primero.

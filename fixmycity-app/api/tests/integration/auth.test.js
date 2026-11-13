@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { app } from "../../src/app.js";
 import { DNI_NO_ENCONTRADO, DNI_RENIEC_CAIDO, NOMBRE_RENIEC_MOCK } from "./fixtures/constants.js";
+import { correosEnviados } from "./setup.js";
 import { crearVecino, uniqueEmail } from "./helpers.js";
 
 describe("POST /api/auth/register", () => {
@@ -176,5 +177,171 @@ describe("POST /api/auth/verificar-identidad", () => {
       .send({ dni: "46027806" });
 
     expect(res.status).toBe(400);
+  });
+});
+
+describe("POST /api/auth/refresh", () => {
+  it("el login entrega un refreshToken además del token", async () => {
+    const { email, password } = await crearVecino();
+    const res = await request(app).post("/api/auth/login").send({ email, password });
+
+    expect(res.status).toBe(200);
+    expect(typeof res.body.refreshToken).toBe("string");
+    expect(res.body.refreshToken).not.toBe(res.body.token);
+  });
+
+  it("cambia un refreshToken válido por un par nuevo que sí sirve", async () => {
+    const { refreshToken, email } = await crearVecino();
+    const res = await request(app).post("/api/auth/refresh").send({ refreshToken });
+
+    expect(res.status).toBe(200);
+    expect(typeof res.body.token).toBe("string");
+    expect(res.body.refreshToken).not.toBe(refreshToken);
+    expect(res.body.user.email).toBe(email);
+    expect(res.body.user).not.toHaveProperty("password_hash");
+
+    const protegida = await request(app)
+      .post("/api/auth/verificar-identidad")
+      .set("Authorization", `Bearer ${res.body.token}`)
+      .send({ dni: "46027807" });
+    expect(protegida.status).not.toBe(401);
+  });
+
+  it("rota: un refreshToken ya usado no sirve una segunda vez", async () => {
+    const { refreshToken } = await crearVecino();
+    await request(app).post("/api/auth/refresh").send({ refreshToken });
+
+    const segundo = await request(app).post("/api/auth/refresh").send({ refreshToken });
+
+    expect(segundo.status).toBe(400);
+  });
+
+  it("rechaza un refreshToken inventado", async () => {
+    const res = await request(app).post("/api/auth/refresh").send({ refreshToken: "no-existe" });
+
+    expect(res.status).toBe(400);
+  });
+
+  it("rechaza la petición sin refreshToken", async () => {
+    const res = await request(app).post("/api/auth/refresh").send({});
+
+    expect(res.status).toBe(400);
+  });
+});
+
+describe("POST /api/auth/logout", () => {
+  it("revoca el refreshToken: ya no se puede renovar la sesión con él", async () => {
+    const { refreshToken } = await crearVecino();
+
+    const logout = await request(app).post("/api/auth/logout").send({ refreshToken });
+    expect(logout.status).toBe(204);
+
+    const res = await request(app).post("/api/auth/refresh").send({ refreshToken });
+    expect(res.status).toBe(400);
+  });
+
+  it("responde 204 aunque no se mande ningún refreshToken", async () => {
+    const res = await request(app).post("/api/auth/logout").send({});
+
+    expect(res.status).toBe(204);
+  });
+});
+
+describe("POST /api/auth/forgot-password", () => {
+  beforeEach(() => {
+    correosEnviados.length = 0;
+  });
+
+  it("manda un enlace con token al correo de una cuenta existente", async () => {
+    const { email } = await crearVecino();
+    const res = await request(app).post("/api/auth/forgot-password").send({ email });
+
+    expect(res.status).toBe(200);
+    expect(correosEnviados).toHaveLength(1);
+    expect(correosEnviados[0].to).toBe(email);
+    expect(correosEnviados[0].resetUrl).toMatch(/\/restablecer-contrasena\?token=[0-9a-f]{64}$/);
+  });
+
+  it("responde igual con un correo que no existe, sin mandar nada", async () => {
+    const existente = await request(app)
+      .post("/api/auth/forgot-password")
+      .send({ email: (await crearVecino()).email });
+    correosEnviados.length = 0;
+
+    const res = await request(app).post("/api/auth/forgot-password").send({ email: uniqueEmail("nadie") });
+
+    expect(res.status).toBe(existente.status);
+    expect(res.body).toEqual(existente.body);
+    expect(correosEnviados).toHaveLength(0);
+  });
+});
+
+describe("POST /api/auth/reset-password", () => {
+  beforeEach(() => {
+    correosEnviados.length = 0;
+  });
+
+  async function pedirToken(email) {
+    await request(app).post("/api/auth/forgot-password").send({ email });
+    return new URL(correosEnviados.at(-1).resetUrl).searchParams.get("token");
+  }
+
+  it("cambia la contraseña: la nueva entra y la anterior deja de servir", async () => {
+    const { email, password } = await crearVecino();
+    const token = await pedirToken(email);
+
+    const res = await request(app)
+      .post("/api/auth/reset-password")
+      .send({ token, password: "ClaveNueva456" });
+    expect(res.status).toBe(200);
+
+    const conNueva = await request(app).post("/api/auth/login").send({ email, password: "ClaveNueva456" });
+    expect(conNueva.status).toBe(200);
+
+    const conAnterior = await request(app).post("/api/auth/login").send({ email, password });
+    expect(conAnterior.status).toBe(400);
+  });
+
+  it("el enlace es de un solo uso", async () => {
+    const { email } = await crearVecino();
+    const token = await pedirToken(email);
+    await request(app).post("/api/auth/reset-password").send({ token, password: "ClaveNueva456" });
+
+    const segundo = await request(app)
+      .post("/api/auth/reset-password")
+      .send({ token, password: "OtraClave789" });
+
+    expect(segundo.status).toBe(400);
+  });
+
+  it("cierra las sesiones abiertas: el refreshToken anterior queda revocado", async () => {
+    const { email, refreshToken } = await crearVecino();
+    const token = await pedirToken(email);
+    await request(app).post("/api/auth/reset-password").send({ token, password: "ClaveNueva456" });
+
+    const res = await request(app).post("/api/auth/refresh").send({ refreshToken });
+
+    expect(res.status).toBe(400);
+  });
+
+  it("rechaza un token inventado", async () => {
+    const res = await request(app)
+      .post("/api/auth/reset-password")
+      .send({ token: "no-existe", password: "ClaveNueva456" });
+
+    expect(res.status).toBe(400);
+  });
+
+  it("rechaza una contraseña de menos de 8 caracteres y no gasta el enlace", async () => {
+    const { email } = await crearVecino();
+    const token = await pedirToken(email);
+
+    const corta = await request(app).post("/api/auth/reset-password").send({ token, password: "1234567" });
+    expect(corta.status).toBe(400);
+
+    const bien = await request(app)
+      .post("/api/auth/reset-password")
+      .send({ token, password: "ClaveNueva456" });
+    expect(bien.status).toBe(200);
   });
 });

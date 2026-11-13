@@ -1,0 +1,33 @@
+meta {
+  name: Refresh
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/auth/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refreshToken": "{{refreshToken}}"
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.token) {
+    bru.setVar("token", res.body.token);
+    bru.setVar("refreshToken", res.body.refreshToken);
+  }
+}
+
+docs {
+  Cambia el `{{refreshToken}}` que dejó **Login** por un par nuevo. Cada
+  refresh token sirve UNA sola vez: este request guarda el nuevo solo, pero si
+  lo corres dos veces con el mismo valor, la segunda sale `400` "Sesión
+  vencida: inicia sesión de nuevo" (es lo esperado, hay que hacer Login otra vez).
+
+  **Debe salir** `200 OK` con `token`, `refreshToken` y `user`.
+}

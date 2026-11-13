@@ -16,4 +16,8 @@ docs {
   4. **VerificarIdentidad** — reintenta la verificación cuando el registro
      quedó en `"pendiente"` (RENIEC caído en su momento) o el DNI estaba mal
      escrito. Necesita el `{{token}}` del paso 3.
+  5. **Refresh** / 6. **Logout** — renovar la sesión con el `{{refreshToken}}`
+     que guarda Login, y revocarlo.
+  7. **ForgotPassword** / 8. **ResetPassword** — recuperación de contraseña
+     por correo (necesita `SMTP_*` configurado en `api/.env`).
 }

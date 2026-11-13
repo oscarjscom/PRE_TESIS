@@ -51,6 +51,11 @@ export const UserModel = {
     return data;
   },
 
+  async updatePassword(id, passwordHash) {
+    const { error } = await supabase.from("user").update({ password_hash: passwordHash }).eq("id", id);
+    if (error) throw error;
+  },
+
   async updateVerification(id, { dniHash, identidadVerificada, nombreReniec, verificadoAt }) {
     const { data, error } = await supabase
       .from("user")

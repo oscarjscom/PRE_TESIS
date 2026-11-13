@@ -24,5 +24,12 @@ export async function crearVecino({
     .post("/api/auth/register")
     .send({ name, email, password, ...(dni ? { dni } : {}) });
   const login = await request(app).post("/api/auth/login").send({ email, password });
-  return { token: login.body.token, user: login.body.user, email, password, name };
+  return {
+    token: login.body.token,
+    refreshToken: login.body.refreshToken,
+    user: login.body.user,
+    email,
+    password,
+    name,
+  };
 }

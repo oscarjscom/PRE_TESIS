@@ -44,3 +44,16 @@ vi.mock("../../src/services/geocoding.service.js", () => ({
   }),
   esDistritoObjetivo: vi.fn((distrito) => distrito === "Ate"),
 }));
+
+// El envío de correo (recuperación de contraseña) tampoco se prueba contra un
+// SMTP real: se simula para poder leer a qué correo y con qué enlace se habría
+// mandado (ver tests/integration/helpers.js -> ultimoCorreoEnviado()).
+// `vi.mock` se "hoistea" sobre todo el archivo, así que el array que llena no
+// puede ser un `const` normal: tiene que salir de `vi.hoisted`.
+const hoisted = vi.hoisted(() => ({ correosEnviados: [] }));
+export const correosEnviados = hoisted.correosEnviados;
+vi.mock("../../src/services/email.service.js", () => ({
+  sendPasswordResetEmail: vi.fn(async (to, resetUrl) => {
+    hoisted.correosEnviados.push({ to, resetUrl });
+  }),
+}));

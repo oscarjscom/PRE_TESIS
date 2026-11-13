@@ -12,9 +12,12 @@ import {
 import { api, ApiError, type ApiRole, type ApiUser } from "./api";
 
 const STORAGE_KEY = "fmc-sesion";
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface Session {
   token: string;
+  /** Ausente en sesiones guardadas antes de que existieran los refresh tokens. */
+  refreshToken?: string;
   user: ApiUser;
 }
 
@@ -41,14 +44,14 @@ interface AuthState {
 const AuthContext = createContext<AuthState | null>(null);
 
 /** Revisa la fecha de vencimiento del JWT sin validarlo (eso lo hace la API). */
-function tokenIsCurrent(token: string) {
+function tokenIsCurrent(token: string, marginMs = 0) {
   try {
     const part = token.split(".")[1];
     if (!part) return false;
     const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
     const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
     const payload = JSON.parse(atob(padded)) as { exp?: unknown };
-    return typeof payload.exp !== "number" || payload.exp * 1000 > Date.now();
+    return typeof payload.exp !== "number" || payload.exp * 1000 > Date.now() + marginMs;
   } catch {
     return false;
   }
@@ -59,8 +62,8 @@ function readSession(): Session | null {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<Session>;
-    if (!parsed.token || !parsed.user || !tokenIsCurrent(parsed.token)) return null;
-    return { token: parsed.token, user: parsed.user };
+    if (!parsed.token || !parsed.user) return null;
+    return { token: parsed.token, refreshToken: parsed.refreshToken, user: parsed.user };
   } catch {
     return null;
   }
@@ -85,13 +88,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const stored = readSession();
-    if (!stored) writeSession(null);
-    setSession(stored);
-    setReady(true);
+    let vivo = true;
+    async function restore() {
+      let stored = readSession();
+      // Con un refresh token, un access token vencido (o a punto de vencer: menos de un día)
+      // no cierra la sesión: se renueva en silencio. Sin él, o si falla, hay que volver a entrar.
+      if (stored && !tokenIsCurrent(stored.token, DAY_MS)) {
+        const expired = !tokenIsCurrent(stored.token);
+        try {
+          if (!stored.refreshToken) throw new Error("sin refresh token");
+          const renewed = await api.refresh(stored.refreshToken);
+          stored = { token: renewed.token, refreshToken: renewed.refreshToken, user: renewed.user };
+        } catch {
+          if (expired) stored = null;
+        }
+      }
+      writeSession(stored);
+      if (!vivo) return;
+      setSession(stored);
+      setReady(true);
+    }
+    void restore();
+    return () => {
+      vivo = false;
+    };
   }, []);
 
   const logout = useCallback(() => {
+    // Se revoca en el servidor sin esperar la respuesta: cerrar sesión no debe depender de la red.
+    const refreshToken = readSession()?.refreshToken;
+    if (refreshToken) void api.logout(refreshToken).catch(() => undefined);
     writeSession(null);
     setSession(null);
   }, []);
@@ -101,7 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (requiredRole && result.user.role !== requiredRole) {
       throw new ApiError(403, ROLE_MESSAGES[requiredRole]);
     }
-    const next = { token: result.token, user: result.user };
+    const next = { token: result.token, refreshToken: result.refreshToken, user: result.user };
     writeSession(next);
     setSession(next);
     return result.user;
@@ -125,7 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (dni: string) => {
       if (!session) throw new ApiError(401, "Inicia sesión para verificar tu identidad.");
       const user = await api.verificarIdentidad(dni.trim(), session.token);
-      const next = { token: session.token, user };
+      const next = { ...session, user };
       writeSession(next);
       setSession(next);
       return user;

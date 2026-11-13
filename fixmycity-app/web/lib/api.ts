@@ -18,6 +18,12 @@ export interface ApiUser {
   created_at?: string;
 }
 
+export interface ApiSessionTokens {
+  token: string;
+  refreshToken: string;
+  user: ApiUser;
+}
+
 export type VerificacionUbicacion =
   | "sin_gps"
   | "sin_verificar"
@@ -160,9 +166,25 @@ export const api = {
     }),
 
   login: (input: { email: string; password: string }) =>
-    request<{ token: string; user: ApiUser }>("/api/auth/login", {
+    request<ApiSessionTokens>("/api/auth/login", {
       method: "POST",
       body: { email: input.email, password: input.password },
+    }),
+
+  /** Cambia un refresh token por un par nuevo (el anterior queda revocado). */
+  refresh: (refreshToken: string) =>
+    request<ApiSessionTokens>("/api/auth/refresh", { method: "POST", body: { refreshToken } }),
+
+  logout: (refreshToken: string) =>
+    request<null>("/api/auth/logout", { method: "POST", body: { refreshToken } }),
+
+  forgotPassword: (email: string) =>
+    request<{ message: string }>("/api/auth/forgot-password", { method: "POST", body: { email } }),
+
+  resetPassword: (token: string, password: string) =>
+    request<{ message: string }>("/api/auth/reset-password", {
+      method: "POST",
+      body: { token, password },
     }),
 
   verificarIdentidad: (dni: string, token: string) =>

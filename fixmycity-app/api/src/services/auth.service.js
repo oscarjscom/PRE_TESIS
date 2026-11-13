@@ -1,13 +1,37 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { UserModel } from "../models/user.model.js";
+import { RefreshTokenModel } from "../models/refresh-token.model.js";
+import { PasswordResetTokenModel } from "../models/password-reset-token.model.js";
 import { env } from "../config/env.js";
 import { consultarDni, nombreCoincide } from "./reniec.service.js";
+import { sendPasswordResetEmail } from "./email.service.js";
 import { hashDni } from "../utils/hash.util.js";
+import { generateToken, hashToken } from "../utils/token.util.js";
 
 function toPublicUser(user) {
   const { password_hash, dni_hash, ...publicUser } = user;
   return publicUser;
+}
+
+function diasDesdeAhora(dias) {
+  return new Date(Date.now() + dias * 24 * 60 * 60 * 1000).toISOString();
+}
+
+// El access token (corto, 7 días) nunca se guarda en la base: se valida solo
+// con la firma, como hasta ahora. El refresh token (largo, 30 días) sí vive
+// en "refresh_token" como hash, para poder revocarlo (logout, cambio de clave).
+async function issueTokens(user) {
+  const token = jwt.sign({ sub: user.id, role: user.role }, env.jwtSecret, {
+    expiresIn: env.jwtExpiresIn,
+  });
+  const refreshToken = generateToken();
+  await RefreshTokenModel.create({
+    userId: user.id,
+    tokenHash: hashToken(refreshToken),
+    expiresAt: diasDesdeAhora(env.refreshTokenExpiresInDays),
+  });
+  return { token, refreshToken };
 }
 
 // Verifica un DNI contra RENIEC y devuelve los campos de verificación a guardar
@@ -73,10 +97,62 @@ export const AuthService = {
     if (!user) throw new Error("Credenciales inválidas");
     const valid = await bcrypt.compare(password, user.password_hash);
     if (!valid) throw new Error("Credenciales inválidas");
-    const token = jwt.sign({ sub: user.id, role: user.role }, env.jwtSecret, {
-      expiresIn: env.jwtExpiresIn,
+    const { token, refreshToken } = await issueTokens(user);
+    return { token, refreshToken, user: toPublicUser(user) };
+  },
+
+  // Rotación: el refresh token usado se revoca y se entrega uno nuevo, así que
+  // un refresh token robado y reutilizado deja de servir en cuanto el legítimo
+  // lo usa una vez más (y viceversa, lo que delata el robo).
+  async refresh(refreshToken) {
+    const stored = await RefreshTokenModel.findValidByHash(hashToken(refreshToken));
+    if (!stored) throw new Error("Sesión vencida: inicia sesión de nuevo");
+    const user = await UserModel.findById(stored.user_id);
+    if (!user) throw new Error("Sesión vencida: inicia sesión de nuevo");
+    await RefreshTokenModel.revokeByHash(hashToken(refreshToken));
+    const tokens = await issueTokens(user);
+    return { ...tokens, user: toPublicUser(user) };
+  },
+
+  async logout(refreshToken) {
+    if (refreshToken) await RefreshTokenModel.revokeByHash(hashToken(refreshToken));
+  },
+
+  // Siempre resuelve igual, exista o no ese correo: si no, no hace nada por
+  // dentro. Así la respuesta no deja adivinar qué correos están registrados.
+  async forgotPassword(email) {
+    const user = await UserModel.findByEmail(email);
+    if (!user) return;
+
+    const rawToken = generateToken();
+    await PasswordResetTokenModel.create({
+      userId: user.id,
+      tokenHash: hashToken(rawToken),
+      expiresAt: new Date(Date.now() + env.resetTokenExpiresInMinutes * 60 * 1000).toISOString(),
     });
-    return { token, user: toPublicUser(user) };
+    const resetUrl = `${env.frontendUrl}/restablecer-contrasena?token=${rawToken}`;
+    try {
+      await sendPasswordResetEmail(user.email, resetUrl);
+    } catch (err) {
+      // No se le puede decir al usuario "el correo no llegó" sin delatar que
+      // sí existe esa cuenta: se registra en el log del servidor y listo.
+      console.error("No se pudo enviar el correo de recuperación:", err.message);
+    }
+  },
+
+  async resetPassword(rawToken, newPassword) {
+    if (!newPassword || newPassword.length < 8) {
+      throw new Error("La contraseña debe tener al menos 8 caracteres");
+    }
+    const stored = await PasswordResetTokenModel.findValidByHash(hashToken(rawToken));
+    if (!stored) throw new Error("El enlace no es válido o ya venció");
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    await UserModel.updatePassword(stored.user_id, passwordHash);
+    await PasswordResetTokenModel.markUsed(stored.id);
+    // Si alguien restablece la clave es, muchas veces, porque sospecha que la
+    // cuenta estaba comprometida: se cierran todas las sesiones existentes.
+    await RefreshTokenModel.revokeAllForUser(stored.user_id);
   },
 
   // Permite reintentar la verificación de identidad desde el perfil cuando el

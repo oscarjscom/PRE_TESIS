@@ -107,3 +107,30 @@ alter table report
   add column distrito_detectado text,
   add column verificacion_ubicacion text not null default 'sin_verificar'
     check (verificacion_ubicacion in ('sin_gps', 'sin_verificar', 'dentro_jurisdiccion', 'fuera_jurisdiccion'));
+
+-- Migración: refresh tokens (sesiones de más de 7 días sin re-login) y
+-- recuperación de contraseña por correo. Pegar en el SQL Editor de Supabase
+-- o versionar con `supabase migration new sesiones_y_recuperacion`.
+--
+-- Ninguno de los dos tokens se guarda en texto plano: solo su hash sha256
+-- (ver api/src/utils/token.util.js), igual que ya se hace con el DNI.
+
+create table refresh_token (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references "user"(id),
+  token_hash text not null unique,
+  expires_at timestamptz not null,
+  revoked_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table refresh_token enable row level security;
+
+create table password_reset_token (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references "user"(id),
+  token_hash text not null unique,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table password_reset_token enable row level security;

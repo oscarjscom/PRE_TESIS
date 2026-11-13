@@ -20,6 +20,44 @@ export const AuthController = {
     }
   },
 
+  async refresh(req, res, next) {
+    try {
+      const refreshToken = String(req.body.refreshToken ?? "").trim();
+      if (!refreshToken) return res.status(400).json({ message: "Falta refreshToken" });
+      const result = await AuthService.refresh(refreshToken);
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async logout(req, res, next) {
+    try {
+      await AuthService.logout(String(req.body.refreshToken ?? "").trim());
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async forgotPassword(req, res, next) {
+    try {
+      await AuthService.forgotPassword(String(req.body.email ?? "").trim());
+      res.json({ message: "Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña." });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async resetPassword(req, res, next) {
+    try {
+      await AuthService.resetPassword(String(req.body.token ?? "").trim(), req.body.password);
+      res.json({ message: "Tu contraseña se actualizó. Ya puedes iniciar sesión." });
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async verificarIdentidad(req, res, next) {
     try {
       const user = await AuthService.verificarIdentidad(req.user.sub, req.body.dni);

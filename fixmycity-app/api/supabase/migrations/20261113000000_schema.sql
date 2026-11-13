@@ -95,3 +95,23 @@ create table classification_correction (
   date timestamptz not null default now()
 );
 alter table classification_correction enable row level security;
+
+create table refresh_token (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references "user"(id),
+  token_hash text not null unique,
+  expires_at timestamptz not null,
+  revoked_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table refresh_token enable row level security;
+
+create table password_reset_token (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references "user"(id),
+  token_hash text not null unique,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table password_reset_token enable row level security;

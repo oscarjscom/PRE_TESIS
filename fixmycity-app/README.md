@@ -142,6 +142,7 @@ Respuesta `200 OK`:
 ```json
 {
   "token": "eyJhbGciOi...",
+  "refreshToken": "9f2c...64 caracteres hex",
   "user": { "id": "uuid", "name": "...", "email": "...", "role": "usuario", "..." }
 }
 ```
@@ -151,6 +152,18 @@ El `token` es un JWT con payload `{ sub: <id del usuario>, role: <role> }`, firm
 ```
 Authorization: Bearer <token>
 ```
+
+#### `POST /api/auth/refresh`
+Renueva la sesión sin pedir la contraseña. Body: `{ "refreshToken": "..." }`. Respuesta `200 OK`: igual que el login (`token`, `refreshToken` nuevo, `user`). El refresh token es de **un solo uso** (rotación): el que se mandó queda revocado y hay que guardar el nuevo. Dura `REFRESH_TOKEN_EXPIRES_IN_DAYS` (30 por defecto). Errores: `400` si falta, es inválido, venció o ya se usó.
+
+#### `POST /api/auth/logout`
+Body: `{ "refreshToken": "..." }`. Revoca ese refresh token. Siempre `204`.
+
+#### `POST /api/auth/forgot-password`
+Body: `{ "email": "..." }`. Manda por SMTP un enlace `FRONTEND_URL/restablecer-contrasena?token=...` (vence en `RESET_TOKEN_EXPIRES_IN_MINUTES`, 60 por defecto). Responde **siempre** `200` con el mismo mensaje exista o no el correo, para no revelar qué cuentas existen. Límite: 5 pedidos por IP cada 15 min.
+
+#### `POST /api/auth/reset-password`
+Body: `{ "token": "el del enlace", "password": "nueva, mínimo 8" }`. El enlace es de un solo uso. Al cambiar la clave se revocan todos los refresh tokens de la cuenta (cierra sesiones en otros dispositivos). Errores: `400` token inválido/vencido/usado o contraseña corta.
 
 ### Reportes
 
@@ -222,7 +235,7 @@ Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el ser
 | `POST /api/reports` | Solo `role: usuario` |
 | `PATCH /api/reports/:id/status` | Solo `role: administrador` |
 | `GET /api/zones` | Cualquiera (pública) |
-| `POST /api/auth/register`, `POST /api/auth/login` | Cualquiera (pública) |
+| `POST /api/auth/register`, `login`, `refresh`, `logout`, `forgot-password`, `reset-password` | Cualquiera (pública) |
 
 ## 8. Cómo probar
 
@@ -233,5 +246,4 @@ Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el ser
 ## 9. Lo que falta (para que el frontend sepa qué esperar)
 
 - No hay endpoints para: clasificación automática por IA, cola de prioridad, analíticas, corrección de clasificación, historial de estados (`status_event`) expuesto por API. Existen en el modelo de datos (`db/schema.sql`) pero no en rutas/controladores todavía — hay que agregarlos según se necesiten.
-- No hay recuperación de contraseña, ni refresh token (el JWT dura 7 días fijos).
 - No hay subida de archivos (fotos) a un bucket de Supabase Storage — la foto se manda como string base64 en `photo_url` (ya se envía a la API; antes se perdía en silencio al crear el reporte en modo conectado, ver `web/lib/reports-store.tsx`). Funciona, pero queda guardada como texto crudo en la tabla `report`, no ideal para producción.

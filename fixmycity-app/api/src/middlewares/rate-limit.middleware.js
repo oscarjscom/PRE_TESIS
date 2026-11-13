@@ -28,6 +28,19 @@ export const createReportLimiter = rateLimit({
   },
 });
 
+// Evita que alguien use "olvidé mi contraseña" para inundar de correos a una
+// cuenta ajena, o para medir por tiempo de respuesta qué correos existen.
+export const forgotPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: skipEnPruebas,
+  message: {
+    message: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
+  },
+});
+
 // /auth/consultar-dni es, en los hechos, un oráculo público "dame el nombre de
 // este DNI" (no pide contraseña). Va más estricto que authLimiter para que no
 // sirva para cosechar nombres en masa probando DNIs al voleo.

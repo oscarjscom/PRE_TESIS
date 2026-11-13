@@ -108,6 +108,14 @@ export function LoginView() {
             {loading ? "Verificando…" : "Entrar"}
             {!loading && <LogIn aria-hidden="true" />}
           </Button>
+          <p className="text-center text-sm">
+            <Link
+              href="/olvide-contrasena"
+              className="font-semibold text-brand underline-offset-4 hover:underline"
+            >
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </p>
         </form>
 
         <p className="mt-6 text-center text-sm text-fg-muted">
