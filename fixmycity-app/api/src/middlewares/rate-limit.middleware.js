@@ -1,4 +1,9 @@
 import rateLimit from "express-rate-limit";
+import { env } from "../config/env.js";
+
+// En las pruebas automatizadas muchas peticiones legítimas salen de la misma
+// "IP" en segundos: el límite no tiene nada que medir ahí, así que se desactiva.
+const skipEnPruebas = () => env.isTest;
 
 // Limita intentos de login/registro por IP para dificultar fuerza bruta de contraseñas.
 export const authLimiter = rateLimit({
@@ -6,6 +11,7 @@ export const authLimiter = rateLimit({
   limit: 20,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: skipEnPruebas,
   message: { message: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo." },
 });
 
@@ -16,6 +22,7 @@ export const createReportLimiter = rateLimit({
   limit: 10,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: skipEnPruebas,
   message: {
     message: "Alcanzaste el límite de reportes por hora. Inténtalo de nuevo más tarde.",
   },
@@ -29,6 +36,7 @@ export const dniLookupLimiter = rateLimit({
   limit: 8,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: skipEnPruebas,
   message: {
     message: "Demasiadas consultas de DNI. Espera unos minutos e inténtalo de nuevo.",
   },

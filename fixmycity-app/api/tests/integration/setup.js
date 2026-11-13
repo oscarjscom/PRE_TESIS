@@ -1,0 +1,46 @@
+import { config } from "dotenv";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+import { vi } from "vitest";
+import { DNI_NO_ENCONTRADO, DNI_RENIEC_CAIDO, NOMBRE_RENIEC_MOCK } from "./fixtures/constants.js";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+config({ path: resolve(__dirname, "../../.env.test") });
+
+// Las pruebas son de integración contra la base de datos real (el proyecto
+// Supabase de pruebas), pero NUNCA llaman a RENIEC ni a Nominatim de verdad:
+// son servicios de terceros, lentos y fuera de nuestro control. Se simulan
+// aquí para que las pruebas sean rápidas y deterministas.
+vi.mock("../../src/services/reniec.service.js", () => ({
+  consultarDni: vi.fn(async (dni) => {
+    if (dni === DNI_NO_ENCONTRADO) {
+      const err = new Error("DNI no encontrado en RENIEC");
+      err.status = 404;
+      throw err;
+    }
+    if (dni === DNI_RENIEC_CAIDO) {
+      const err = new Error("Servicio de RENIEC no disponible");
+      err.status = 503;
+      throw err;
+    }
+    return { fullName: NOMBRE_RENIEC_MOCK, documentNumber: dni };
+  }),
+  nombreCoincide: vi.fn((declarado, reniec) => {
+    const normalizar = (s) =>
+      String(s ?? "")
+        .trim()
+        .toUpperCase();
+    return normalizar(declarado) === normalizar(reniec);
+  }),
+}));
+
+// lat < -12.05 simula un punto fuera de Ate (ej. San Isidro); lat === -99
+// simula que el servicio de geocodificación falló (sin verificar).
+vi.mock("../../src/services/geocoding.service.js", () => ({
+  distritoDesdeCoordenadas: vi.fn(async (lat) => {
+    if (lat === -99) return null;
+    if (lat < -12.05) return { distrito: "San Isidro", provincia: "Lima", departamento: "Lima" };
+    return { distrito: "Ate", provincia: "Lima", departamento: "Lima" };
+  }),
+  esDistritoObjetivo: vi.fn((distrito) => distrito === "Ate"),
+}));

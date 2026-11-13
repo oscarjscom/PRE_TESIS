@@ -1,5 +1,9 @@
 # Guía de verificación de la API
 
+Esta guía es para probar a mano, con Bruno o curl. Para correr las pruebas
+automatizadas (Vitest + Supertest, contra un proyecto Supabase aparte solo
+para pruebas) ver `tests/integration/README.md`: `npm test`.
+
 Antes de empezar: levanta el servidor.
 ```sh
 cd fixmycity-app/api

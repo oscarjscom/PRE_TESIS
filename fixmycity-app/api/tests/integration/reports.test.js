@@ -1,0 +1,167 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import request from "supertest";
+import { app } from "../../src/app.js";
+import { ZONA_PRUEBA_ID } from "./fixtures/constants.js";
+import { crearVecino, loginAdmin } from "./helpers.js";
+
+let vecinoToken;
+let adminToken;
+
+beforeAll(async () => {
+  const vecino = await crearVecino();
+  vecinoToken = vecino.token;
+  adminToken = await loginAdmin();
+});
+
+async function crearReporte(overrides = {}) {
+  return request(app)
+    .post("/api/reports")
+    .set("Authorization", `Bearer ${vecinoToken}`)
+    .send({
+      category: "Bache",
+      zone_id: ZONA_PRUEBA_ID,
+      address: "Av. de prueba 123",
+      description: "Bache de prueba",
+      ...overrides,
+    });
+}
+
+describe("GET /api/reports", () => {
+  it("es pública, no necesita token", async () => {
+    const res = await request(app).get("/api/reports");
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+  });
+
+  it("GET /api/reports/:id devuelve 404 para un id inexistente", async () => {
+    const res = await request(app).get("/api/reports/00000000-0000-0000-0000-000000000000");
+    expect(res.status).toBe(404);
+  });
+});
+
+describe("POST /api/reports", () => {
+  it("rechaza la petición sin token", async () => {
+    const res = await request(app).post("/api/reports").send({ category: "Bache" });
+    expect(res.status).toBe(401);
+  });
+
+  it("rechaza a una cuenta administradora: solo vecinos crean reportes", async () => {
+    const res = await request(app)
+      .post("/api/reports")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ category: "Bache", zone_id: ZONA_PRUEBA_ID, address: "Av. de prueba 123" });
+    expect(res.status).toBe(403);
+  });
+
+  it("crea el reporte sin coordenadas: queda sin_gps", async () => {
+    const res = await crearReporte();
+    expect(res.status).toBe(201);
+    expect(res.body.verificacion_ubicacion).toBe("sin_gps");
+    expect(res.body.distrito_detectado).toBeNull();
+  });
+
+  it("dentro de Ate: queda dentro_jurisdiccion", async () => {
+    const res = await crearReporte({ lat: -12.02, lng: -76.91 });
+    expect(res.status).toBe(201);
+    expect(res.body.verificacion_ubicacion).toBe("dentro_jurisdiccion");
+    expect(res.body.distrito_detectado).toBe("Ate");
+  });
+
+  it("fuera de Ate: queda fuera_jurisdiccion, sin bloquear la creación", async () => {
+    const res = await crearReporte({ lat: -12.1, lng: -77.03 });
+    expect(res.status).toBe(201);
+    expect(res.body.verificacion_ubicacion).toBe("fuera_jurisdiccion");
+    expect(res.body.distrito_detectado).toBe("San Isidro");
+  });
+
+  it("si la geocodificación falla: queda sin_verificar", async () => {
+    const res = await crearReporte({ lat: -99, lng: -77.03 });
+    expect(res.status).toBe(201);
+    expect(res.body.verificacion_ubicacion).toBe("sin_verificar");
+  });
+});
+
+describe("PATCH /api/reports/:id/status", () => {
+  it("rechaza a un vecino: solo administradores cambian el estado", async () => {
+    const creado = await crearReporte();
+    const res = await request(app)
+      .patch(`/api/reports/${creado.body.id}/status`)
+      .set("Authorization", `Bearer ${vecinoToken}`)
+      .send({ status: "En proceso" });
+    expect(res.status).toBe(403);
+  });
+
+  it("un administrador cambia el estado y queda un status_event real", async () => {
+    const creado = await crearReporte();
+    const res = await request(app)
+      .patch(`/api/reports/${creado.body.id}/status`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ status: "En proceso" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe("En proceso");
+    const eventos = res.body.status_event ?? [];
+    expect(eventos.some((e) => e.status === "En proceso" && e.note === null)).toBe(true);
+  });
+});
+
+describe("POST /api/reports/:id/notes (avances)", () => {
+  it("rechaza una nota vacía", async () => {
+    const creado = await crearReporte();
+    const res = await request(app)
+      .post(`/api/reports/${creado.body.id}/notes`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ note: "   " });
+    expect(res.status).toBe(400);
+  });
+
+  it("rechaza una nota de más de 500 caracteres", async () => {
+    const creado = await crearReporte();
+    const res = await request(app)
+      .post(`/api/reports/${creado.body.id}/notes`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ note: "a".repeat(501) });
+    expect(res.status).toBe(400);
+  });
+
+  it("rechaza a un vecino: solo administradores agregan avances", async () => {
+    const creado = await crearReporte();
+    const res = await request(app)
+      .post(`/api/reports/${creado.body.id}/notes`)
+      .set("Authorization", `Bearer ${vecinoToken}`)
+      .send({ note: "Intento colado" });
+    expect(res.status).toBe(403);
+  });
+
+  it("responde 404 si el reporte no existe", async () => {
+    const res = await request(app)
+      .post("/api/reports/00000000-0000-0000-0000-000000000000/notes")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ note: "Un avance" });
+    expect(res.status).toBe(404);
+  });
+
+  it("agrega varios avances sin cambiar el estado del reporte", async () => {
+    const creado = await crearReporte();
+
+    const primero = await request(app)
+      .post(`/api/reports/${creado.body.id}/notes`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ note: "Ya mandamos personal." });
+    expect(primero.status).toBe(201);
+    expect(primero.body.status).toBe(creado.body.status);
+
+    const segundo = await request(app)
+      .post(`/api/reports/${creado.body.id}/notes`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ note: "Falta un día para el repuesto." });
+    expect(segundo.status).toBe(201);
+    expect(segundo.body.status).toBe(creado.body.status);
+
+    const notas = (segundo.body.status_event ?? []).filter((e) => e.note);
+    expect(notas).toHaveLength(2);
+    expect(notas.map((n) => n.note)).toEqual(
+      expect.arrayContaining(["Ya mandamos personal.", "Falta un día para el repuesto."]),
+    );
+  });
+});
