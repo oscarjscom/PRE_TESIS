@@ -11,6 +11,7 @@ export const env = {
   resetTokenExpiresInMinutes: Number(process.env.RESET_TOKEN_EXPIRES_IN_MINUTES) || 60,
   corsOrigin: process.env.CORS_ORIGIN || "http://localhost:3000",
   frontendUrl: process.env.FRONTEND_URL || "http://localhost:3000",
+  brevoApiKey: process.env.BREVO_API_KEY,
   smtpHost: process.env.SMTP_HOST,
   smtpPort: Number(process.env.SMTP_PORT) || 587,
   smtpUser: process.env.SMTP_USER,

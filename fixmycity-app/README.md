@@ -160,7 +160,7 @@ Renueva la sesión sin pedir la contraseña. Body: `{ "refreshToken": "..." }`. 
 Body: `{ "refreshToken": "..." }`. Revoca ese refresh token. Siempre `204`.
 
 #### `POST /api/auth/forgot-password`
-Body: `{ "email": "..." }`. Manda por SMTP un enlace `FRONTEND_URL/restablecer-contrasena?token=...` (vence en `RESET_TOKEN_EXPIRES_IN_MINUTES`, 60 por defecto). Responde **siempre** `200` con el mismo mensaje exista o no el correo, para no revelar qué cuentas existen. Límite: 5 pedidos por IP cada 15 min.
+Body: `{ "email": "..." }`. Manda por correo un enlace `FRONTEND_URL/restablecer-contrasena?token=...` (vence en `RESET_TOKEN_EXPIRES_IN_MINUTES`, 60 por defecto). El envío usa la API de Brevo por HTTPS si hay `BREVO_API_KEY` (recomendado: los hostings suelen bloquear SMTP); si no, SMTP (`SMTP_*`). `EMAIL_FROM` debe ser un remitente verificado en Brevo. Responde **siempre** `200` con el mismo mensaje exista o no el correo, para no revelar qué cuentas existen. Límite: 5 pedidos por IP cada 15 min.
 
 #### `POST /api/auth/reset-password`
 Body: `{ "token": "el del enlace", "password": "nueva, mínimo 8" }`. El enlace es de un solo uso. Al cambiar la clave se revocan todos los refresh tokens de la cuenta (cierra sesiones en otros dispositivos). Errores: `400` token inválido/vencido/usado o contraseña corta.
