@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ListChecks, UserCheck, UserPlus } from "lucide-react";
+import { COLOR_ESTADO } from "@/components/MapaOscuro";
 import { MuniShell } from "@/components/MuniShell";
 import { ReportPhoto } from "@/components/ReportPhoto";
 import { Button } from "@/components/ui/button";
-import { Badge, EmptyState, StatusBadge, URGENCY_TONE, cardClass } from "@/components/ui/kit";
+import { EmptyState } from "@/components/ui/kit";
+import { CATEGORIAS } from "@/lib/categorias";
 import { URGENCY_CRITERIA, type Report, type ReportUrgency } from "@/lib/reports";
 import { useReports } from "@/lib/reports-store";
 import { cn } from "@/lib/utils";
@@ -20,9 +22,15 @@ const statusRank: Record<Report["status"], number> = {
 };
 
 const franja: Record<ReportUrgency, string> = {
-  Alta: "before:bg-bad",
-  Media: "before:bg-warn",
-  Baja: "before:bg-ok",
+  Alta: "before:bg-[#ff6b5b]",
+  Media: "before:bg-[#ffb020]",
+  Baja: "before:bg-[#4ade80]",
+};
+
+const COLOR_URGENCIA: Record<ReportUrgency, string> = {
+  Alta: "bg-bad-soft text-bad",
+  Media: "bg-warn-soft text-warn",
+  Baja: "bg-ok-soft text-ok",
 };
 
 export function ColaPrioridadView() {
@@ -75,31 +83,42 @@ export function ColaPrioridadView() {
           No hay expedientes pendientes por asignar.
         </EmptyState>
       ) : (
-        <ol className="space-y-3">
+        <ol className="space-y-2.5">
           {queue.map((r, i) => {
             const urgency = r.urgency ?? "Media";
             const criterios = URGENCY_CRITERIA.filter(({ key }) => r.criteria?.includes(key));
+            const Icono = CATEGORIAS[r.category].icon;
             return (
               <li
                 key={r.id}
                 className={cn(
-                  cardClass,
-                  "relative flex flex-wrap items-center gap-4 overflow-hidden p-4 pl-5 before:absolute before:inset-y-0 before:left-0 before:w-1.5 sm:flex-nowrap",
+                  "relative flex flex-wrap items-center gap-4 overflow-hidden rounded-2xl border border-white/10 bg-[#1a1917] p-4 pl-5 before:absolute before:inset-y-0 before:left-0 before:w-1.5 sm:flex-nowrap",
                   franja[urgency],
                 )}
               >
-                <span className="w-6 shrink-0 text-center font-display text-lg font-extrabold text-fg-subtle">
+                <span
+                  className={cn(
+                    "grid size-9 shrink-0 place-items-center rounded-full font-display text-sm font-extrabold",
+                    i < 3 ? "bg-sun text-[#1c1a17]" : "bg-white/[0.06] text-white/60",
+                  )}
+                  aria-label={`Puesto ${i + 1}`}
+                >
                   {i + 1}
                 </span>
-                <ReportPhoto report={r} className="size-14 shrink-0" />
+                <span className="relative shrink-0">
+                  <ReportPhoto report={r} className="size-14" />
+                  <span className="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full bg-[#f3f1ed] text-[#1c1a17] ring-2 ring-[#1a1917]">
+                    <Icono aria-hidden="true" className="size-3.5" strokeWidth={2.4} />
+                  </span>
+                </span>
                 <div className="min-w-0 flex-1 basis-56">
                   <Link
-                    href={`/reporte/${r.id}`}
-                    className="block truncate rounded text-[15px] font-semibold hover:text-brand focus-ring"
+                    href={`/municipalidad?id=${encodeURIComponent(r.id)}`}
+                    className="block truncate rounded text-[15px] font-semibold text-white hover:text-sun focus-ring"
                   >
                     {r.address}
                   </Link>
-                  <p className="mt-0.5 truncate text-xs text-fg-subtle">
+                  <p className="mt-0.5 truncate text-xs text-white/50">
                     <span className="font-mono">{r.code}</span> · {r.category} · {r.zone} · {r.timeAgo}
                   </p>
                   <ul
@@ -107,27 +126,31 @@ export function ColaPrioridadView() {
                     aria-label="Criterios de urgencia detectados"
                   >
                     {criterios.map(({ key, label }) => (
-                      <li key={key}>
-                        <Badge tone="neutral" className="px-2 py-0.5 font-medium">
-                          {label}
-                        </Badge>
+                      <li
+                        key={key}
+                        className="rounded-full border border-white/12 bg-white/[0.04] px-2 py-0.5 text-xs font-medium text-white/80"
+                      >
+                        {label}
                       </li>
                     ))}
                     {criterios.length === 0 && (
-                      <li className="text-xs text-fg-subtle">Sin criterios de riesgo</li>
+                      <li className="text-xs text-white/45">Sin criterios de riesgo</li>
                     )}
                     {r.correction && (
-                      <li>
-                        <Badge tone="warn" className="px-2 py-0.5">
-                          <UserCheck aria-hidden="true" className="size-3" /> Corregida
-                        </Badge>
+                      <li className="inline-flex items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn">
+                        <UserCheck aria-hidden="true" className="size-3" /> Corregida
                       </li>
                     )}
                   </ul>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  <Badge tone={URGENCY_TONE[urgency]}>Urgencia {urgency.toLowerCase()}</Badge>
-                  <StatusBadge status={r.status} />
+                  <span className={cn("rounded-full px-2.5 py-1 text-xs font-semibold", COLOR_URGENCIA[urgency])}>
+                    Urgencia {urgency.toLowerCase()}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-white/85">
+                    <span className="size-2 rounded-full" style={{ background: COLOR_ESTADO[r.status] }} />
+                    {r.status}
+                  </span>
                 </div>
                 <Button
                   type="button"
@@ -135,7 +158,11 @@ export function ColaPrioridadView() {
                   variant={r.status === "En proceso" ? "secondary" : "default"}
                   onClick={() => void assign(r)}
                   disabled={r.status === "En proceso" || assigning !== null}
-                  className="shrink-0"
+                  className={cn(
+                    "shrink-0",
+                    r.status !== "En proceso" &&
+                      "border-2 border-[#1c1a17] bg-sun text-[#1c1a17] shadow-[3px_3px_0_0_rgba(243,241,237,0.85)] hover:bg-sun",
+                  )}
                 >
                   <UserPlus aria-hidden="true" />
                   {assigning === r.id

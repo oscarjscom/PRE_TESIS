@@ -13,11 +13,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { NOMBRE_CORTO } from "@/components/ChipsCategoria";
+import { COLOR_ESTADO } from "@/components/MapaOscuro";
 import { MuniShell } from "@/components/MuniShell";
-import { Badge, Callout, cardClass } from "@/components/ui/kit";
+import { Badge, Callout } from "@/components/ui/kit";
 import { CATEGORIAS } from "@/lib/categorias";
 import { reportTime } from "@/lib/fechas";
-import { ALL_CATEGORIES, type Report } from "@/lib/reports";
+import { ALL_CATEGORIES, ALL_STATUSES, type Report } from "@/lib/reports";
 import { parseStamp, useReports } from "@/lib/reports-store";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +36,10 @@ const demoWeeklyTrend = [
 
 const DAY = 864e5;
 
+// Tarjeta oscura del panel municipal y color de los gráficos (amarillo de la marca).
+const cardClass = "rounded-2xl border border-white/10 bg-[#1a1917]";
+const SOL = "#ffc21a";
+
 function rate(list: Report[]) {
   if (list.length === 0) return 0;
   return Math.round((list.filter((r) => r.status === "Resuelto").length / list.length) * 100);
@@ -46,7 +52,7 @@ const tooltipStyle = {
   borderRadius: 12,
   fontSize: 13,
   color: "var(--fg)",
-  boxShadow: "0 10px 28px -16px rgb(15 27 51 / 0.3)",
+  boxShadow: "0 10px 28px -16px rgb(28 26 23 / 0.3)",
 };
 const ejes = { stroke: "var(--fg-subtle)", fontSize: 12, tickLine: false, axisLine: false } as const;
 
@@ -134,6 +140,16 @@ export function AnaliticasView() {
 
   const { total, resolutionRate, prevTotal, prevRate } = period;
 
+  // Resúmenes simples con los mismos reportes (solo lectura).
+  const porEstado = ALL_STATUSES.map((estado) => ({
+    estado,
+    total: reports.filter((r) => r.status === estado).length,
+  }));
+  const porTipo = ALL_CATEGORIES.map((categoria) => ({
+    categoria,
+    total: reports.filter((r) => r.category === categoria).length,
+  })).sort((a, b) => b.total - a.total);
+
   return (
     <MuniShell
       title="Analíticas"
@@ -151,16 +167,69 @@ export function AnaliticasView() {
             {live ? "Reportes de los últimos 30 días" : "Reportes de este periodo"}
           </p>
           <div className="mt-2 flex flex-wrap items-end gap-3">
-            <p className="font-display text-4xl font-extrabold leading-none">{total}</p>
+            <p className="font-display text-4xl font-extrabold leading-none text-white">{total}</p>
             <Tendencia diff={total - prevTotal} sufijo=" vs. periodo anterior" />
           </div>
         </section>
         <section className={cn(cardClass, "p-5")}>
           <p className="text-sm text-fg-muted">Tasa de resolución</p>
           <div className="mt-2 flex flex-wrap items-end gap-3">
-            <p className="font-display text-4xl font-extrabold leading-none">{resolutionRate}%</p>
+            <p className="font-display text-4xl font-extrabold leading-none text-sun">{resolutionRate}%</p>
             <Tendencia diff={resolutionRate - prevRate} sufijo=" pp vs. periodo anterior" />
           </div>
+        </section>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <section className={cn(cardClass, "p-5")} aria-labelledby="por-estado">
+          <h2 id="por-estado" className="text-base font-bold">
+            Reportes por estado
+          </h2>
+          {reports.length > 0 && (
+            <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+              {porEstado.map((e) =>
+                e.total > 0 ? (
+                  <span
+                    key={e.estado}
+                    style={{ width: `${(e.total / reports.length) * 100}%`, background: COLOR_ESTADO[e.estado] }}
+                  />
+                ) : null,
+              )}
+            </div>
+          )}
+          <ul className="mt-4 grid grid-cols-2 gap-2.5">
+            {porEstado.map((e) => (
+              <li key={e.estado} className="flex items-center gap-2 text-sm">
+                <span className="size-2.5 rounded-full" style={{ background: COLOR_ESTADO[e.estado] }} />
+                <span className="flex-1 text-white/75">{e.estado}</span>
+                <span className="font-mono font-semibold text-white">{e.total}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className={cn(cardClass, "p-5")} aria-labelledby="por-tipo">
+          <h2 id="por-tipo" className="text-base font-bold">
+            Reportes por tipo de problema
+          </h2>
+          <ul className="mt-4 space-y-2.5">
+            {porTipo.map(({ categoria, total: n }) => {
+              const Icono = CATEGORIAS[categoria].icon;
+              const max = Math.max(1, ...porTipo.map((t) => t.total));
+              return (
+                <li key={categoria} className="flex items-center gap-3 text-sm">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#f3f1ed] text-[#1c1a17]">
+                    <Icono aria-hidden="true" className="size-3.5" strokeWidth={2.4} />
+                  </span>
+                  <span className="w-20 shrink-0 text-white/75">{NOMBRE_CORTO[categoria]}</span>
+                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+                    <span className="block h-full rounded-full bg-sun" style={{ width: `${(n / max) * 100}%` }} />
+                  </span>
+                  <span className="w-6 text-right font-mono font-semibold text-white">{n}</span>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       </div>
 
@@ -177,9 +246,9 @@ export function AnaliticasView() {
                 <Line
                   type="monotone"
                   dataKey="reportes"
-                  stroke="var(--brand)"
+                  stroke={SOL}
                   strokeWidth={2.5}
-                  dot={{ r: 3.5, fill: "var(--brand)", strokeWidth: 0 }}
+                  dot={{ r: 3.5, fill: SOL, strokeWidth: 0 }}
                   activeDot={{ r: 5 }}
                 />
               </LineChart>
@@ -200,7 +269,7 @@ export function AnaliticasView() {
                   itemStyle={{ color: "var(--fg)" }}
                   cursor={{ fill: "var(--surface-2)" }}
                 />
-                <Bar dataKey="total" fill="var(--brand)" radius={[6, 6, 0, 0]} maxBarSize={48} />
+                <Bar dataKey="total" fill={SOL} radius={[6, 6, 0, 0]} maxBarSize={48} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -214,8 +283,8 @@ export function AnaliticasView() {
             const Icono = CATEGORIAS[category].icon;
             return (
               <li key={category} className="flex items-center gap-3 py-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-2 text-fg-muted">
-                  <Icono aria-hidden="true" className="size-4" />
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#f3f1ed] text-[#1c1a17]">
+                  <Icono aria-hidden="true" className="size-4" strokeWidth={2.3} />
                 </span>
                 <span className="min-w-0 flex-1 text-sm font-semibold">{category}</span>
                 <span className="text-xs text-fg-subtle">

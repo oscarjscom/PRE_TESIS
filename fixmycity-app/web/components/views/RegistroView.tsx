@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Loader2, Pencil, ShieldCheck, UserPlus } from "lucide-react";
+import { Eye, EyeOff, Loader2, Pencil, ShieldCheck, UserPlus } from "lucide-react";
 import { DataNotice } from "@/components/DataNotice";
+import { BOTON_ACCESO, ListaChecks, MarcoAcceso } from "@/components/MarcoAcceso";
 import { SiteShell } from "@/components/SiteShell";
 import { Button } from "@/components/ui/button";
-import { Callout, Field, cardClass, inputClass } from "@/components/ui/kit";
+import { Callout, Field, inputClass } from "@/components/ui/kit";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { readNextPath } from "@/lib/navegacion";
@@ -38,6 +39,7 @@ export function RegistroView() {
   const [error, setError] = useState<string | null>(null);
   const [dniLookup, setDniLookup] = useState<DniLookup>("idle");
   const [nameEditable, setNameEditable] = useState(true);
+  const [verClave, setVerClave] = useState(false);
   const lastLookedUpDni = useRef<string | null>(null);
 
   useEffect(() => {
@@ -136,162 +138,265 @@ export function RegistroView() {
       "No pudimos consultar RENIEC ahora. Escribe tu nombre y verifica tu identidad después, desde tu perfil.",
   }[dniLookup];
 
+  // Lo que pide la municipalidad, marcado a medida que el vecino llena el formulario
+  // (solo visual: la validación real es la de handleSubmit y la del backend).
+  const claveLista = form.password.length >= MIN_PASSWORD;
+  const claveIgual = claveLista && form.password === form.confirm;
+  const requisitos = [
+    {
+      texto: "DNI validado con RENIEC",
+      etiqueta: "Recomendado",
+      detalle: "Confirma que eres vecino real de Ate. No guardamos tu DNI, solo el resultado.",
+      hecho: dniLookup === "found",
+    },
+    { texto: "Nombre completo", detalle: "Como figura en tu DNI.", hecho: form.name.trim().length >= 3 },
+    {
+      texto: "Correo electrónico",
+      detalle: "Para entrar a tu cuenta y recibir avisos.",
+      hecho: /\S+@\S+\.\S+/.test(form.email.trim()),
+    },
+    {
+      texto: "Celular",
+      etiqueta: "Opcional",
+      detalle: "Por si la municipalidad necesita ubicarte.",
+      hecho: form.phone.replace(/\D/g, "").length >= 9,
+    },
+    { texto: "Contraseña segura", detalle: `Al menos ${MIN_PASSWORD} caracteres.`, hecho: claveIgual },
+  ];
+  const listos = requisitos.filter((r) => r.hecho).length;
+
+  const titulo = (n: number, texto: string) => (
+    <p className="mb-3 flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/50">
+      <span className="grid size-6 place-items-center rounded-full bg-sun text-xs font-bold text-[#1c1a17]">{n}</span>
+      {texto}
+    </p>
+  );
+
   return (
     <SiteShell>
-      <main className="mx-auto w-full max-w-md animate-rise px-4 py-10 sm:px-6 md:py-14">
-        <div className="text-center">
-          <h1 className="text-3xl font-extrabold">Crear cuenta</h1>
-          <p className="mt-2 text-[15px] text-fg-muted">
-            Con tu cuenta de vecino envías reportes y recibes avisos de su avance.
+      <MarcoAcceso
+        titulo="Crear cuenta"
+        descripcion="Con tu cuenta de vecino envías reportes y recibes avisos de su avance."
+        aviso={
+          sinServidor ? (
+            <Callout tone="warn">
+              Esta es una versión de demostración, sin servidor de cuentas: no se puede crear una cuenta.
+              Para probarlo con usuarios, la app debe estar conectada a la API.
+            </Callout>
+          ) : (
+            <DataNotice className="mb-0" />
+          )
+        }
+        pie={
+          <p>
+            ¿Ya tienes cuenta?{" "}
+            <Link href={loginHref} className="font-semibold text-sun underline-offset-4 hover:underline">
+              Inicia sesión
+            </Link>
           </p>
-        </div>
-
-        {sinServidor ? (
-          <Callout tone="warn" className="mt-6">
-            Esta es una versión de demostración, sin servidor de cuentas: no se puede crear una cuenta.
-            Para probarlo con usuarios, la app debe estar conectada a la API.
-          </Callout>
-        ) : (
-          <DataNotice className="mt-6" />
-        )}
-
-        <form onSubmit={handleSubmit} className={cn(cardClass, "mt-6 space-y-4 p-5 sm:p-6")} noValidate>
-          <Field
-            id="reg-dni"
-            label="DNI"
-            optional
-            hint={ayudaDni}
-            error={
-              dniLookup === "not_found"
-                ? "No encontramos ese DNI en RENIEC. Revísalo, o escribe tu nombre a mano."
-                : null
-            }
-          >
-            <div className="relative">
-              <input
-                id="reg-dni"
-                inputMode="numeric"
-                maxLength={8}
-                value={form.dni}
-                onChange={(e) => update("dni", e.target.value.replace(/\D/g, ""))}
-                placeholder="8 dígitos"
-                aria-invalid={dniLookup === "not_found"}
-                className={cn(inputClass, "pr-10 font-mono tracking-[0.18em]")}
-              />
-              {dniLookup === "loading" && (
-                <Loader2
-                  aria-hidden="true"
-                  className="absolute right-3 top-1/2 size-5 -translate-y-1/2 animate-spin text-fg-subtle"
-                />
-              )}
-              {dniLookup === "found" && (
-                <ShieldCheck
-                  aria-hidden="true"
-                  className="absolute right-3 top-1/2 size-5 -translate-y-1/2 text-ok"
-                />
-              )}
-            </div>
-            {dniLookup === "found" && (
-              <p className="mt-1.5 text-[13px] font-medium text-ok">Nombre verificado con RENIEC.</p>
-            )}
-          </Field>
-
+        }
+        lateral={
           <div>
-            <div className="mb-1.5 flex items-baseline justify-between">
-              <label htmlFor="reg-nombre" className="text-sm font-semibold">
-                Nombre completo
-              </label>
-              {!nameEditable && (
-                <button
-                  type="button"
-                  onClick={() => setNameEditable(true)}
-                  className="inline-flex items-center gap-1 rounded text-xs font-semibold text-brand underline-offset-4 hover:underline focus-ring"
-                >
-                  <Pencil aria-hidden="true" className="size-3" /> Editar
-                </button>
-              )}
+            <p className="font-bloque text-xl leading-tight text-[#f3f1ed] sm:text-2xl">
+              Vecino de Ate <span className="text-sun">verificado</span>
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-white/60">
+              Esto es lo que pide la Municipalidad de Ate para registrarte. Se va marcando mientras llenas tus
+              datos.
+            </p>
+            <div className="mt-5 flex items-center gap-3">
+              <div
+                className="h-2 flex-1 overflow-hidden rounded-full bg-white/10"
+                role="progressbar"
+                aria-label="Datos completos"
+                aria-valuemin={0}
+                aria-valuemax={requisitos.length}
+                aria-valuenow={listos}
+              >
+                <div
+                  className="h-full rounded-full bg-[#4ade80] transition-[width] duration-300"
+                  style={{ width: `${(listos / requisitos.length) * 100}%` }}
+                />
+              </div>
+              <span className="font-mono text-xs text-white/60">
+                {listos}/{requisitos.length}
+              </span>
             </div>
-            <input
-              id="reg-nombre"
-              required
-              autoComplete="name"
-              readOnly={!nameEditable}
-              value={form.name}
-              onChange={(e) => update("name", e.target.value)}
-              placeholder="Nombre y apellido"
-              className={cn(inputClass, !nameEditable && "bg-surface-2")}
-            />
+            <ListaChecks items={requisitos} className="mt-6" />
+            <p className="mt-7 rounded-xl border border-white/10 bg-[#141311]/80 px-4 py-3 text-[13px] leading-relaxed text-white/60">
+              Tu nombre y tus datos no se publican. En el mapa solo se muestran el problema, la ubicación y su
+              estado.
+            </p>
           </div>
+        }
+      >
+        <form onSubmit={handleSubmit} className="space-y-7" noValidate>
+          {/* 1 · Identidad */}
+          <fieldset>
+            <legend className="sr-only">Identidad</legend>
+            {titulo(1, "Identidad")}
+            <div className="space-y-4">
+              <Field
+                id="reg-dni"
+                label="DNI"
+                optional
+                hint={ayudaDni}
+                error={
+                  dniLookup === "not_found"
+                    ? "No encontramos ese DNI en RENIEC. Revísalo, o escribe tu nombre a mano."
+                    : null
+                }
+              >
+                <div className="relative">
+                  <input
+                    id="reg-dni"
+                    inputMode="numeric"
+                    maxLength={8}
+                    value={form.dni}
+                    onChange={(e) => update("dni", e.target.value.replace(/\D/g, ""))}
+                    placeholder="8 dígitos"
+                    aria-invalid={dniLookup === "not_found"}
+                    className={cn(inputClass, "pr-10 font-mono tracking-[0.18em]")}
+                  />
+                  {dniLookup === "loading" && (
+                    <Loader2
+                      aria-hidden="true"
+                      className="absolute right-3 top-1/2 size-5 -translate-y-1/2 animate-spin text-fg-subtle"
+                    />
+                  )}
+                  {dniLookup === "found" && (
+                    <ShieldCheck
+                      aria-hidden="true"
+                      className="absolute right-3 top-1/2 size-5 -translate-y-1/2 text-ok"
+                    />
+                  )}
+                </div>
+                {dniLookup === "found" && (
+                  <p className="mt-1.5 text-[13px] font-medium text-ok">Nombre verificado con RENIEC.</p>
+                )}
+              </Field>
 
-          <Field id="reg-cel" label="Celular" optional>
-            <input
-              id="reg-cel"
-              type="tel"
-              autoComplete="tel"
-              value={form.phone}
-              onChange={(e) => update("phone", e.target.value)}
-              placeholder="999 999 999"
-              className={inputClass}
-            />
-          </Field>
-          <Field id="reg-email" label="Correo electrónico">
-            <input
-              id="reg-email"
-              type="email"
-              required
-              autoComplete="email"
-              value={form.email}
-              onChange={(e) => update("email", e.target.value)}
-              placeholder="tu@correo.com"
-              className={inputClass}
-            />
-          </Field>
-          <Field id="reg-pass" label="Contraseña" hint={`Al menos ${MIN_PASSWORD} caracteres.`}>
-            <input
-              id="reg-pass"
-              type="password"
-              required
-              autoComplete="new-password"
-              minLength={MIN_PASSWORD}
-              value={form.password}
-              onChange={(e) => update("password", e.target.value)}
-              className={inputClass}
-            />
-          </Field>
-          <Field id="reg-pass2" label="Repite la contraseña">
-            <input
-              id="reg-pass2"
-              type="password"
-              required
-              autoComplete="new-password"
-              value={form.confirm}
-              onChange={(e) => update("confirm", e.target.value)}
-              className={inputClass}
-            />
-          </Field>
+              <div>
+                <div className="mb-1.5 flex items-baseline justify-between">
+                  <label htmlFor="reg-nombre" className="text-sm font-semibold">
+                    Nombre completo
+                  </label>
+                  {!nameEditable && (
+                    <button
+                      type="button"
+                      onClick={() => setNameEditable(true)}
+                      className="inline-flex items-center gap-1 rounded text-xs font-semibold text-sun underline-offset-4 hover:underline focus-ring"
+                    >
+                      <Pencil aria-hidden="true" className="size-3" /> Editar
+                    </button>
+                  )}
+                </div>
+                <input
+                  id="reg-nombre"
+                  required
+                  autoComplete="name"
+                  readOnly={!nameEditable}
+                  value={form.name}
+                  onChange={(e) => update("name", e.target.value)}
+                  placeholder="Nombre y apellido"
+                  className={cn(inputClass, !nameEditable && "bg-surface-2")}
+                />
+              </div>
+            </div>
+          </fieldset>
+
+          {/* 2 · Contacto */}
+          <fieldset>
+            <legend className="sr-only">Contacto</legend>
+            {titulo(2, "Contacto")}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field id="reg-cel" label="Celular" optional>
+                <input
+                  id="reg-cel"
+                  type="tel"
+                  autoComplete="tel"
+                  value={form.phone}
+                  onChange={(e) => update("phone", e.target.value)}
+                  placeholder="999 999 999"
+                  className={inputClass}
+                />
+              </Field>
+              <Field id="reg-email" label="Correo electrónico">
+                <input
+                  id="reg-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={form.email}
+                  onChange={(e) => update("email", e.target.value)}
+                  placeholder="tu@correo.com"
+                  className={inputClass}
+                />
+              </Field>
+            </div>
+          </fieldset>
+
+          {/* 3 · Seguridad */}
+          <fieldset>
+            <legend className="sr-only">Seguridad</legend>
+            {titulo(3, "Seguridad")}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field id="reg-pass" label="Contraseña">
+                <div className="relative">
+                  <input
+                    id="reg-pass"
+                    type={verClave ? "text" : "password"}
+                    required
+                    autoComplete="new-password"
+                    minLength={MIN_PASSWORD}
+                    value={form.password}
+                    onChange={(e) => update("password", e.target.value)}
+                    className={cn(inputClass, "pr-11")}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setVerClave((v) => !v)}
+                    aria-label={verClave ? "Ocultar contraseñas" : "Mostrar contraseñas"}
+                    aria-pressed={verClave}
+                    className="absolute right-1.5 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-white/55 hover:text-white focus-ring"
+                  >
+                    {verClave ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+                  </button>
+                </div>
+              </Field>
+              <Field id="reg-pass2" label="Repite la contraseña">
+                <input
+                  id="reg-pass2"
+                  type={verClave ? "text" : "password"}
+                  required
+                  autoComplete="new-password"
+                  value={form.confirm}
+                  onChange={(e) => update("confirm", e.target.value)}
+                  className={inputClass}
+                />
+              </Field>
+            </div>
+            <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px]" aria-live="polite">
+              <li className={claveLista ? "text-ok" : "text-white/50"}>
+                {claveLista ? "✓" : "•"} Al menos {MIN_PASSWORD} caracteres
+              </li>
+              <li className={claveIgual ? "text-ok" : "text-white/50"}>
+                {claveIgual ? "✓" : "•"} Las dos contraseñas coinciden
+              </li>
+            </ul>
+          </fieldset>
 
           {error && (
             <p role="alert" className="rounded-lg bg-bad-soft px-3.5 py-2.5 text-sm font-medium text-bad">
               {error}
             </p>
           )}
-          <Button type="submit" size="lg" disabled={loading || sinServidor} className="w-full">
+          <Button type="submit" size="lg" disabled={loading || sinServidor} className={cn(BOTON_ACCESO, "h-12")}>
             {loading ? "Creando cuenta…" : "Crear cuenta"}
             {!loading && <UserPlus aria-hidden="true" />}
           </Button>
-          <p className="text-[13px] leading-relaxed text-fg-subtle">
-            Tu nombre y tus datos no se publican. En el mapa solo se muestran el problema, la
-            ubicación y su estado.
-          </p>
         </form>
-
-        <p className="mt-6 text-center text-sm text-fg-muted">
-          ¿Ya tienes cuenta?{" "}
-          <Link href={loginHref} className="font-semibold text-brand underline-offset-4 hover:underline">
-            Inicia sesión
-          </Link>
-        </p>
-      </main>
+      </MarcoAcceso>
     </SiteShell>
   );
 }

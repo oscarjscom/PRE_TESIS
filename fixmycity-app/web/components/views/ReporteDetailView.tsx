@@ -2,12 +2,18 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, FileX2, MessageSquareText, TriangleAlert } from "lucide-react";
-import { LocationPreviewMap } from "@/components/LocationPreviewMap";
+import { Check, FileX2, MapPinOff, MessageSquareText, TriangleAlert } from "lucide-react";
+import { NOMBRE_CORTO } from "@/components/ChipsCategoria";
+import { COLOR_ESTADO } from "@/components/MapaOscuro";
+import { MapaPuntoOscuro } from "@/components/MapaPuntoOscuro";
 import { ReportPhoto } from "@/components/ReportPhoto";
 import { SiteShell } from "@/components/SiteShell";
+import { useReportesNuevos } from "@/components/reportes-vistos";
 import { Button } from "@/components/ui/button";
-import { Badge, EmptyState, StatusBadge, UrgencyBadge, cardClass } from "@/components/ui/kit";
+import { EmptyState } from "@/components/ui/kit";
+import { useAuth } from "@/lib/auth";
+import { CATEGORIAS } from "@/lib/categorias";
+import { formatStamp } from "@/lib/fechas";
 import { ALL_STATUSES, type Report, type ReportStatus } from "@/lib/reports";
 import { useReports } from "@/lib/reports-store";
 import { cn } from "@/lib/utils";
@@ -16,6 +22,8 @@ type LoadState = "buscando" | "listo" | "no-encontrado" | "error";
 
 export function ReporteDetailView({ id }: { id: string }) {
   const { reports, mode, fetchReport } = useReports();
+  const { session } = useAuth();
+  const { marcarVisto } = useReportesNuevos();
   const inStore = reports.find((r) => r.id === id || r.code === id) ?? null;
   const [fetched, setFetched] = useState<Report | null>(null);
   const [state, setState] = useState<LoadState>("buscando");
@@ -46,6 +54,11 @@ export function ReporteDetailView({ id }: { id: string }) {
 
   const report = inStore ?? fetched;
 
+  // Al abrir un reporte propio, deja de contar como novedad en "Mis reportes".
+  useEffect(() => {
+    if (report && session && report.reporterId === session.user.id) marcarVisto(report);
+  }, [report, session, marcarVisto]);
+
   if (!report) {
     const loading = state === "buscando" || mode === "cargando";
     return (
@@ -69,7 +82,7 @@ export function ReporteDetailView({ id }: { id: string }) {
                     : `El reporte ${id} no existe.`}
                 </p>
                 <Button asChild size="sm" className="mt-4">
-                  <Link href="/ciudadano">Volver a mis reportes</Link>
+                  <Link href="/mis-reportes">Volver a mis reportes</Link>
                 </Button>
               </>
             )}
@@ -84,161 +97,232 @@ export function ReporteDetailView({ id }: { id: string }) {
   history.forEach((h) => doneMap.set(h.status, h.date));
   const timeline = ALL_STATUSES.filter((s) => s !== "Vencido" || doneMap.has("Vencido"));
   const fueraDeAte = report.verificacionUbicacion === "fuera_jurisdiccion";
+  // Solo es "Mis reportes" si el reporte lo hizo el vecino con sesión.
+  const esMio = Boolean(session && report.reporterId && report.reporterId === session.user.id);
+  const Icono = CATEGORIAS[report.category].icon;
+  // Fecha y hora en que se hizo el reporte.
+  const creado = report.createdAt ? new Date(report.createdAt) : null;
+  const fechaHora =
+    creado && !Number.isNaN(creado.getTime())
+      ? formatStamp(creado)
+      : (history[0]?.date ?? report.date ?? "Sin fecha registrada");
 
-  const fila = "flex items-start justify-between gap-6 py-3";
+  const fila = "flex items-start justify-between gap-6 px-4 py-3";
 
   return (
     <SiteShell>
-      <main className="mx-auto w-full max-w-5xl animate-rise px-4 py-8 sm:px-6 md:py-10">
+      <main className="mx-auto w-full max-w-6xl animate-rise px-4 py-8 sm:px-6 md:py-10">
         <Link
-          href="/ciudadano"
+          href={esMio ? "/mis-reportes" : "/#mapa"}
           className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-fg-muted hover:text-fg focus-ring"
         >
-          <ArrowLeft aria-hidden="true" className="size-4" /> Mis reportes
+          {esMio ? "Mis reportes" : "Volver al mapa de reportes"}
         </Link>
 
-        <header className="mb-6 mt-4 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-sm font-semibold text-brand">{report.code}</p>
-            <h1 className="mt-1 text-[28px] font-extrabold leading-tight sm:text-[32px]">
-              {report.category}
-            </h1>
-            <p className="mt-1 text-[15px] text-fg-muted">{report.address}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <StatusBadge status={report.status} className="px-3 py-1.5 text-sm" />
-            {report.urgency && (
-              <UrgencyBadge urgency={report.urgency} className="px-3 py-1.5 text-sm" />
-            )}
-          </div>
-        </header>
-
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
-          <div className="space-y-5">
-            <section className={cn(cardClass, "p-4 sm:p-5")}>
-              <ReportPhoto report={report} className="aspect-video w-full" caption />
-              {report.description && (
-                <blockquote className="mt-4 border-l-2 border-brand pl-4 text-[15px] leading-relaxed text-fg">
-                  {report.description}
-                </blockquote>
+        {/* Ventana del reporte: misma estética que la pantalla de reportar. */}
+        <article
+          aria-labelledby="titulo-reporte"
+          className="zona-oscura mt-4 overflow-hidden rounded-[28px] border border-white/10 bg-[#121110] text-white shadow-[0_30px_80px_-30px_rgba(0,0,0,0.65)]"
+        >
+          {/* Encabezado */}
+          <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 bg-[#161513] px-5 py-4 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#f3f1ed] text-[#1c1a17] ring-4 ring-sun/25">
+                <Icono aria-hidden="true" className="size-6" strokeWidth={2.2} />
+              </span>
+              <div className="min-w-0">
+                <p className="font-mono text-xs font-semibold text-sun">{report.code}</p>
+                <h1 id="titulo-reporte" className="text-2xl font-extrabold leading-tight sm:text-[28px]">
+                  {report.category}
+                </h1>
+                <p className="truncate text-sm text-white/60">{report.address}</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-semibold">
+                <span className="size-2 rounded-full" style={{ background: COLOR_ESTADO[report.status] }} />
+                {report.status}
+              </span>
+              {report.urgency && (
+                <span
+                  className={cn(
+                    "inline-flex items-center rounded-full px-3 py-1.5 text-sm font-semibold",
+                    report.urgency === "Alta"
+                      ? "bg-bad-soft text-bad"
+                      : report.urgency === "Media"
+                        ? "bg-warn-soft text-warn"
+                        : "bg-ok-soft text-ok",
+                  )}
+                >
+                  Urgencia {report.urgency.toLowerCase()}
+                </span>
               )}
-            </section>
+            </div>
+          </header>
 
-            <section className={cn(cardClass, "px-5 py-2")} aria-label="Datos del reporte">
-              <dl className="divide-y divide-line text-sm">
-                <div className={fila}>
-                  <dt className="text-fg-muted">Zona</dt>
-                  <dd className="text-right font-semibold">{report.zone}</dd>
+          <div className="flex flex-col md:flex-row">
+            {/* Panel de datos */}
+            <div className="space-y-6 bg-[#161513] px-5 py-6 sm:px-6 md:w-[440px] md:shrink-0 md:border-r md:border-white/10">
+              <section aria-label="Foto y descripción" className="space-y-4">
+                <ReportPhoto report={report} className="aspect-video w-full" caption />
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/50">
+                    Comentario del vecino
+                  </p>
+                  <blockquote className="mt-2 border-l-2 border-sun pl-4 text-[15px] leading-relaxed text-white/90">
+                    {report.description?.trim() || "El vecino no dejó un comentario."}
+                  </blockquote>
                 </div>
-                {fueraDeAte && (
+              </section>
+
+              <section aria-labelledby="seguimiento">
+                <h2 id="seguimiento" className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/50">
+                  Seguimiento
+                </h2>
+                <ol className="mt-4">
+                  {timeline.map((s, i) => {
+                    const date = doneMap.get(s);
+                    const isCurrent = report.status === s;
+                    const note = history.find((h) => h.status === s)?.note;
+                    const ultimo = i === timeline.length - 1;
+                    return (
+                      <li key={s} className="grid grid-cols-[2rem_1fr] gap-x-3.5">
+                        <div aria-hidden="true" className="flex flex-col items-center">
+                          <span
+                            className={cn(
+                              "grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold",
+                              isCurrent
+                                ? "bg-sun text-[#1c1a17] ring-4 ring-sun/20"
+                                : date
+                                  ? "bg-[#4ade80] text-[#0f2f25]"
+                                  : "text-white/40 ring-1 ring-white/15",
+                            )}
+                          >
+                            {date ? <Check className="size-4" strokeWidth={3} /> : i + 1}
+                          </span>
+                          {!ultimo && (
+                            <span
+                              className={cn(
+                                "my-1.5 min-h-5 w-0.5 flex-1 rounded-full",
+                                date ? "bg-[#4ade80]/70" : "bg-white/10",
+                              )}
+                            />
+                          )}
+                        </div>
+                        <div className={cn("min-w-0 pt-1", !ultimo && "pb-5")}>
+                          <p className={cn("text-[15px] font-semibold", !date && "text-white/45")}>
+                            {s}
+                            {isCurrent && <span className="ml-2 text-xs font-semibold text-sun">Estado actual</span>}
+                          </p>
+                          <p className="text-xs text-white/50">{date ?? "Pendiente"}</p>
+                          {note && <p className="mt-1 text-[13px] text-white/70">{note}</p>}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+
+              {report.avances && report.avances.length > 0 && (
+                <section aria-labelledby="avances">
+                  <h2
+                    id="avances"
+                    className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/50"
+                  >
+                    <MessageSquareText aria-hidden="true" className="size-3.5 text-sun" />
+                    Avances de la municipalidad
+                  </h2>
+                  <ul className="mt-3 space-y-3">
+                    {report.avances.map((avance, i) => (
+                      <li key={i} className="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3">
+                        <p className="text-xs font-semibold text-white/50">{avance.date}</p>
+                        <p className="mt-1 text-sm leading-relaxed text-white/90">{avance.note}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              <section aria-label="Datos del reporte">
+                <dl className="divide-y divide-white/10 rounded-2xl border border-white/10 text-sm">
                   <div className={fila}>
-                    <dt className="text-fg-muted">Verificación GPS</dt>
-                    <dd>
-                      <Badge tone="warn">
+                    <dt className="text-white/55">Tipo</dt>
+                    <dd className="flex items-center gap-1.5 text-right font-semibold">
+                      <Icono aria-hidden="true" className="size-4" />
+                      {NOMBRE_CORTO[report.category] === report.category
+                        ? report.category
+                        : `${NOMBRE_CORTO[report.category]} · ${report.category}`}
+                    </dd>
+                  </div>
+                  <div className={fila}>
+                    <dt className="text-white/55">Fecha y hora</dt>
+                    <dd className="text-right font-semibold">
+                      {fechaHora}
+                      <span className="block text-xs font-normal text-white/50">{report.timeAgo}</span>
+                    </dd>
+                  </div>
+                  <div className={fila}>
+                    <dt className="text-white/55">Lugar</dt>
+                    <dd className="text-right font-semibold">{report.address}</dd>
+                  </div>
+                  <div className={fila}>
+                    <dt className="text-white/55">Zona</dt>
+                    <dd className="text-right font-semibold">{report.zone}</dd>
+                  </div>
+                  {fueraDeAte && (
+                    <div className={fila}>
+                      <dt className="text-white/55">Verificación GPS</dt>
+                      <dd className="inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-2.5 py-1 text-xs font-semibold text-warn">
                         <TriangleAlert aria-hidden="true" className="size-3.5" />
                         Fuera de Ate ({report.distritoDetectado ?? "distrito no identificado"})
-                      </Badge>
-                    </dd>
-                  </div>
-                )}
-                {report.coords && (
+                      </dd>
+                    </div>
+                  )}
+                  {report.coords && (
+                    <div className={fila}>
+                      <dt className="text-white/55">Coordenadas</dt>
+                      <dd className="font-mono text-[13px]">
+                        {report.coords.lat.toFixed(5)}, {report.coords.lng.toFixed(5)}
+                      </dd>
+                    </div>
+                  )}
                   <div className={fila}>
-                    <dt className="text-fg-muted">Coordenadas</dt>
-                    <dd className="font-mono text-[13px]">
-                      {report.coords.lat.toFixed(5)}, {report.coords.lng.toFixed(5)}
-                    </dd>
+                    <dt className="text-white/55">Reportado por</dt>
+                    <dd className="text-right font-semibold">{report.reporter ?? "Vecino/a"}</dd>
                   </div>
-                )}
-                <div className={fila}>
-                  <dt className="text-fg-muted">Reportado por</dt>
-                  <dd className="text-right font-semibold">{report.reporter ?? "Vecino/a"}</dd>
+                  {report.reasoning && (
+                    <div className="px-4 py-3">
+                      <dt className="text-white/55">Clasificación sugerida</dt>
+                      <dd className="mt-1 leading-relaxed text-white/85">{report.reasoning}</dd>
+                    </div>
+                  )}
+                </dl>
+              </section>
+            </div>
+
+            {/* Mapa oscuro con la ubicación del reporte */}
+            <section aria-label="Ubicación en el mapa" className="relative min-h-[22rem] md:min-h-0 md:flex-1">
+              {report.coords ? (
+                // En escritorio el mapa se queda fijo mientras se baja por el panel de datos,
+                // así el pin siempre se ve (antes quedaba al medio de una columna muy alta).
+                <div className="absolute inset-0 md:sticky md:inset-auto md:top-16 md:h-[min(42rem,calc(100dvh-4rem))]">
+                  <MapaPuntoOscuro reporte={report} className="absolute inset-0" />
+                  <p className="pointer-events-none absolute left-4 top-4 z-[500] flex items-center gap-2 rounded-full border border-white/10 bg-[#141311]/90 px-3 py-1.5 text-xs font-semibold text-white">
+                    <span className="size-2 rounded-full bg-[#4ade80]" /> Ubicación del reporte
+                  </p>
                 </div>
-                {report.reasoning && (
-                  <div className="py-3">
-                    <dt className="text-fg-muted">Clasificación sugerida</dt>
-                    <dd className="mt-1 leading-relaxed">{report.reasoning}</dd>
+              ) : (
+                <div className="absolute inset-0 grid place-items-center bg-[#121212] p-6 text-center">
+                  <div>
+                    <MapPinOff aria-hidden="true" className="mx-auto size-8 text-white/40" />
+                    <p className="mt-3 text-sm font-semibold text-white/70">Este reporte no tiene punto GPS</p>
+                    <p className="mt-1 text-[13px] text-white/50">Se ubica por la dirección: {report.address}</p>
                   </div>
-                )}
-              </dl>
+                </div>
+              )}
             </section>
           </div>
-
-          <div className="space-y-5 lg:sticky lg:top-20 lg:self-start">
-            {report.coords && (
-              <section className={cn(cardClass, "overflow-hidden")} aria-label="Ubicación en el mapa">
-                <div className="relative h-52">
-                  <LocationPreviewMap lat={report.coords.lat} lng={report.coords.lng} />
-                </div>
-              </section>
-            )}
-
-            <section className={cn(cardClass, "p-5")} aria-labelledby="seguimiento">
-              <h2 id="seguimiento" className="text-base font-bold">
-                Seguimiento
-              </h2>
-              <ol className="mt-5">
-                {timeline.map((s, i) => {
-                  const date = doneMap.get(s);
-                  const isCurrent = report.status === s;
-                  const note = history.find((h) => h.status === s)?.note;
-                  const ultimo = i === timeline.length - 1;
-                  return (
-                    <li key={s} className="relative flex gap-3.5 pb-6 last:pb-0">
-                      {!ultimo && (
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            "absolute left-[11px] top-6 h-full w-0.5",
-                            date ? "bg-brand" : "bg-line",
-                          )}
-                        />
-                      )}
-                      <span
-                        className={cn(
-                          "relative z-10 grid size-6 shrink-0 place-items-center rounded-full",
-                          isCurrent
-                            ? "bg-brand-solid text-white ring-4 ring-brand/20"
-                            : date
-                              ? "bg-brand-solid text-white"
-                              : "bg-surface ring-2 ring-line-strong",
-                        )}
-                      >
-                        {date && <Check aria-hidden="true" className="size-3.5" />}
-                      </span>
-                      <div className="min-w-0 pt-0.5">
-                        <p className={cn("text-sm font-semibold", !date && "text-fg-subtle")}>
-                          {s}
-                          {isCurrent && (
-                            <span className="ml-2 text-xs font-medium text-brand">Estado actual</span>
-                          )}
-                        </p>
-                        <p className="text-xs text-fg-subtle">{date ?? "Pendiente"}</p>
-                        {note && <p className="mt-1 text-[13px] text-fg-muted">{note}</p>}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-
-            {report.avances && report.avances.length > 0 && (
-              <section className={cn(cardClass, "p-5")} aria-labelledby="avances">
-                <h2 id="avances" className="flex items-center gap-2 text-base font-bold">
-                  <MessageSquareText aria-hidden="true" className="size-[18px] text-fg-subtle" />
-                  Avances
-                </h2>
-                <ul className="mt-4 space-y-4">
-                  {report.avances.map((avance, i) => (
-                    <li key={i} className="border-l-2 border-brand/40 pl-3.5">
-                      <p className="text-[13px] font-semibold text-fg-subtle">{avance.date}</p>
-                      <p className="mt-0.5 text-sm leading-relaxed text-fg">{avance.note}</p>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </div>
-        </div>
+        </article>
       </main>
     </SiteShell>
   );

@@ -1,15 +1,15 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Facebook, Instagram, MapPin, Music2, Twitter } from "lucide-react";
-import { LogoCompleto } from "@/components/Logo";
+import { LogoTexto } from "@/components/Logo";
 
 const COLUMNAS = [
   {
     titulo: "Explorar",
     links: [
       { name: "Inicio", href: "/" },
-      { name: "Mapa de reportes", href: "/reportes" },
-      { name: "Cómo funciona", href: "/como-funciona" },
+      { name: "Mapa de reportes", href: "/#mapa" },
+      { name: "Cómo funciona", href: "/#como-funciona" },
     ],
   },
   {
@@ -45,7 +45,7 @@ export function AppFooter({ children }: { children?: ReactNode }) {
             className="inline-flex rounded-md focus-ring"
             aria-label="FixMyCity, Municipalidad de Ate, inicio"
           >
-            <LogoCompleto className="h-11 w-auto" />
+            <LogoTexto className="text-3xl" />
           </Link>
           <p className="mt-5 max-w-sm text-sm leading-relaxed">
             Una herramienta para cuidar el lugar que compartimos: reporta lo que ves en tu barrio y

@@ -41,7 +41,7 @@ export function LocationPreviewMap({ lat, lng }: { lat: number; lng: number }) {
       // Leaflet con bundlers) y tira 404. Mismo estilo de pin que el mapa público.
       const icon = L.divIcon({
         className: "",
-        html: '<span style="display:block;width:24px;height:24px;border-radius:50% 50% 50% 0;background:#1d4ed8;border:2px solid white;transform:rotate(-45deg);box-shadow:0 1px 4px rgba(0,0,0,.5);"></span>',
+        html: '<span style="display:block;width:24px;height:24px;border-radius:50% 50% 50% 0;background:#a34a1c;border:2px solid white;transform:rotate(-45deg);box-shadow:0 1px 4px rgba(0,0,0,.5);"></span>',
         iconSize: [24, 24],
         iconAnchor: [12, 24],
       });

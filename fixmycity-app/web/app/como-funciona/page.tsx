@@ -1,11 +1,6 @@
-import type { Metadata } from "next";
-import { ComoFuncionaView } from "@/components/views/ComoFuncionaView";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Cómo reportar — FixMyCity Ate",
-  description: "Los tres pasos para reportar un problema en tu barrio y hacerle seguimiento.",
-};
-
+// "Cómo funciona" ahora son secciones del inicio (recorrido y preguntas frecuentes).
 export default function ComoFuncionaPage() {
-  return <ComoFuncionaView />;
+  redirect("/#como-funciona");
 }

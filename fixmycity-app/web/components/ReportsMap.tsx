@@ -6,7 +6,7 @@ import "leaflet/dist/leaflet.css";
 import type { Report, ReportStatus } from "@/lib/reports";
 
 const STATUS_COLOR: Record<ReportStatus, string> = {
-  Recibido: "#1d4ed8",
+  Recibido: "#6b665f",
   "En proceso": "#d97706",
   Resuelto: "#157f4f",
   Vencido: "#c0271f",
