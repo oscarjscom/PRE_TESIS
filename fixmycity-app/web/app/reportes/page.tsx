@@ -1,12 +1,6 @@
-import type { Metadata } from "next";
-import { ReportesView } from "@/components/views/ReportesView";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Reportes públicos — FixMyCity Ate",
-  description:
-    "Todos los reportes ciudadanos de Ate, Lima: estado, categoría y ubicación en el mapa. Transparencia y evita duplicados.",
-};
-
+// El mapa de reportes ahora es una sección del inicio.
 export default function ReportesPage() {
-  return <ReportesView />;
+  redirect("/#mapa");
 }

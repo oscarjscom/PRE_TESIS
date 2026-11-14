@@ -98,7 +98,7 @@ export function Badge({
 }
 
 export const STATUS_TONE: Record<ReportStatus, Tone> = {
-  Recibido: "brand",
+  Recibido: "neutral",
   "En proceso": "warn",
   Resuelto: "ok",
   Vencido: "bad",

@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Bell,
   ChevronDown,
+  ClipboardList,
   House,
   LayoutDashboard,
   LogIn,
@@ -19,21 +20,29 @@ import {
   UserRound,
 } from "lucide-react";
 import { AppFooter } from "@/components/AppFooter";
-import { LogoCompleto } from "@/components/Logo";
+import { BotonArriba } from "@/components/BotonArriba";
+import { LogoTexto } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Button } from "@/components/ui/button";
+import { useReportesNuevos } from "@/components/reportes-vistos";
+import { EVENTO_SECCION, SECCIONES_EN_BARRA } from "@/components/secciones-inicio";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
-const ENLACES = [
-  { name: "Inicio", href: "/" },
-  { name: "Mapa de reportes", href: "/reportes" },
-  { name: "Cómo funciona", href: "/como-funciona" },
-];
+// Botón con borde y sombra dura (mismo estilo para "Mis reportes", "Reportar" y "Panel municipal").
+const BOTON_BARRA =
+  "hidden items-center gap-2 rounded-lg border-2 border-[#1c1a17] px-4 py-2 font-bloque text-xs uppercase text-[#1c1a17] shadow-[3px_3px_0_0_rgba(243,241,237,0.85)] transition-[transform,box-shadow] duration-150 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_rgba(243,241,237,0.85)] focus-ring md:inline-flex";
+
+// La barra muestra las secciones del inicio (una sola página con scroll). Fuera del
+// inicio, cada enlace lleva a su sección: /#mapa, /#preguntas, etc.
+const ENLACES = SECCIONES_EN_BARRA.map((s) => ({
+  id: s.id,
+  name: s.corto,
+  href: s.id === "inicio" ? "/" : `/#${s.id}`,
+}));
 
 const PESTANAS = [
   { name: "Inicio", href: "/", icon: House },
-  { name: "Mapa", href: "/reportes", icon: MapIcon },
+  { name: "Mapa", href: "/#mapa", icon: MapIcon },
   { name: "Reportar", href: "/ciudadano", icon: Plus, principal: true },
   { name: "Avisos", href: "/notificaciones", icon: Bell },
   { name: "Perfil", href: "/perfil", icon: UserRound },
@@ -44,8 +53,24 @@ function activa(pathname: string | null, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
+/** Globo rojo con la cantidad de reportes nuevos (no aparece si no hay ninguno). */
+function Globo({ cantidad, className }: { cantidad: number; className?: string }) {
+  if (cantidad <= 0) return null;
+  return (
+    <span
+      className={cn(
+        "pointer-events-none absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-[#e2462b] px-1 font-sans text-[11px] font-bold leading-none text-white ring-2 ring-[#141311]",
+        className,
+      )}
+    >
+      {cantidad > 99 ? "99+" : cantidad}
+    </span>
+  );
+}
+
 function MenuCuenta() {
   const { session, logout } = useAuth();
+  const { cantidad } = useReportesNuevos();
   const [abierto, setAbierto] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -82,7 +107,7 @@ function MenuCuenta() {
         <span className="grid size-8 place-items-center rounded-full bg-brand-solid text-sm font-bold text-white">
           {inicial}
         </span>
-        <span className="max-w-28 truncate">{session.user.name.split(" ")[0]}</span>
+        <span className="hidden max-w-28 truncate 2xl:inline">{session.user.name.split(" ")[0]}</span>
         <ChevronDown aria-hidden="true" className={cn("size-4 transition-transform", abierto && "rotate-180")} />
       </button>
       {abierto && (
@@ -98,6 +123,16 @@ function MenuCuenta() {
             <Link href="/perfil" role="menuitem" className={item} onClick={() => setAbierto(false)}>
               <UserRound aria-hidden="true" className="size-4 text-fg-subtle" /> Mi perfil
             </Link>
+            {session.user.role === "usuario" && (
+              <Link href="/mis-reportes" role="menuitem" className={item} onClick={() => setAbierto(false)}>
+                <ClipboardList aria-hidden="true" className="size-4 text-fg-subtle" /> Mis reportes
+                {cantidad > 0 && (
+                  <span className="ml-auto rounded-full bg-[#e2462b] px-1.5 text-[11px] font-bold text-white">
+                    {cantidad}
+                  </span>
+                )}
+              </Link>
+            )}
             <Link
               href="/notificaciones"
               role="menuitem"
@@ -135,7 +170,17 @@ export function SiteShell({
   sinPie?: boolean;
 }) {
   const pathname = usePathname();
-  const { session, isAdmin } = useAuth();
+  const { session, isAdmin, isVecino } = useAuth();
+  const { cantidad: nuevos } = useReportesNuevos();
+  const etiquetaMisReportes = nuevos > 0 ? `Mis reportes, ${nuevos} con novedades` : "Mis reportes";
+  // Sección del inicio que está a la vista (la avisa components/capas.tsx al hacer scroll).
+  const [seccion, setSeccion] = useState("");
+  useEffect(() => {
+    const alCambiar = (e: Event) => setSeccion((e as CustomEvent<{ id: string }>).detail?.id ?? "");
+    window.addEventListener(EVENTO_SECCION, alCambiar);
+    return () => window.removeEventListener(EVENTO_SECCION, alCambiar);
+  }, []);
+  const enInicio = pathname === "/";
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas pb-16 text-fg md:pb-0">
@@ -146,72 +191,114 @@ export function SiteShell({
         Saltar al contenido
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-navy-line bg-navy/95 text-on-navy backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
+      {/* Barra superior de lado a lado (estilo strike.uno): logo de texto a la izquierda,
+          secciones del inicio al centro con subrayado a mano en la activa, y acciones a la
+          derecha. Va fija encima del contenido; la portada oscura llega hasta arriba. */}
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-[#141311]/95 text-on-navy">
+        <div className="relative mx-auto flex h-16 max-w-[90rem] items-center gap-4 px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="inline-flex shrink-0 rounded-md focus-ring"
+            className="inline-flex shrink-0 rounded-md px-1 py-1 focus-ring"
             aria-label="FixMyCity, Municipalidad de Ate, inicio"
           >
-            <LogoCompleto className="h-10 w-auto" />
+            <LogoTexto className="text-[1.6rem] sm:text-[1.75rem]" />
           </Link>
 
-          <nav aria-label="Navegación principal" className="ml-5 hidden items-center gap-1 md:flex">
-            {ENLACES.map((e) => {
-              const on = activa(pathname, e.href);
-              return (
-                <Link
-                  key={e.href}
-                  href={e.href}
-                  aria-current={on ? "page" : undefined}
-                  className={cn(
-                    "rounded-full px-3.5 py-2 text-sm font-medium transition-colors focus-ring",
-                    on ? "bg-white/12 text-white" : "text-on-navy-muted hover:bg-white/8 hover:text-white",
-                  )}
-                >
-                  {e.name}
-                </Link>
-              );
-            })}
+          <nav
+            aria-label="Navegación principal"
+            className="hidden min-w-0 xl:flex xl:flex-1 xl:justify-center"
+          >
+            <ul className="flex items-center gap-1 xl:gap-2">
+              {ENLACES.map((e) => {
+                const on = enInicio && (seccion ? seccion === e.id : e.id === "inicio");
+                return (
+                  <li key={e.href}>
+                    <Link
+                      href={e.href}
+                      aria-current={on ? "location" : undefined}
+                      className={cn(
+                        "relative block whitespace-nowrap rounded-md px-2.5 py-2 text-[12.5px] font-extrabold uppercase tracking-[0.06em] transition-colors focus-ring xl:px-3 xl:text-[13px]",
+                        on ? "text-white" : "text-on-navy-muted hover:text-white",
+                      )}
+                    >
+                      {e.name}
+                      {on && (
+                        <svg
+                          key={seccion}
+                          aria-hidden="true"
+                          viewBox="0 0 100 8"
+                          preserveAspectRatio="none"
+                          className="trazo-a-mano absolute inset-x-2 -bottom-0.5 h-2 w-[calc(100%-1rem)] text-white/80"
+                        >
+                          <path
+                            d="M1 5 C 12 1, 22 8, 34 4 S 58 1, 70 5 S 90 7, 99 3"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.4"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </nav>
 
-          <div className="ml-auto flex items-center gap-1.5">
-            <ThemeToggle />
+          <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle className="size-9 border border-white/20 text-on-navy hover:border-white/40" />
             {session ? (
               <MenuCuenta />
             ) : (
+              <Link
+                href="/login"
+                className="hidden items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.06em] text-on-navy transition-colors hover:border-white/40 hover:text-white focus-ring md:inline-flex"
+              >
+                <LogIn aria-hidden="true" className="size-3.5" /> Ingresar
+              </Link>
+            )}
+            {/* Los botones de acción solo aparecen con la sesión iniciada. */}
+            {isVecino && (
               <>
                 <Link
-                  href="/login"
-                  className="hidden items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium text-on-navy-muted transition-colors hover:bg-white/8 hover:text-white focus-ring md:inline-flex"
+                  href="/mis-reportes"
+                  aria-current={activa(pathname, "/mis-reportes") ? "page" : undefined}
+                  aria-label={etiquetaMisReportes}
+                  title={etiquetaMisReportes}
+                  className={cn(BOTON_BARRA, "relative bg-sun px-3 2xl:px-4")}
                 >
-                  <LogIn aria-hidden="true" className="size-4" /> Ingresar
+                  <ClipboardList aria-hidden="true" className="size-4" strokeWidth={2.6} />
+                  <span className="hidden 2xl:inline">Mis reportes</span>
+                  <Globo cantidad={nuevos} />
+                </Link>
+                {/* En celular: solo el ícono (la barra de abajo ya tiene "Reportar"). */}
+                <Link
+                  href="/mis-reportes"
+                  aria-label={etiquetaMisReportes}
+                  className="relative grid size-9 place-items-center rounded-lg border-2 border-[#1c1a17] bg-sun text-[#1c1a17] shadow-[2px_2px_0_0_rgba(243,241,237,0.85)] focus-ring md:hidden"
+                >
+                  <ClipboardList aria-hidden="true" className="size-4" strokeWidth={2.6} />
+                  <Globo cantidad={nuevos} />
                 </Link>
                 <Link
-                  href="/registro"
-                  className="hidden items-center gap-1.5 rounded-full border border-white/25 px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-ring lg:inline-flex"
+                  href="/ciudadano"
+                  aria-current={activa(pathname, "/ciudadano") ? "page" : undefined}
+                  className={cn(BOTON_BARRA, "bg-[#4ade80]")}
                 >
-                  <UserPlus aria-hidden="true" className="size-4" /> Crear cuenta
+                  <Plus aria-hidden="true" className="size-4" strokeWidth={3} /> Reportar
                 </Link>
               </>
             )}
-            {isAdmin ? (
-              <Button asChild variant="accent" size="sm" className="hidden md:inline-flex">
-                <Link href="/municipalidad">
-                  <LayoutDashboard aria-hidden="true" /> Panel municipal
-                </Link>
-              </Button>
-            ) : (
-              <Button asChild variant="accent" size="sm" className="hidden md:inline-flex">
-                <Link href="/ciudadano">
-                  <Plus aria-hidden="true" /> Reportar
-                </Link>
-              </Button>
+            {isAdmin && (
+              <Link href="/municipalidad" className={cn(BOTON_BARRA, "bg-[#4ade80]")}>
+                <LayoutDashboard aria-hidden="true" className="size-4" /> Panel municipal
+              </Link>
             )}
             {!session && (
               <Link
                 href="/login"
-                className="rounded-full px-3 py-2 text-sm font-medium text-on-navy transition-colors hover:bg-white/10 focus-ring md:hidden"
+                className="rounded-full border border-white/20 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.06em] text-on-navy transition-colors hover:text-white focus-ring md:hidden"
               >
                 Ingresar
               </Link>
@@ -220,11 +307,13 @@ export function SiteShell({
         </div>
       </header>
 
-      <div id="contenido" className="flex-1">
+      <div id="contenido" className="flex-1 pt-16">
         {children}
       </div>
 
       {!sinPie && <AppFooter>{footer}</AppFooter>}
+
+      <BotonArriba />
 
       <nav
         aria-label="Navegación inferior"

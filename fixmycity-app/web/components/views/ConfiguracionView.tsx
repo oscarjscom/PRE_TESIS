@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { MuniShell } from "@/components/MuniShell";
 import { Button } from "@/components/ui/button";
-import { Callout, Field, cardClass, inputClass } from "@/components/ui/kit";
+import { Callout, Field, inputClass } from "@/components/ui/kit";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/lib/auth";
@@ -14,6 +14,9 @@ import { useReports } from "@/lib/reports-store";
 import { cn } from "@/lib/utils";
 
 const numberClass = cn(inputClass, "h-9 px-2 text-right font-mono text-sm");
+
+// Tarjeta oscura del panel municipal.
+const cardClass = "rounded-2xl border border-white/10 bg-[#1a1917]";
 
 function Seccion({
   title,
@@ -26,7 +29,10 @@ function Seccion({
 }) {
   return (
     <section className={cn(cardClass, "p-5 md:p-6")}>
-      <h2 className="text-lg font-bold">{title}</h2>
+      <h2 className="flex items-center gap-2.5 text-lg font-bold text-white">
+        <span aria-hidden="true" className="h-5 w-1.5 rounded-full bg-sun" />
+        {title}
+      </h2>
       {description && <p className="mt-1 text-sm leading-relaxed text-fg-muted">{description}</p>}
       <div className="mt-5">{children}</div>
     </section>
@@ -61,7 +67,7 @@ function ToggleRow({
         checked={checked}
         onCheckedChange={onChange}
         aria-describedby={`${id}-hint`}
-        className="data-[state=checked]:bg-brand-solid data-[state=unchecked]:bg-line-strong"
+        className="data-[state=checked]:bg-sun data-[state=unchecked]:bg-white/15"
       />
     </div>
   );
@@ -132,7 +138,7 @@ export function ConfiguracionView() {
 
         <Seccion title="Perfil del operador">
           <div className="mb-5 flex items-center gap-4">
-            <span className="grid size-14 shrink-0 place-items-center rounded-full bg-brand-soft font-display text-lg font-bold text-brand-ink">
+            <span className="grid size-14 shrink-0 place-items-center rounded-full bg-sun font-display text-lg font-extrabold text-[#1c1a17]">
               {iniciales}
             </span>
             <div className="min-w-0">
@@ -209,7 +215,7 @@ export function ConfiguracionView() {
               <span id="umbral-label" className="text-[15px] font-semibold">
                 Umbral de confianza
               </span>
-              <span className="font-mono text-sm font-semibold text-brand">{threshold}%</span>
+              <span className="font-mono text-sm font-semibold text-sun">{threshold}%</span>
             </div>
             <Slider
               value={[threshold]}
@@ -236,10 +242,12 @@ export function ConfiguracionView() {
               return (
                 <label
                   key={c}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2/60 px-4 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5"
                 >
                   <span className="flex min-w-0 items-center gap-2.5 text-sm font-semibold">
-                    <Icono aria-hidden="true" className="size-4 shrink-0 text-fg-subtle" />
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#f3f1ed] text-[#1c1a17]">
+                      <Icono aria-hidden="true" className="size-3.5" strokeWidth={2.4} />
+                    </span>
                     <span className="truncate">{c}</span>
                   </span>
                   <span className="flex shrink-0 items-center gap-2">
@@ -259,7 +267,7 @@ export function ConfiguracionView() {
                 </label>
               );
             })}
-            <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2/60 px-4 py-2.5 sm:col-span-2">
+            <label className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 sm:col-span-2">
               <span>
                 <span className="block text-sm font-semibold">Radio para detectar duplicados</span>
                 <span className="block text-sm text-fg-muted">
@@ -316,7 +324,11 @@ export function ConfiguracionView() {
               </>
             )}
           </p>
-          <Button type="submit" size="lg">
+          <Button
+            type="submit"
+            size="lg"
+            className="border-2 border-[#1c1a17] bg-sun font-bloque text-sm uppercase text-[#1c1a17] shadow-[4px_4px_0_0_rgba(243,241,237,0.85)] transition-[transform,box-shadow] hover:translate-x-[2px] hover:translate-y-[2px] hover:bg-sun hover:shadow-[2px_2px_0_0_rgba(243,241,237,0.85)]"
+          >
             Guardar cambios
           </Button>
         </div>

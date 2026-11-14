@@ -4,10 +4,11 @@ import { Providers } from "./providers";
 import { TEMA_INICIAL } from "@/components/ThemeToggle";
 import "./globals.css";
 
-// Tipografías: Inter para texto y Plus Jakarta Sans para títulos (ver --font-sans y
+// Tipografías: Inter para texto, Plus Jakarta Sans para títulos, Bungee (letra de bloque)
+// y Permanent Marker (plumón) para la portada (ver --font-sans y
 // --font-display en globals.css). Se piden a Google Fonts al cargar la página.
 const FUENTES =
-  "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap";
+  "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Bungee&family=Permanent+Marker&display=swap";
 
 export const metadata: Metadata = {
   title: "FixMyCity Ate — Reportes ciudadanos",

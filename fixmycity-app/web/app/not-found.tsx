@@ -18,7 +18,7 @@ export default function NotFound() {
             <Link href="/">Volver al inicio</Link>
           </Button>
           <Button asChild variant="outline">
-            <Link href="/reportes">
+            <Link href="/#mapa">
               <MapIcon aria-hidden="true" /> Ver el mapa
             </Link>
           </Button>
