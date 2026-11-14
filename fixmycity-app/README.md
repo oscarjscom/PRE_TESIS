@@ -62,14 +62,45 @@ NEXT_PUBLIC_API_URL=http://localhost:4000
 Eso es todo. **No necesita ninguna credencial de Supabase** — el frontend solo le habla a la API.
 
 ### `api/.env` (backend)
+Copia `api/.env.example` a `api/.env` y completa **cada** variable. Sin las marcadas como obligatorias la API no arranca o la función correspondiente falla.
+
 ```
+# Obligatorias
 PORT=4000
 SUPABASE_URL=https://<tu-proyecto>.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=sb_secret_...
 JWT_SECRET=<cadena random larga>
 JWT_EXPIRES_IN=7d
 CORS_ORIGIN=http://localhost:3000
+REFRESH_TOKEN_EXPIRES_IN_DAYS=30
+
+# Verificación de DNI (RENIEC vía Decolecta) y filtro de distrito
+DECOLECTA_API_KEY=<token de decolecta.com>   # sin esto el DNI queda "pendiente" (modo degradado)
+DNI_HASH_SALT=<cadena random>
+DISTRITO_OBJETIVO=Ate
+GEOCODING_USER_AGENT=FixMyCity-PreTesis/1.0 (tu-correo@ejemplo.com)
+
+# Recuperación de contraseña (correo)
+RESET_TOKEN_EXPIRES_IN_MINUTES=60
+FRONTEND_URL=http://localhost:3000            # a dónde apunta el enlace del correo
+EMAIL_FROM=FixMyCity Ate <tu-correo-verificado@ejemplo.com>
+BREVO_API_KEY=xkeysib-...                     # recomendado (ver abajo)
+SMTP_HOST=smtp.gmail.com                      # alternativa si BREVO_API_KEY está vacío
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASS=
 ```
+
+#### Correo de recuperación de contraseña: cómo configurarlo (Brevo)
+El enlace de "¿Olvidaste tu contraseña?" se manda con la API de Brevo por HTTPS. Se usa HTTPS porque muchas redes y hostings bloquean SMTP (puertos 587/465).
+
+1. Crea una cuenta gratis en [brevo.com](https://www.brevo.com) (300 correos al día).
+2. **Senders, domains & dedicated IPs → Senders**: agrega tu correo y confírmalo con el mensaje que te llega. Ese mismo correo va en `EMAIL_FROM` (si no coincide, Brevo no entrega).
+3. **SMTP & API → API Keys**: genera una clave **con permiso de escritura en "Emails transaccionales"** (una clave solo de lectura da `403`). Pégala en `BREVO_API_KEY`.
+4. **Security → Authorized IPs**: déjalo **desactivado**. Si está activo, Brevo responde `401 unrecognised IP address` cada vez que cambias de red.
+
+Si no configuras Brevo, el resto de la app funciona igual: solo falla el correo, y la API responde `200` de todos modos (por diseño, para no revelar qué correos existen). El error aparece únicamente en los logs de la API (`No se pudo enviar el correo de recuperación`). Alternativa local con Gmail: deja `BREVO_API_KEY` vacío y usa `SMTP_*` con una contraseña de aplicación de 16 letras (`myaccount.google.com/apppasswords`, requiere verificación en dos pasos).
+
 Esto solo lo necesita quien corra la API localmente. Si el compañero de frontend solo va a trabajar en `web/`, no le hace falta nada de esto — puede apuntar `NEXT_PUBLIC_API_URL` a una API que ya esté corriendo (la tuya, en tu máquina o desplegada).
 
 Si sí quiere correr la API también en su máquina: se le pasan los mismos valores por un canal privado (WhatsApp, Discord, etc.) — **nunca por git ni en ningún archivo versionado**. `SUPABASE_URL` y el reference ID no son secretos (se ven en la URL del dashboard), pero `SUPABASE_SERVICE_ROLE_KEY` sí es secreto total: da acceso completo a la base de datos sin restricciones.
@@ -95,9 +126,40 @@ O con Docker (levanta ambos juntos):
 docker compose up --build
 ```
 
+### Después de traer cambios nuevos (`git pull`)
+Lista de verificación cuando alguien agregó tablas o variables:
+
+1. **SQL en tu Supabase.** `db/schema.sql` es acumulativo: lo nuevo está al final. Pega en el **SQL Editor de tu proyecto** lo que aún no hayas ejecutado. La última migración (refresh tokens y recuperación de contraseña) es:
+   ```sql
+   create table refresh_token (
+     id uuid primary key default uuid_generate_v4(),
+     user_id uuid not null references "user"(id),
+     token_hash text not null unique,
+     expires_at timestamptz not null,
+     revoked_at timestamptz,
+     created_at timestamptz not null default now()
+   );
+   alter table refresh_token enable row level security;
+
+   create table password_reset_token (
+     id uuid primary key default uuid_generate_v4(),
+     user_id uuid not null references "user"(id),
+     token_hash text not null unique,
+     expires_at timestamptz not null,
+     used_at timestamptz,
+     created_at timestamptz not null default now()
+   );
+   alter table password_reset_token enable row level security;
+   ```
+   **Sin estas dos tablas el login falla** (ahora guarda ahí el refresh token). Si ya las creaste, `create table` dará error "already exists": no pasa nada, no las repitas.
+2. **Variables nuevas** en `api/.env`: compara con `api/.env.example` y agrega las que falten (`REFRESH_TOKEN_EXPIRES_IN_DAYS`, `FRONTEND_URL`, `EMAIL_FROM`, `BREVO_API_KEY`, etc.).
+3. **Dependencias:** `npm install` en `api/` y en `web/` (la API ahora usa `nodemailer`).
+4. **Si usas Docker**, reconstruye: `docker compose up -d --build`. Si solo cambias el `.env`, basta `docker compose up -d --force-recreate api`.
+5. **`web/.env` ya no lleva `NEXT_PUBLIC_ZONAS`:** las zonas salen de `GET /api/zones`. Puedes borrar esa línea.
+
 ## 5. Modelo de datos
 
-Ver [`db/er-diagram.html`](db/er-diagram.html) (ábrelo en el navegador) y [`db/schema.sql`](db/schema.sql) (fuente real de las tablas). Resumen de entidades: `user` (role: `usuario` | `administrador`), `district`, `zone`, `report`, `urgency_criterion`, `report_criterion`, `status_event`, `classification_correction`.
+Ver [`db/er-diagram.html`](db/er-diagram.html) (ábrelo en el navegador) y [`db/schema.sql`](db/schema.sql) (fuente real de las tablas). Resumen de entidades: `user` (role: `usuario` | `administrador`), `district`, `zone`, `report`, `urgency_criterion`, `report_criterion`, `status_event`, `classification_correction`, `refresh_token` (sesiones renovables, solo guarda el hash) y `password_reset_token` (enlaces de recuperación, solo guarda el hash).
 
 ## 6. Documentación completa de la API
 
@@ -247,3 +309,4 @@ Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el ser
 
 - No hay endpoints para: clasificación automática por IA, cola de prioridad, analíticas, corrección de clasificación, historial de estados (`status_event`) expuesto por API. Existen en el modelo de datos (`db/schema.sql`) pero no en rutas/controladores todavía — hay que agregarlos según se necesiten.
 - No hay subida de archivos (fotos) a un bucket de Supabase Storage — la foto se manda como string base64 en `photo_url` (ya se envía a la API; antes se perdía en silencio al crear el reporte en modo conectado, ver `web/lib/reports-store.tsx`). Funciona, pero queda guardada como texto crudo en la tabla `report`, no ideal para producción.
+- Ideas de backend propuestas por Oscar (derivar a Sedapal/Luz del Sur, urgencia por lugares cercanos, IA en la foto, difuminado de rostros y placas): ver [`IDEAS-PENDIENTES.md`](IDEAS-PENDIENTES.md).
