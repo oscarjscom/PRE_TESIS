@@ -25,6 +25,7 @@ import { AVISOS_FIXMYCITY, TIPOS_AVISO_REPORTE, type TipoAvisoFixMyCity } from "
 import { DataNotice } from "@/components/DataNotice";
 import { COLOR_ESTADO } from "@/components/MapaOscuro";
 import { SiteShell } from "@/components/SiteShell";
+import { BOTON_SOL } from "@/components/ui/boton-sol";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/kit";
 import { useAuth } from "@/lib/auth";
@@ -222,7 +223,7 @@ export function NotificacionesView() {
                 needsLogin ? (
                   <EmptyState icon={LogIn} title="Inicia sesión para ver tus avisos">
                     <p>Aquí aparecerán los cambios de estado de tus reportes.</p>
-                    <Button asChild size="sm" className="mt-4">
+                    <Button asChild size="sm" className={`mt-4 ${BOTON_SOL}`}>
                       <Link href="/login?next=/notificaciones">Iniciar sesión</Link>
                     </Button>
                   </EmptyState>

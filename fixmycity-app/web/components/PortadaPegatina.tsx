@@ -3,8 +3,7 @@
 // Portada del inicio con estilo "pegatina": el título va en una etiqueta roja con la
 // palabra que cambia escrita a plumón, las fotos van en un marco de foto instantánea con
 // cinta adhesiva y pegatinas, las cifras tienen aspecto de marcador digital y una cinta
-// con palabras de FixMyCity cruza la parte de abajo. La versión anterior está en
-// components/PortadaAnterior.tsx (interruptor PORTADA_NUEVA en LandingView.tsx).
+// con palabras de FixMyCity cruza la parte de abajo.
 
 import Link from "next/link";
 import { Camera, MapPinned } from "lucide-react";

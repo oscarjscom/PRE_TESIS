@@ -2,15 +2,25 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Check, FileX2, MapPinOff, MessageSquareText, TriangleAlert } from "lucide-react";
+import {
+  Check,
+  ClipboardList,
+  Home,
+  Inbox,
+  Map as MapIcon,
+  MapPinOff,
+  MessageSquareText,
+  RotateCw,
+  TriangleAlert,
+} from "lucide-react";
+import { CargaExpediente } from "@/components/CargaExpediente";
 import { NOMBRE_CORTO } from "@/components/ChipsCategoria";
 import { COLOR_ESTADO } from "@/components/MapaOscuro";
 import { MapaPuntoOscuro } from "@/components/MapaPuntoOscuro";
+import { BOTON_ESTADO, BOTON_ESTADO_SECUNDARIO, PaginaEstado } from "@/components/PaginaEstado";
 import { ReportPhoto } from "@/components/ReportPhoto";
 import { SiteShell } from "@/components/SiteShell";
 import { useReportesNuevos } from "@/components/reportes-vistos";
-import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/kit";
 import { useAuth } from "@/lib/auth";
 import { CATEGORIAS } from "@/lib/categorias";
 import { formatStamp } from "@/lib/fechas";
@@ -61,32 +71,59 @@ export function ReporteDetailView({ id }: { id: string }) {
 
   if (!report) {
     const loading = state === "buscando" || mode === "cargando";
+    // El botón principal depende de quién lo ve: vecino con sesión, personal municipal o
+    // alguien sin sesión (antes siempre decía "Volver a mis reportes").
+    const rol = session?.user.role;
+    const principal =
+      rol === "usuario"
+        ? { href: "/mis-reportes", texto: "Ir a Mis reportes", icono: ClipboardList }
+        : rol === "administrador"
+          ? { href: "/municipalidad", texto: "Ir a la bandeja", icono: Inbox }
+          : { href: "/#mapa", texto: "Ver mapa de reportes", icono: MapIcon };
+    const IconoPrincipal = principal.icono;
+
     return (
       <SiteShell>
-        <main className="mx-auto w-full max-w-xl px-4 py-16 sm:px-6">
-          <EmptyState
-            icon={FileX2}
-            title={
-              loading
-                ? "Buscando expediente…"
-                : state === "error"
-                  ? "No pudimos cargar el expediente"
-                  : "Expediente no encontrado"
-            }
-          >
-            {!loading && (
-              <>
-                <p>
-                  {state === "error"
-                    ? "Revisa tu conexión e inténtalo de nuevo."
-                    : `El reporte ${id} no existe.`}
-                </p>
-                <Button asChild size="sm" className="mt-4">
-                  <Link href="/mis-reportes">Volver a mis reportes</Link>
-                </Button>
-              </>
-            )}
-          </EmptyState>
+        <main>
+          {loading ? (
+            <CargaExpediente />
+          ) : state === "error" ? (
+            <PaginaEstado
+              personaje="mecanico"
+              codigo="Ups"
+              titulo="No pudimos cargar el expediente."
+              texto="Puede ser un problema de conexión. Revisa tu internet e inténtalo de nuevo en un momento."
+              className="min-h-[calc(100dvh-4rem)]"
+              acciones={
+                <>
+                  <button type="button" onClick={() => window.location.reload()} className={BOTON_ESTADO}>
+                    <RotateCw aria-hidden="true" className="size-4" /> Intentar de nuevo
+                  </button>
+                  <Link href="/" className={BOTON_ESTADO_SECUNDARIO}>
+                    <Home aria-hidden="true" className="size-4" /> Volver al inicio
+                  </Link>
+                </>
+              }
+            />
+          ) : (
+            <PaginaEstado
+              personaje="detective"
+              codigo="404"
+              titulo="No encontramos este expediente."
+              texto="Revisa el enlace o el código: puede tener una letra o un número equivocado, o el reporte ya no está disponible."
+              className="min-h-[calc(100dvh-4rem)]"
+              acciones={
+                <>
+                  <Link href={principal.href} className={BOTON_ESTADO}>
+                    <IconoPrincipal aria-hidden="true" className="size-4" /> {principal.texto}
+                  </Link>
+                  <Link href="/" className={BOTON_ESTADO_SECUNDARIO}>
+                    <Home aria-hidden="true" className="size-4" /> Volver al inicio
+                  </Link>
+                </>
+              }
+            />
+          )}
         </main>
       </SiteShell>
     );

@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Map as LeafletMap } from "leaflet";
+import type { Map as LeafletMap, Marker } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { PinReporte, crearTilesOscuros } from "@/components/MapaOscuro";
 import type { Report } from "@/lib/reports";
@@ -14,19 +14,25 @@ import { cn } from "@/lib/utils";
 export function MapaPuntoOscuro({ reporte, className }: { reporte: Report; className?: string }) {
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<LeafletMap | null>(null);
+  const marcador = useRef<Marker | null>(null);
   const [nodo, setNodo] = useState<HTMLElement | null>(null);
   const [cargado, setCargado] = useState(false);
   const lat = reporte.coords?.lat;
   const lng = reporte.coords?.lng;
+  // Último punto conocido: el mapa se crea una sola vez con él y luego solo se mueve.
+  const punto = useRef<[number, number] | null>(null);
+  punto.current = lat !== undefined && lng !== undefined ? [lat, lng] : null;
+  const hayPunto = punto.current !== null;
 
   useEffect(() => {
-    if (lat === undefined || lng === undefined) return;
+    if (!hayPunto) return;
     let cancelado = false;
     let observador: ResizeObserver | null = null;
 
     (async () => {
       const L = await import("leaflet");
-      if (cancelado || !contenedor.current || mapa.current) return;
+      if (cancelado || !contenedor.current || mapa.current || !punto.current) return;
+      const [lat, lng] = punto.current;
       const m = L.map(contenedor.current, {
         center: [lat, lng],
         zoom: 16,
@@ -40,7 +46,7 @@ export function MapaPuntoOscuro({ reporte, className }: { reporte: Report; class
       window.setTimeout(() => setCargado(true), 2500);
 
       const elemento = document.createElement("div");
-      L.marker([lat, lng], {
+      marcador.current = L.marker([lat, lng], {
         icon: L.divIcon({ className: "", html: elemento, iconSize: [44, 58], iconAnchor: [22, 22] }),
         keyboard: false,
         interactive: false,
@@ -57,7 +63,16 @@ export function MapaPuntoOscuro({ reporte, className }: { reporte: Report; class
       observador?.disconnect();
       mapa.current?.remove();
       mapa.current = null;
+      marcador.current = null;
     };
+  }, [hayPunto]);
+
+  // Al pasar a otro reporte (ej. en la bandeja municipal) no se rehace el mapa: solo se
+  // centra en el nuevo punto y se mueve el pin. Antes se destruía y se creaba de nuevo.
+  useEffect(() => {
+    if (lat === undefined || lng === undefined || !mapa.current || !marcador.current) return;
+    mapa.current.setView([lat, lng], 16, { animate: false });
+    marcador.current.setLatLng([lat, lng]);
   }, [lat, lng]);
 
   return (

@@ -10,14 +10,10 @@ import { PreguntasFrecuentes } from "@/components/PreguntasFrecuentes";
 import { QueReportar } from "@/components/QueReportar";
 import { MarcaAgua } from "@/components/ui/marca-agua";
 import { SECCIONES_INICIO } from "@/components/secciones-inicio";
-import { PortadaAnterior } from "@/components/PortadaAnterior";
 import { CintaFixMyCity, PortadaPegatina } from "@/components/PortadaPegatina";
 import { SiteShell } from "@/components/SiteShell";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/motion";
-
-// Interruptor de la portada: true = estilo "pegatina"; false = la portada anterior.
-const PORTADA_NUEVA = true;
 
 export function LandingView() {
   const capas = useRef<HTMLDivElement>(null);
@@ -26,9 +22,9 @@ export function LandingView() {
   return (
     <SiteShell>
       <div ref={capas}>
-      {/* Portada: PORTADA_NUEVA = false vuelve a la versión anterior */}
+      {/* Portada */}
       <Capa id="inicio" nombre="Tu barrio" className="capa-primera">
-        {PORTADA_NUEVA ? <PortadaPegatina /> : <PortadaAnterior />}
+        <PortadaPegatina />
       </Capa>
 
       {/* Recorrido: la cinta amarilla va pegada a su borde superior y "barre" la portada */}

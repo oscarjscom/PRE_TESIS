@@ -1,29 +1,27 @@
 import Link from "next/link";
-import { Map as MapIcon } from "lucide-react";
-import { LogoIsotipo } from "@/components/Logo";
-import { Button } from "@/components/ui/button";
+import { Home, Map as MapIcon } from "lucide-react";
+import { BOTON_ESTADO, BOTON_ESTADO_SECUNDARIO, PaginaEstado } from "@/components/PaginaEstado";
+import { SiteShell } from "@/components/SiteShell";
 
 export default function NotFound() {
   return (
-    <main className="grid min-h-dvh place-items-center bg-canvas px-4 text-fg">
-      <div className="max-w-md animate-rise text-center">
-        <LogoIsotipo className="mx-auto size-12" />
-        <p className="mt-6 font-display text-7xl font-extrabold leading-none text-brand">404</p>
-        <h1 className="mt-4 text-2xl font-extrabold">No encontramos esta página</h1>
-        <p className="mt-2 text-[15px] leading-relaxed text-fg-muted">
-          La dirección no existe o cambió. Desde el inicio puedes llegar a todo.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Button asChild>
-            <Link href="/">Volver al inicio</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link href="/#mapa">
-              <MapIcon aria-hidden="true" /> Ver el mapa
+    <SiteShell>
+      <PaginaEstado
+        codigo="404"
+        titulo="¡Ups! Esta calle no está en el mapa."
+        texto="La página que buscas no existe o cambió de dirección. Nuestro inspector la buscó por todo Ate y no la encontró."
+        className="min-h-[calc(100dvh-4rem)]"
+        acciones={
+          <>
+            <Link href="/" className={BOTON_ESTADO}>
+              <Home aria-hidden="true" className="size-4" /> Volver al inicio
             </Link>
-          </Button>
-        </div>
-      </div>
-    </main>
+            <Link href="/#mapa" className={BOTON_ESTADO_SECUNDARIO}>
+              <MapIcon aria-hidden="true" className="size-4" /> Ver mapa de reportes
+            </Link>
+          </>
+        }
+      />
+    </SiteShell>
   );
 }

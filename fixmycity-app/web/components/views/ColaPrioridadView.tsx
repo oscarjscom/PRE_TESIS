@@ -60,7 +60,7 @@ export function ColaPrioridadView() {
       await setStatus(report.id, "En proceso");
     } catch (err) {
       setError(
-        `${report.code}: ${err instanceof Error ? err.message : "No se pudo asignar el expediente."}`,
+        `${report.code}: ${err instanceof Error ? err.message : "No se pudo cambiar el estado del expediente."}`,
       );
     } finally {
       setAssigning(null);
@@ -166,10 +166,10 @@ export function ColaPrioridadView() {
                 >
                   <UserPlus aria-hidden="true" />
                   {assigning === r.id
-                    ? "Asignando…"
+                    ? "Guardando…"
                     : r.status === "En proceso"
-                      ? "Asignado"
-                      : "Asignar"}
+                      ? "En proceso"
+                      : "Pasar a En proceso"}
                 </Button>
               </li>
             );

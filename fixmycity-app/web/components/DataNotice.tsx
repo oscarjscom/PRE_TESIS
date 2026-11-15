@@ -4,7 +4,9 @@ import { Info, RefreshCw } from "lucide-react";
 import { useReports } from "@/lib/reports-store";
 
 /** Indica de dónde vienen los datos: cargando, modo demostración o error de conexión. */
-export function DataNotice({ className = "mb-5" }: { className?: string }) {
+// sinDemo: en el panel municipal no existe modo demostración, así que si la API falla se
+// dice que no hay conexión (sin mostrar expedientes de ejemplo).
+export function DataNotice({ className = "mb-5", sinDemo = false }: { className?: string; sinDemo?: boolean }) {
   const { mode, notice, refresh } = useReports();
 
   if (mode === "api") return null;
@@ -24,7 +26,9 @@ export function DataNotice({ className = "mb-5" }: { className?: string }) {
     >
       <span className="flex min-w-0 items-start gap-2">
         <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-        {notice ?? "Modo demostración: se muestran expedientes de ejemplo."}
+        {sinDemo
+          ? "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo."
+          : (notice ?? "Modo demostración: se muestran expedientes de ejemplo.")}
       </span>
       <button
         type="button"

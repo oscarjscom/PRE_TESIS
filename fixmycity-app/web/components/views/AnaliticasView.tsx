@@ -250,6 +250,7 @@ export function AnaliticasView() {
                   strokeWidth={2.5}
                   dot={{ r: 3.5, fill: SOL, strokeWidth: 0 }}
                   activeDot={{ r: 5 }}
+                  animationDuration={600}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -269,7 +270,7 @@ export function AnaliticasView() {
                   itemStyle={{ color: "var(--fg)" }}
                   cursor={{ fill: "var(--surface-2)" }}
                 />
-                <Bar dataKey="total" fill={SOL} radius={[6, 6, 0, 0]} maxBarSize={48} />
+                <Bar dataKey="total" fill={SOL} radius={[6, 6, 0, 0]} maxBarSize={48} animationDuration={600} />
               </BarChart>
             </ResponsiveContainer>
           </div>

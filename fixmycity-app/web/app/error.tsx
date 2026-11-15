@@ -1,9 +1,12 @@
 "use client";
 
+// Página de error (algo se rompió al cargar). No usa la barra ni el pie del sitio a
+// propósito: si el error viene de ellos, volver a mostrarlos lo repetiría.
+
 import Link from "next/link";
 import { useEffect } from "react";
-import { RotateCw, TriangleAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Home, RotateCw } from "lucide-react";
+import { BOTON_ESTADO, BOTON_ESTADO_SECUNDARIO, PaginaEstado } from "@/components/PaginaEstado";
 
 export default function ErrorPage({ error, reset }: { error: Error; reset: () => void }) {
   useEffect(() => {
@@ -11,24 +14,24 @@ export default function ErrorPage({ error, reset }: { error: Error; reset: () =>
   }, [error]);
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-canvas px-4 text-fg">
-      <div className="max-w-md animate-rise text-center">
-        <span className="mx-auto grid size-14 place-items-center rounded-full bg-warn-soft text-warn">
-          <TriangleAlert aria-hidden="true" className="size-7" />
-        </span>
-        <h1 className="mt-5 text-2xl font-extrabold">No pudimos cargar esta página</h1>
-        <p className="mt-2 text-[15px] leading-relaxed text-fg-muted">
-          Ocurrió un problema inesperado. Puedes intentarlo de nuevo o volver al inicio.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Button type="button" onClick={reset}>
-            <RotateCw aria-hidden="true" /> Intentar de nuevo
-          </Button>
-          <Button asChild variant="outline">
-            <Link href="/">Volver al inicio</Link>
-          </Button>
-        </div>
-      </div>
+    <main>
+      <PaginaEstado
+        personaje="mecanico"
+        codigo="500"
+        titulo="Algo se averió en el camino."
+        texto="Tuvimos un problema al cargar esta página. Nuestro mecánico ya está revisándolo: intenta de nuevo en un momento."
+        className="min-h-dvh"
+        acciones={
+          <>
+            <button type="button" onClick={reset} className={BOTON_ESTADO}>
+              <RotateCw aria-hidden="true" className="size-4" /> Intentar de nuevo
+            </button>
+            <Link href="/" className={BOTON_ESTADO_SECUNDARIO}>
+              <Home aria-hidden="true" className="size-4" /> Volver al inicio
+            </Link>
+          </>
+        }
+      />
     </main>
   );
 }

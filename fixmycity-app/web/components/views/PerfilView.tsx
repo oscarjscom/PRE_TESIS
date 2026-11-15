@@ -178,6 +178,11 @@ export function PerfilView() {
                     )}
                   </p>
                 </>
+              ) : mode === "cargando" ? (
+                <>
+                  <p className="text-xl font-extrabold">Cargando tu cuenta…</p>
+                  <p className="text-sm text-white/60">Un momento, estamos revisando tu sesión.</p>
+                </>
               ) : mode === "api" ? (
                 <>
                   <p className="text-xl font-extrabold">Aún no inicias sesión</p>

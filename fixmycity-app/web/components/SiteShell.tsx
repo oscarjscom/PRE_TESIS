@@ -16,12 +16,12 @@ import {
   LogOut,
   Map as MapIcon,
   Plus,
-  UserPlus,
   UserRound,
 } from "lucide-react";
 import { AppFooter } from "@/components/AppFooter";
 import { BotonArriba } from "@/components/BotonArriba";
 import { LogoTexto } from "@/components/Logo";
+import { PlacaUsuario } from "@/components/PlacaUsuario";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useReportesNuevos } from "@/components/reportes-vistos";
 import { EVENTO_SECCION, SECCIONES_EN_BARRA } from "@/components/secciones-inicio";
@@ -91,9 +91,15 @@ function MenuCuenta() {
   }, [abierto]);
 
   if (!session) return null;
-  const inicial = session.user.name.trim().charAt(0).toUpperCase() || "V";
+  const nombre = session.user.name.trim() || "Vecino";
+  const inicial = nombre.charAt(0).toUpperCase() || "V";
+  // Solo el primer nombre en la barra; si es muy largo se corta con "…" (el completo sale
+  // al pasar el mouse y dentro del menú), así nunca empuja los demás botones.
+  const primerNombre = nombre.split(/\s+/)[0];
+  const verificado = session.user.identidad_verificada === "verificada";
+  const municipal = session.user.role === "administrador";
   const item =
-    "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-fg hover:bg-surface-2 focus-ring";
+    "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-white/80 hover:bg-white/[0.06] hover:text-white focus-ring";
 
   return (
     <div ref={ref} className="relative hidden md:block">
@@ -102,30 +108,52 @@ function MenuCuenta() {
         onClick={() => setAbierto((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={abierto}
-        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2.5 text-sm font-medium text-on-navy transition-colors hover:bg-white/10 focus-ring"
+        aria-label={`Menú de la cuenta de ${nombre}`}
+        title={nombre}
+        className="flex items-center gap-2.5 rounded-xl py-1 pl-1 pr-2 text-sm font-semibold text-white transition-colors hover:bg-white/[0.06] focus-ring"
       >
-        <span className="grid size-8 place-items-center rounded-full bg-brand-solid text-sm font-bold text-white">
-          {inicial}
-        </span>
-        <span className="hidden max-w-28 truncate 2xl:inline">{session.user.name.split(" ")[0]}</span>
-        <ChevronDown aria-hidden="true" className={cn("size-4 transition-transform", abierto && "rotate-180")} />
+        <PlacaUsuario inicial={inicial} verificado={verificado} />
+        <span className="hidden max-w-[7.5rem] truncate 2xl:inline">{primerNombre}</span>
+        <ChevronDown
+          aria-hidden="true"
+          className={cn("size-4 text-white/60 transition-transform", abierto && "rotate-180")}
+        />
       </button>
       {abierto && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-60 animate-fade rounded-xl border border-line bg-surface p-1.5 shadow-pop"
+          className="absolute right-0 top-full z-50 mt-2 w-64 animate-fade rounded-2xl border border-white/10 bg-[#1a1917] p-1.5 text-white shadow-[0_24px_50px_-16px_rgba(0,0,0,0.85)]"
         >
-          <div className="border-b border-line px-3 pb-2.5 pt-2">
-            <p className="truncate text-sm font-semibold text-fg">{session.user.name}</p>
-            <p className="truncate text-xs text-fg-subtle">{session.user.email}</p>
+          <div className="flex items-center gap-3 border-b border-white/10 px-2.5 pb-3 pt-2">
+            <PlacaUsuario inicial={inicial} verificado={verificado} grande />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold" title={nombre}>
+                {nombre}
+              </p>
+              <p className="truncate text-xs text-white/50" title={session.user.email}>
+                {session.user.email}
+              </p>
+              <span
+                className={cn(
+                  "mt-1 inline-block rounded-full px-2 py-px text-[10px] font-semibold",
+                  municipal
+                    ? "bg-white/10 text-white/80"
+                    : verificado
+                      ? "bg-[#4ade80]/15 text-[#4ade80]"
+                      : "bg-sun/15 text-sun",
+                )}
+              >
+                {municipal ? "Cuenta municipal" : verificado ? "Vecino verificado" : "Vecino · sin verificar"}
+              </span>
+            </div>
           </div>
           <div className="pt-1.5">
             <Link href="/perfil" role="menuitem" className={item} onClick={() => setAbierto(false)}>
-              <UserRound aria-hidden="true" className="size-4 text-fg-subtle" /> Mi perfil
+              <UserRound aria-hidden="true" className="size-4 text-white/50" /> Mi perfil
             </Link>
             {session.user.role === "usuario" && (
               <Link href="/mis-reportes" role="menuitem" className={item} onClick={() => setAbierto(false)}>
-                <ClipboardList aria-hidden="true" className="size-4 text-fg-subtle" /> Mis reportes
+                <ClipboardList aria-hidden="true" className="size-4 text-white/50" /> Mis reportes
                 {cantidad > 0 && (
                   <span className="ml-auto rounded-full bg-[#e2462b] px-1.5 text-[11px] font-bold text-white">
                     {cantidad}
@@ -139,7 +167,7 @@ function MenuCuenta() {
               className={item}
               onClick={() => setAbierto(false)}
             >
-              <Bell aria-hidden="true" className="size-4 text-fg-subtle" /> Notificaciones
+              <Bell aria-hidden="true" className="size-4 text-white/50" /> Notificaciones
             </Link>
             <button
               type="button"
@@ -150,7 +178,7 @@ function MenuCuenta() {
                 logout();
               }}
             >
-              <LogOut aria-hidden="true" className="size-4 text-fg-subtle" /> Cerrar sesión
+              <LogOut aria-hidden="true" className="size-4 text-white/50" /> Cerrar sesión
             </button>
           </div>
         </div>
@@ -218,7 +246,8 @@ export function SiteShell({
                       aria-current={on ? "location" : undefined}
                       className={cn(
                         "relative block whitespace-nowrap rounded-md px-2.5 py-2 text-[12.5px] font-extrabold uppercase tracking-[0.06em] transition-colors focus-ring xl:px-3 xl:text-[13px]",
-                        on ? "text-white" : "text-on-navy-muted hover:text-white",
+                        // La sección que se está viendo se pinta de naranja (cambia sola al bajar).
+                        on ? "text-[#ff8a1f]" : "text-on-navy-muted hover:text-white",
                       )}
                     >
                       {e.name}
@@ -228,7 +257,7 @@ export function SiteShell({
                           aria-hidden="true"
                           viewBox="0 0 100 8"
                           preserveAspectRatio="none"
-                          className="trazo-a-mano absolute inset-x-2 -bottom-0.5 h-2 w-[calc(100%-1rem)] text-white/80"
+                          className="trazo-a-mano absolute inset-x-2 -bottom-0.5 h-2 w-[calc(100%-1rem)] text-[#ff8a1f]/80"
                         >
                           <path
                             d="M1 5 C 12 1, 22 8, 34 4 S 58 1, 70 5 S 90 7, 99 3"

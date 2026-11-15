@@ -191,7 +191,7 @@ export function MunicipalidadView() {
         />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_27rem]">
+      <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_27rem]">
         <section
           className="overflow-hidden rounded-[22px] border border-white/10 bg-[#161513]"
           aria-label="Expedientes"
@@ -279,9 +279,10 @@ export function MunicipalidadView() {
         </section>
 
         {selected ? (
+          // Sin key: al cambiar de expediente el panel se actualiza en su sitio (el mapa no
+          // se vuelve a crear). La foto y la clasificación sí se reinician por expediente.
           <aside
-            key={selected.id}
-            className="animate-fade divide-y divide-white/10 overflow-hidden rounded-[22px] border border-white/10 bg-[#161513] xl:sticky xl:top-6 xl:self-start"
+            className="divide-y divide-white/10 overflow-hidden rounded-[22px] border border-white/10 bg-[#161513] md:sticky md:top-32 md:max-h-[calc(100dvh-9rem)] md:self-start md:overflow-y-auto md:[scrollbar-width:thin] lg:top-6 lg:max-h-[calc(100dvh-3rem)]"
             aria-label={`Detalle de ${selected.code}`}
           >
             <div className="p-5">
@@ -300,7 +301,7 @@ export function MunicipalidadView() {
                   </p>
                 </div>
               </div>
-              <ReportPhoto report={selected} className="mt-4 aspect-video w-full" caption />
+              <ReportPhoto key={selected.id} report={selected} className="mt-4 aspect-video w-full" caption />
               {selected.description && (
                 <blockquote className="mt-3 border-l-2 border-sun pl-3 text-sm leading-relaxed text-white/90">
                   {selected.description}
@@ -420,7 +421,7 @@ export function MunicipalidadView() {
             </div>
           </aside>
         ) : (
-          <EmptyState icon={Inbox} title="Selecciona un expediente" className="xl:self-start" />
+          <EmptyState icon={Inbox} title="Selecciona un expediente" className="md:self-start" />
         )}
       </div>
     </MuniShell>

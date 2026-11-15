@@ -24,6 +24,7 @@ import {
 import { DataNotice } from "@/components/DataNotice";
 import { LogoTexto } from "@/components/Logo";
 import { BOTON_ACCESO } from "@/components/MarcoAcceso";
+import { PlacaUsuario } from "@/components/PlacaUsuario";
 import { MarcaAgua } from "@/components/ui/marca-agua";
 import { Button } from "@/components/ui/button";
 import { Field, PageHeader, inputClass } from "@/components/ui/kit";
@@ -137,7 +138,7 @@ function MuniLogin() {
             Ingresa con la cuenta institucional que te asignó el administrador del sistema.
           </p>
 
-          <DataNotice className="mb-0 mt-5" />
+          <DataNotice className="mb-0 mt-5" sinDemo />
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4" noValidate>
             <Field id="muni-email" label="Correo institucional">
@@ -234,13 +235,7 @@ export function MuniShell({
 
   const urgentes = reports.filter((r) => r.urgency === "Alta" && r.status !== "Resuelto").length;
   const nombre = session?.user.name ?? "Personal municipal";
-  const iniciales = nombre
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join("")
-    .toUpperCase();
+  const inicial = nombre.trim().charAt(0).toUpperCase() || "M";
 
   // Todo el panel usa la estética oscura de FixMyCity (zona-oscura redefine los colores
   // del tema para tarjetas, campos y botones).
@@ -293,9 +288,7 @@ export function MuniShell({
         </nav>
         <div className="border-t border-white/10 p-3">
           <div className="flex items-center gap-3 rounded-xl bg-white/[0.04] px-2.5 py-2.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sun text-sm font-extrabold text-[#1c1a17]">
-              {iniciales || "PM"}
-            </span>
+            <PlacaUsuario inicial={inicial} verificado={false} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-white">{nombre}</p>
               <p className="truncate text-xs text-white/50">{session?.user.email}</p>
@@ -350,7 +343,7 @@ export function MuniShell({
 
       <main className="mx-auto w-full max-w-7xl animate-rise px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <PageHeader eyebrow="Panel municipal" title={title} description={description} actions={actions} />
-        <DataNotice />
+        <DataNotice sinDemo />
         {children}
       </main>
     </div>

@@ -1,7 +1,7 @@
 // Piezas pequeñas que se repiten en todas las vistas: tarjeta, campo de formulario,
 // etiquetas de estado y urgencia, encabezado de página y estado vacío.
 
-import type { HTMLAttributes, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ReportStatus, ReportUrgency } from "@/lib/reports";
@@ -10,19 +10,6 @@ export const inputClass =
   "h-11 w-full rounded-lg border border-line-strong bg-surface px-3.5 text-[15px] text-fg outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-fg-subtle focus:border-brand focus:ring-4 focus:ring-brand/15 aria-[invalid=true]:border-bad aria-[invalid=true]:focus:ring-bad/15";
 
 export const cardClass = "rounded-2xl border border-line bg-surface shadow-card";
-
-export function Card({
-  className,
-  children,
-  as: Tag = "div",
-  ...rest
-}: HTMLAttributes<HTMLElement> & { as?: "div" | "section" | "aside" | "article" }) {
-  return (
-    <Tag className={cn(cardClass, className)} {...rest}>
-      {children}
-    </Tag>
-  );
-}
 
 /** Etiqueta + control + ayuda o error, con los ids enlazados para lectores de pantalla. */
 export function Field({
@@ -114,20 +101,6 @@ export function StatusBadge({ status, className }: { status: ReportStatus; class
   return (
     <Badge tone={STATUS_TONE[status]} dot className={className}>
       {status}
-    </Badge>
-  );
-}
-
-export function UrgencyBadge({
-  urgency,
-  className,
-}: {
-  urgency: ReportUrgency;
-  className?: string;
-}) {
-  return (
-    <Badge tone={URGENCY_TONE[urgency]} className={className}>
-      Urgencia {urgency.toLowerCase()}
     </Badge>
   );
 }

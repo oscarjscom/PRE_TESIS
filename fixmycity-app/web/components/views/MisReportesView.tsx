@@ -11,6 +11,7 @@ import { Inbox, LogIn, Plus, Search, SearchX } from "lucide-react";
 import { ReportPhoto } from "@/components/ReportPhoto";
 import { SiteShell } from "@/components/SiteShell";
 import { useReportesNuevos } from "@/components/reportes-vistos";
+import { BOTON_SOL } from "@/components/ui/boton-sol";
 import { Button } from "@/components/ui/button";
 import { EmptyState, PageHeader, StatusBadge, cardClass, inputClass } from "@/components/ui/kit";
 import { useAuth } from "@/lib/auth";
@@ -81,7 +82,7 @@ export function MisReportesView() {
           description="Todos los problemas que reportaste y en qué estado está cada uno. Toca uno para ver su seguimiento."
           actions={
             !necesitaCuenta && (
-              <Button asChild>
+              <Button asChild className={BOTON_SOL}>
                 <Link href="/ciudadano">
                   <Plus aria-hidden="true" /> Nuevo reporte
                 </Link>
@@ -96,7 +97,7 @@ export function MisReportesView() {
               "Estás con una cuenta municipal. Los reportes se gestionan desde el panel municipal."
             ) : (
               <span className="mt-3 flex flex-wrap justify-center gap-2">
-                <Button asChild size="sm">
+                <Button asChild size="sm" className={BOTON_SOL}>
                   <Link href="/login?next=/mis-reportes">
                     <LogIn aria-hidden="true" /> Iniciar sesión
                   </Link>
@@ -165,7 +166,7 @@ export function MisReportesView() {
             {mios.length === 0 ? (
               <EmptyState icon={Inbox} title={mode === "cargando" ? "Cargando reportes…" : "Aún no tienes reportes"}>
                 {mode !== "cargando" && (
-                  <Button asChild size="sm" className="mt-3">
+                  <Button asChild size="sm" className={`mt-3 ${BOTON_SOL}`}>
                     <Link href="/ciudadano">
                       <Plus aria-hidden="true" /> Hacer mi primer reporte
                     </Link>

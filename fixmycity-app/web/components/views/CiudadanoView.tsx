@@ -17,7 +17,7 @@ import { FotoDropzone } from "@/components/FotoDropzone";
 import { MapaOscuro, textoDistancia } from "@/components/MapaOscuro";
 import { SiteShell } from "@/components/SiteShell";
 import { Button } from "@/components/ui/button";
-import { Callout, Field, PageHeader, inputClass } from "@/components/ui/kit";
+import { Field, PageHeader, inputClass } from "@/components/ui/kit";
 import { useAuth } from "@/lib/auth";
 import { CATEGORIAS } from "@/lib/categorias";
 import { classifyReport } from "@/lib/classify";
@@ -391,7 +391,7 @@ export function CiudadanoView() {
         <DataNotice />
 
         {needsAccount && (
-          <Callout tone="brand" className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sun/30 bg-sun/[0.07] px-4 py-3.5 text-sm text-white/85">
             <span>
               {isAdmin
                 ? "Estás con una cuenta municipal. Para enviar reportes, ingresa con una cuenta de vecino."
@@ -399,7 +399,7 @@ export function CiudadanoView() {
             </span>
             {!isAdmin && (
               <span className="flex flex-wrap gap-2">
-                <Button asChild size="sm">
+                <Button asChild size="sm" className={BOTON_SOL}>
                   <Link href={LOGIN_HREF}>
                     <LogIn aria-hidden="true" /> Iniciar sesión
                   </Link>
@@ -409,7 +409,7 @@ export function CiudadanoView() {
                 </Button>
               </span>
             )}
-          </Callout>
+          </div>
         )}
 
         {/* Ventana del reporte: panel de pasos a la izquierda y mapa oscuro a la derecha. */}

@@ -7,6 +7,7 @@ import { ChipsCategoria, NOMBRE_CORTO } from "@/components/ChipsCategoria";
 import { DataNotice } from "@/components/DataNotice";
 import { LeyendaMapa } from "@/components/LeyendaMapa";
 import { COLOR_ESTADO, MapaOscuro } from "@/components/MapaOscuro";
+import { BOTON_SOL } from "@/components/ui/boton-sol";
 import { Button } from "@/components/ui/button";
 import { EmptyState, PageHeader, cardClass, inputClass } from "@/components/ui/kit";
 import { CATEGORIAS } from "@/lib/categorias";
@@ -95,7 +96,7 @@ export function MapaReportes() {
         title="Mapa de reportes"
         description="Todo lo reportado en Ate y en qué estado está. Revisa antes de reportar lo mismo."
         actions={
-          <Button asChild>
+          <Button asChild className={BOTON_SOL}>
             <Link href="/ciudadano">Reportar</Link>
           </Button>
         }
