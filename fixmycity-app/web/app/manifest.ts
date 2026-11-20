@@ -9,7 +9,9 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "FixMyCity",
     description: "Reporta baches, veredas, basura y alumbrado en Ate, y sigue tu expediente.",
     lang: "es-PE",
-    start_url: "/",
+    id: "/",
+    // La app instalada arranca marcada como app: así se le sirve la versión del celular.
+    start_url: "/?origen=app",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

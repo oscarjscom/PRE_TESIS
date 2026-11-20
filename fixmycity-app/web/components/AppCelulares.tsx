@@ -8,7 +8,6 @@
 
 import { useRef, type ReactNode } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { Apple, Play } from "lucide-react";
 import { BotonInstalarApp } from "@/components/pwa";
 import { cn } from "@/lib/utils";
 
@@ -63,21 +62,32 @@ function Pantalla({ src }: { src: string }) {
   );
 }
 
-function Tienda({ icon: Icon, arriba, tienda }: { icon: typeof Apple; arriba: string; tienda: string }) {
+/** Flecha dibujada a mano (estilo plumón) que apunta al QR. Solo en computadora. */
+function FlechaQr() {
   return (
-    <div
-      aria-disabled="true"
-      className="relative flex items-center gap-2.5 rounded-xl border border-navy-line bg-white/5 px-4 py-2 text-on-navy"
-    >
-      <Icon aria-hidden="true" className="size-6" />
-      <span className="grid leading-tight">
-        <span className="text-[10px] uppercase tracking-wider text-on-navy-muted">{arriba}</span>
-        <span className="text-sm font-bold text-white">{tienda}</span>
+    <span aria-hidden="true" className="relative hidden h-[86px] w-[120px] shrink-0 md:block">
+      <span className="absolute -top-1 left-1 -rotate-6 font-marcador text-lg leading-none text-[#ff8a1f]">
+        ¡o escanéalo!
       </span>
-      <span className="absolute -right-2 -top-2.5 rounded-md bg-sun px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-sun-ink">
-        Próximamente
-      </span>
-    </div>
+      <svg viewBox="0 0 120 70" className="absolute bottom-0 left-0 h-[62px] w-[120px] text-sun" fill="none">
+        <path
+          className="flecha-qr"
+          d="M6 22 C 30 8, 52 52, 84 40 S 104 30, 112 36"
+          stroke="currentColor"
+          strokeWidth="4.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          className="flecha-qr flecha-qr-punta"
+          d="M98 26 L 113 36 L 100 49"
+          stroke="currentColor"
+          strokeWidth="4.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
   );
 }
 
@@ -140,10 +150,21 @@ export function AppCelulares() {
           <p className="mt-1 text-sm text-on-navy-muted">
             Desde el navegador, sin tienda: tu misma cuenta y tus mismos reportes.
           </p>
-          <div className="mt-4 flex flex-wrap items-start gap-x-5 gap-y-5">
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-5">
             <BotonInstalarApp />
-            <Tienda icon={Apple} arriba="Descárgala en" tienda="App Store" />
-            <Tienda icon={Play} arriba="Disponible en" tienda="Google Play" />
+            {/* En computadora: flecha a mano y el QR para abrir la web en el celular e instalarla. */}
+            <FlechaQr />
+            <figure className="hidden -rotate-2 flex-col items-center gap-1.5 rounded-2xl border-2 border-[#1c1a17] bg-sun p-2.5 text-[#1c1a17] shadow-[4px_4px_0_0_rgba(243,241,237,0.85)] md:flex">
+              <img
+                src="/images/qr-app.svg"
+                alt="Código QR para abrir FixMyCity en tu celular e instalar la app"
+                width={124}
+                height={124}
+                loading="lazy"
+                className="size-[124px] rounded-lg border-2 border-[#1c1a17]"
+              />
+              <figcaption className="font-bloque text-[11px] leading-none">Escanéalo</figcaption>
+            </figure>
           </div>
         </div>
 
