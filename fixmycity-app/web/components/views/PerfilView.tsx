@@ -215,7 +215,7 @@ export function PerfilView() {
             ) : null}
           </section>
 
-          <div className="grid gap-px bg-white/10 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-px bg-white/10 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             {/* Columna izquierda: identidad y datos de la cuenta */}
             <div className="space-y-6 bg-[#141311] px-5 py-6 sm:px-6">
               {session && isVecino && (
@@ -308,11 +308,11 @@ export function PerfilView() {
                   <dl className="mt-3 divide-y divide-white/10 rounded-2xl border border-white/10 text-sm">
                     <div className={fila}>
                       <dt className="text-white/55">Nombre</dt>
-                      <dd className="truncate text-right font-semibold">{session.user.name}</dd>
+                      <dd className="min-w-0 truncate text-right font-semibold">{session.user.name}</dd>
                     </div>
                     <div className={fila}>
                       <dt className="text-white/55">Correo</dt>
-                      <dd className="truncate text-right font-semibold">{session.user.email}</dd>
+                      <dd className="min-w-0 truncate text-right font-semibold">{session.user.email}</dd>
                     </div>
                     {session.user.phone && (
                       <div className={fila}>

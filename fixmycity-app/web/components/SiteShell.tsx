@@ -21,6 +21,7 @@ import {
 import { AppFooter } from "@/components/AppFooter";
 import { BotonArriba } from "@/components/BotonArriba";
 import { LogoTexto } from "@/components/Logo";
+import { IntroMovil } from "@/components/IntroMovil";
 import { PlacaUsuario } from "@/components/PlacaUsuario";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useReportesNuevos } from "@/components/reportes-vistos";
@@ -212,6 +213,7 @@ export function SiteShell({
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas pb-16 text-fg md:pb-0">
+      <IntroMovil />
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-sun focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-sun-ink"
