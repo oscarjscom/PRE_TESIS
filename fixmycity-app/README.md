@@ -69,6 +69,7 @@ Copia `api/.env.example` a `api/.env` y completa **cada** variable. Sin las marc
 PORT=4000
 SUPABASE_URL=https://<tu-proyecto>.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=sb_secret_...
+SUPABASE_STORAGE_BUCKET=report-photos        # opcional, ya tiene este default
 JWT_SECRET=<cadena random larga>
 JWT_EXPIRES_IN=7d
 CORS_ORIGIN=http://localhost:3000
@@ -308,5 +309,5 @@ Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el ser
 ## 9. Lo que falta (para que el frontend sepa qué esperar)
 
 - No hay endpoints para: clasificación automática por IA, cola de prioridad, analíticas, corrección de clasificación, historial de estados (`status_event`) expuesto por API. Existen en el modelo de datos (`db/schema.sql`) pero no en rutas/controladores todavía — hay que agregarlos según se necesiten.
-- No hay subida de archivos (fotos) a un bucket de Supabase Storage — la foto se manda como string base64 en `photo_url` (ya se envía a la API; antes se perdía en silencio al crear el reporte en modo conectado, ver `web/lib/reports-store.tsx`). Funciona, pero queda guardada como texto crudo en la tabla `report`, no ideal para producción.
+- ~~No hay subida de archivos (fotos) a un bucket de Supabase Storage~~ **Resuelto**: la API ya sube la foto al bucket `report-photos` (público, se crea solo la primera vez) y guarda en `photo_url` la URL pública en vez del base64 — el frontend no tuvo que cambiar nada, sigue mandando el mismo `photo_url` en base64 en el `POST`. Ver `api/src/services/photo-storage.service.js`. Si tu Supabase tiene fotos viejas en base64 (por ejemplo el caso `EXP-68428E` de `IDEAS-PENDIENTES.md`), corre una vez `node src/scripts/backfill-photos.js` dentro de `api/` para migrarlas.
 - Ideas de backend propuestas por Oscar (derivar a Sedapal/Luz del Sur, urgencia por lugares cercanos, IA en la foto, difuminado de rostros y placas): ver [`IDEAS-PENDIENTES.md`](IDEAS-PENDIENTES.md).

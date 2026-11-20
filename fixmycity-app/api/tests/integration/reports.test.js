@@ -81,6 +81,25 @@ describe("POST /api/reports", () => {
   });
 });
 
+describe("Fotos (Supabase Storage)", () => {
+  // PNG transparente de 1x1, el fixture clásico para pruebas de imágenes.
+  const FOTO_CHICA =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+
+  it("sube la foto a Storage y guarda la URL pública, no el base64", async () => {
+    const res = await crearReporte({ photo_url: FOTO_CHICA });
+    expect(res.status).toBe(201);
+    expect(res.body.photo_url).toMatch(/^http/);
+    expect(res.body.photo_url).not.toMatch(/^data:/);
+  });
+
+  it("rechaza una foto que decodificada pesa más de 6MB", async () => {
+    const base64Enorme = "A".repeat(9 * 1024 * 1024); // decodifica a más de 6MB
+    const res = await crearReporte({ photo_url: `data:image/jpeg;base64,${base64Enorme}` });
+    expect(res.status).toBe(413);
+  });
+});
+
 describe("PATCH /api/reports/:id/status", () => {
   it("rechaza a un vecino: solo administradores cambian el estado", async () => {
     const creado = await crearReporte();

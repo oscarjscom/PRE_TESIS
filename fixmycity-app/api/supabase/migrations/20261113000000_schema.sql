@@ -54,7 +54,7 @@ create table report (
   lat double precision,
   lng double precision,
   description text,
-  photo_url text,
+  photo_url text, -- URL pública en Supabase Storage (bucket report-photos), no base64
   status text not null default 'Recibido',
   ai_category text,
   ai_urgency text,

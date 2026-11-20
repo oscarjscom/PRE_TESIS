@@ -91,16 +91,11 @@ Hoy "Crear cuenta" siempre crea un vecino (rol `usuario`, bien hecho por segurid
 
 ## 6. Que la lista de reportes no mande las fotos completas (la app carga lento)
 
-Cada vez que alguien abre la app, `GET /api/reports` entrega todos los reportes **con su foto completa en base64**. Hoy esa respuesta pesa **6.8 MB** y tarda de 2 a 4 segundos en la PC (en un celular con datos sería mucho más). Casi todo es **una sola foto de 6.8 MB**: la del reporte **EXP-68428E** (alumbrado, "Punto GPS"); las demás pesan unos 100 KB o no tienen foto.
+**Resuelto (puntos 2 y 3):** la API ya sube las fotos a Supabase Storage (bucket `report-photos`) y guarda solo la URL en `photo_url` — ver `api/src/services/photo-storage.service.js`. `GET /api/reports` dejó de pesar megabytes porque ya no manda base64. Para limpiar la foto vieja de **EXP-68428E** (y cualquier otra que haya quedado en base64) se agregó `api/src/scripts/backfill-photos.js`, que hay que correr una vez contra el Supabase real.
 
-El front ya reduce las fotos nuevas a 1280 px antes de enviarlas, así que esa foto entró por otro lado (probablemente una prueba).
+Pendiente (punto 1): la lista y el detalle siguen devolviendo la misma URL (ya no es pesada, pero sigue siendo la foto completa, sin una miniatura más chica aparte). Queda como optimización opcional, ya no es el problema urgente.
 
-**Qué necesitaría el backend**
-1. Que la lista (`GET /api/reports`) no incluya `photo_url` completo: solo una miniatura o una URL, y que la foto grande venga en el detalle (`GET /api/reports/:id`).
-2. Guardar las fotos en **Supabase Storage** y en la tabla solo la URL (ya está anotado en "Lo que falta" del README).
-3. Mientras tanto, achicar o quitar la foto de EXP-68428E.
-
-**Qué cambiaría en el front:** nada si se mantiene el campo `photo_url` (el front ya muestra una foto por URL o base64); solo cargaría más rápido.
+**Qué cambiaría en el front:** nada — se mantuvo el campo `photo_url`, el front sigue mostrando la foto igual, solo que ahora carga más rápido.
 
 ---
 

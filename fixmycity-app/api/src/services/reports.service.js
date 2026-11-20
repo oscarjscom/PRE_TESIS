@@ -1,5 +1,6 @@
 import { ReportModel } from "../models/report.model.js";
 import { distritoDesdeCoordenadas, esDistritoObjetivo } from "./geocoding.service.js";
+import { subirFotoSiEsBase64 } from "./photo-storage.service.js";
 
 // Calcula el distrito real del reporte a partir del GPS (no del domicilio de
 // quien reporta: alguien puede vivir fuera de Ate y reportar algo dentro, o
@@ -28,7 +29,10 @@ async function conUbicacion(data) {
 export const ReportsService = {
   list: () => ReportModel.findAll(),
   getById: (id) => ReportModel.findById(id),
-  create: async (data) => ReportModel.create(await conUbicacion(data)),
+  create: async (data) => {
+    const photo_url = await subirFotoSiEsBase64(data.photo_url);
+    return ReportModel.create(await conUbicacion({ ...data, photo_url }));
+  },
   changeStatus: (id, status, performedById) => ReportModel.updateStatus(id, status, performedById),
   addNote: (id, note, performedById) => ReportModel.addNote(id, note, performedById),
 };
