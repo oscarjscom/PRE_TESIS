@@ -9,6 +9,7 @@
 import { useRef, type ReactNode } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { Apple, Play } from "lucide-react";
+import { BotonInstalarApp } from "@/components/pwa";
 import { cn } from "@/lib/utils";
 
 // Colores fijos del marco del celular: se ve igual en tema claro y oscuro.
@@ -135,8 +136,12 @@ export function AppCelulares() {
             ))}
           </ul>
 
-          <p className="mt-10 font-display text-2xl font-extrabold text-white">Descarga nuestra app</p>
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-5">
+          <p className="mt-8 font-display text-2xl font-extrabold text-white">Instala nuestra app</p>
+          <p className="mt-1 text-sm text-on-navy-muted">
+            Desde el navegador, sin tienda: tu misma cuenta y tus mismos reportes.
+          </p>
+          <div className="mt-4 flex flex-wrap items-start gap-x-5 gap-y-5">
+            <BotonInstalarApp />
             <Tienda icon={Apple} arriba="Descárgala en" tienda="App Store" />
             <Tienda icon={Play} arriba="Disponible en" tienda="Google Play" />
           </div>

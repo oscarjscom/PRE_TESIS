@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Providers } from "./providers";
 import { TEMA_INICIAL } from "@/components/ThemeToggle";
+import { RegistrarPWA } from "@/components/pwa";
 import "./globals.css";
 
 // Tipografías: Inter para texto, Plus Jakarta Sans para títulos, Bungee (letra de bloque)
@@ -21,11 +22,15 @@ export const metadata: Metadata = {
     type: "website",
   },
   twitter: { card: "summary_large_image" },
+  // App instalable: nombre e ícono al agregarla a la pantalla de inicio del iPhone.
+  appleWebApp: { capable: true, title: "FixMyCity", statusBarStyle: "black-translucent" },
+  icons: { apple: "/iconos/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  themeColor: "#141311",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -39,6 +44,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <Providers>{children}</Providers>
+        <RegistrarPWA />
       </body>
     </html>
   );
