@@ -56,6 +56,12 @@ export const UserModel = {
     if (error) throw error;
   },
 
+  async updateCargo(id, cargo) {
+    const { data, error } = await supabase.from("user").update({ cargo }).eq("id", id).select().single();
+    if (error) throw error;
+    return data;
+  },
+
   async updateVerification(id, { dniHash, identidadVerificada, nombreReniec, verificadoAt }) {
     const { data, error } = await supabase
       .from("user")

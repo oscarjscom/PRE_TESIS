@@ -155,6 +155,11 @@ export const AuthService = {
     await RefreshTokenModel.revokeAllForUser(stored.user_id);
   },
 
+  async updateCargo(userId, cargo) {
+    const updated = await UserModel.updateCargo(userId, cargo);
+    return toPublicUser(updated);
+  },
+
   // Permite reintentar la verificación de identidad desde el perfil cuando el
   // registro quedó en modo degradado (servicio de RENIEC caído en su momento)
   // o cuando el usuario corrige un DNI mal escrito.

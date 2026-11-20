@@ -101,13 +101,9 @@ Pendiente (punto 1): la lista y el detalle siguen devolviendo la misma URL (ya n
 
 ## 7. Guardar la Configuración del panel municipal
 
-Hoy la pantalla **Configuración** del panel es solo visual: "Guardar cambios" muestra el aviso pero no guarda nada, porque la API no tiene dónde guardarlo. Al recargar vuelve a los valores de ejemplo (incluido el cargo "Coordinadora de Operaciones", que es un dato fijo).
+**Resuelto (backend):** ya existen `GET /api/settings` y `PATCH /api/settings` (solo administradores), con una tabla `settings` de una sola fila (clasificación automática, umbral de confianza, plazos por categoría, radio de duplicados, avisos por correo) — ver `api/src/services/settings.service.js`. También se agregó la columna `cargo` a `user`, guardable con `PATCH /api/auth/cargo`.
 
-**Qué necesitaría el backend**
-- Una tabla de ajustes del distrito (clasificación automática sí/no, umbral de confianza de la IA, plazos de atención por categoría, radio para detectar duplicados, avisos por correo) y rutas `GET /api/settings` y `PATCH /api/settings` solo para administradores.
-- Guardar el cargo del personal en la tabla `user` (por ejemplo una columna `cargo`).
-
-**Qué cambiaría en el front:** conectar el formulario que ya existe a esas dos rutas.
+**Qué cambiaría en el front (pendiente):** conectar el formulario que ya existe (`ConfiguracionView.tsx`) a esas rutas — cargar los valores con `GET /api/settings` en vez de los `useState` con defaults fijos, y hacer que `save()` llame a `PATCH /api/settings` (y `PATCH /api/auth/cargo` para el campo "Cargo"). Ningún cambio visual, solo conectar lo que ya está.
 
 ---
 

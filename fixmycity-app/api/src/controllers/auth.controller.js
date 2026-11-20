@@ -58,6 +58,19 @@ export const AuthController = {
     }
   },
 
+  async updateCargo(req, res, next) {
+    try {
+      const cargo = String(req.body.cargo ?? "").trim();
+      if (cargo.length > 100) {
+        return res.status(400).json({ message: "El cargo no puede superar los 100 caracteres" });
+      }
+      const user = await AuthService.updateCargo(req.user.sub, cargo || null);
+      res.json(user);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async verificarIdentidad(req, res, next) {
     try {
       const user = await AuthService.verificarIdentidad(req.user.sub, req.body.dni);

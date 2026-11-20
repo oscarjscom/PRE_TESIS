@@ -160,7 +160,7 @@ Lista de verificación cuando alguien agregó tablas o variables:
 
 ## 5. Modelo de datos
 
-Ver [`db/er-diagram.html`](db/er-diagram.html) (ábrelo en el navegador) y [`db/schema.sql`](db/schema.sql) (fuente real de las tablas). Resumen de entidades: `user` (role: `usuario` | `administrador`), `district`, `zone`, `report`, `urgency_criterion`, `report_criterion`, `status_event`, `classification_correction`, `refresh_token` (sesiones renovables, solo guarda el hash) y `password_reset_token` (enlaces de recuperación, solo guarda el hash).
+Ver [`db/er-diagram.html`](db/er-diagram.html) (ábrelo en el navegador) y [`db/schema.sql`](db/schema.sql) (fuente real de las tablas). Resumen de entidades: `user` (role: `usuario` | `administrador`), `district`, `zone`, `report`, `urgency_criterion`, `report_criterion`, `status_event`, `classification_correction`, `refresh_token` (sesiones renovables, solo guarda el hash), `password_reset_token` (enlaces de recuperación, solo guarda el hash) y `settings` (una sola fila, los ajustes del panel municipal).
 
 ## 6. Documentación completa de la API
 
@@ -228,6 +228,9 @@ Body: `{ "email": "..." }`. Manda por correo un enlace `FRONTEND_URL/restablecer
 #### `POST /api/auth/reset-password`
 Body: `{ "token": "el del enlace", "password": "nueva, mínimo 8" }`. El enlace es de un solo uso. Al cambiar la clave se revocan todos los refresh tokens de la cuenta (cierra sesiones en otros dispositivos). Errores: `400` token inválido/vencido/usado o contraseña corta.
 
+#### `PATCH /api/auth/cargo`
+**Requiere token** (cualquier rol: cada cuenta guarda su propio cargo). Body: `{ "cargo": "Coordinadora de Operaciones" }` (máx. 100 caracteres; `""` o `null` lo borra). Respuesta `200 OK`: el usuario público actualizado, con `cargo` ya incluido.
+
 ### Reportes
 
 #### `GET /api/reports`
@@ -285,6 +288,14 @@ Pública, sin token. Respuesta `200 OK`: array de zonas, cada una con el `distri
 ```
 El `id` de cada zona es el `zone_id` que exige `POST /api/reports`.
 
+### Configuración del panel
+
+#### `GET /api/settings`
+**Requiere token de un `administrador`.** Respuesta `200 OK`: la fila única de ajustes (`ai_classify`, `ai_priority`, `ai_entity`, `ai_duplicates`, `ai_threshold`, `deadlines` — objeto `{categoria: días}` —, `duplicate_radius_m`, `alert_urgent`, `alert_overdue`, `alert_weekly`, `updated_at`).
+
+#### `PATCH /api/settings`
+**Requiere token de un `administrador`.** Body: cualquier subconjunto de los campos de arriba (solo se actualiza lo que venga). Validaciones: `ai_threshold` entero 50-95, `duplicate_radius_m` entero 10-500, cada valor de `deadlines` entero 1-90. Respuesta `200 OK`: la fila completa ya actualizada. `400` si algún valor no pasa la validación o si el body no trae ningún campo válido.
+
 ### Salud
 
 #### `GET /health`
@@ -299,6 +310,8 @@ Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el ser
 | `PATCH /api/reports/:id/status` | Solo `role: administrador` |
 | `GET /api/zones` | Cualquiera (pública) |
 | `POST /api/auth/register`, `login`, `refresh`, `logout`, `forgot-password`, `reset-password` | Cualquiera (pública) |
+| `PATCH /api/auth/cargo` | Cualquier cuenta logueada (edita la suya) |
+| `GET /api/settings`, `PATCH /api/settings` | Solo `role: administrador` |
 
 ## 8. Cómo probar
 

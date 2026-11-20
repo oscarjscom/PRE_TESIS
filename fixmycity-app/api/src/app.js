@@ -5,6 +5,7 @@ import { authLimiter } from "./middlewares/rate-limit.middleware.js";
 import { authRouter } from "./routes/auth.routes.js";
 import { reportsRouter } from "./routes/reports.routes.js";
 import { zonesRouter } from "./routes/zones.routes.js";
+import { settingsRouter } from "./routes/settings.routes.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
 
 export const app = express();
@@ -17,5 +18,6 @@ app.get("/health", (req, res) => res.json({ status: "ok" }));
 app.use("/api/auth", authLimiter, authRouter);
 app.use("/api/reports", reportsRouter);
 app.use("/api/zones", zonesRouter);
+app.use("/api/settings", settingsRouter);
 
 app.use(errorHandler);

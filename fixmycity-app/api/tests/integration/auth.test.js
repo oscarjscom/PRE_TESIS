@@ -180,6 +180,32 @@ describe("POST /api/auth/verificar-identidad", () => {
   });
 });
 
+describe("PATCH /api/auth/cargo", () => {
+  it("rechaza la petición sin token", async () => {
+    const res = await request(app).patch("/api/auth/cargo").send({ cargo: "Supervisor" });
+    expect(res.status).toBe(401);
+  });
+
+  it("guarda el cargo y lo devuelve en el usuario", async () => {
+    const { token } = await crearVecino();
+    const res = await request(app)
+      .patch("/api/auth/cargo")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ cargo: "Coordinador de Operaciones" });
+    expect(res.status).toBe(200);
+    expect(res.body.cargo).toBe("Coordinador de Operaciones");
+  });
+
+  it("rechaza un cargo de más de 100 caracteres", async () => {
+    const { token } = await crearVecino();
+    const res = await request(app)
+      .patch("/api/auth/cargo")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ cargo: "a".repeat(101) });
+    expect(res.status).toBe(400);
+  });
+});
+
 describe("POST /api/auth/refresh", () => {
   it("el login entrega un refreshToken además del token", async () => {
     const { email, password } = await crearVecino();
