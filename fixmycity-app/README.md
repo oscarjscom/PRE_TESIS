@@ -160,7 +160,7 @@ Lista de verificación cuando alguien agregó tablas o variables:
 
 ## 5. Modelo de datos
 
-Ver [`db/er-diagram.html`](db/er-diagram.html) (ábrelo en el navegador) y [`db/schema.sql`](db/schema.sql) (fuente real de las tablas). Resumen de entidades: `user` (role: `usuario` | `administrador`), `district`, `zone`, `report`, `urgency_criterion`, `report_criterion`, `status_event`, `classification_correction`, `refresh_token` (sesiones renovables, solo guarda el hash), `password_reset_token` (enlaces de recuperación, solo guarda el hash) y `settings` (una sola fila, los ajustes del panel municipal).
+Ver [`db/er-diagram.html`](db/er-diagram.html) (ábrelo en el navegador) y [`db/schema.sql`](db/schema.sql) (fuente real de las tablas). Resumen de entidades: `user` (role: `usuario` | `administrador`), `district`, `zone`, `report`, `urgency_criterion`, `report_criterion`, `status_event`, `classification_correction`, `refresh_token` (sesiones renovables, solo guarda el hash), `password_reset_token` (enlaces de recuperación, solo guarda el hash), `settings` (una sola fila, los ajustes del panel municipal) y `aviso` (avisos generales de FixMyCity: mantenimientos, novedades).
 
 ## 6. Documentación completa de la API
 
@@ -296,6 +296,14 @@ El `id` de cada zona es el `zone_id` que exige `POST /api/reports`.
 #### `PATCH /api/settings`
 **Requiere token de un `administrador`.** Body: cualquier subconjunto de los campos de arriba (solo se actualiza lo que venga). Validaciones: `ai_threshold` entero 50-95, `duplicate_radius_m` entero 10-500, cada valor de `deadlines` entero 1-90. Respuesta `200 OK`: la fila completa ya actualizada. `400` si algún valor no pasa la validación o si el body no trae ningún campo válido.
 
+### Avisos
+
+#### `GET /api/avisos`
+Pública, sin token. Respuesta `200 OK`: array de avisos generales de FixMyCity (mantenimientos, novedades), más reciente primero. `created_at` viene en ISO crudo, sin formatear.
+
+#### `POST /api/avisos`
+**Requiere token de un `administrador`.** Body: `{ "tipo": "mantenimiento" | "novedad" | "importante", "titulo": "...", "mensaje": "..." }` (`titulo` ≤150 caracteres, `mensaje` ≤1000). Respuesta `201 Created`: el aviso creado. `400` si `tipo` no es válido o si `titulo`/`mensaje` vienen vacíos o muy largos.
+
 ### Salud
 
 #### `GET /health`
@@ -312,6 +320,8 @@ Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el ser
 | `POST /api/auth/register`, `login`, `refresh`, `logout`, `forgot-password`, `reset-password` | Cualquiera (pública) |
 | `PATCH /api/auth/cargo` | Cualquier cuenta logueada (edita la suya) |
 | `GET /api/settings`, `PATCH /api/settings` | Solo `role: administrador` |
+| `GET /api/avisos` | Cualquiera (pública) |
+| `POST /api/avisos` | Solo `role: administrador` |
 
 ## 8. Cómo probar
 
@@ -323,4 +333,5 @@ Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el ser
 
 - No hay endpoints para: clasificación automática por IA, cola de prioridad, analíticas, corrección de clasificación, historial de estados (`status_event`) expuesto por API. Existen en el modelo de datos (`db/schema.sql`) pero no en rutas/controladores todavía — hay que agregarlos según se necesiten.
 - ~~No hay subida de archivos (fotos) a un bucket de Supabase Storage~~ **Resuelto**: la API ya sube la foto al bucket `report-photos` (público, se crea solo la primera vez) y guarda en `photo_url` la URL pública en vez del base64 — el frontend no tuvo que cambiar nada, sigue mandando el mismo `photo_url` en base64 en el `POST`. Ver `api/src/services/photo-storage.service.js`. Si tu Supabase tiene fotos viejas en base64 (por ejemplo el caso `EXP-68428E` de `IDEAS-PENDIENTES.md`), corre una vez `node src/scripts/backfill-photos.js` dentro de `api/` para migrarlas.
+- ~~Avisos generales de FixMyCity sin backend~~ **Resuelto**: `GET`/`POST /api/avisos` ya existen (ver sección 6). Falta conectar `web/components/avisos.ts` (`AVISOS_FIXMYCITY`) para que la pestaña "De FixMyCity" de Notificaciones deje de estar vacía — ningún cambio visual, solo el fetch. El aviso "La municipalidad vio tu reporte" (`TIPOS_AVISO_REPORTE.visto`) sigue sin resolver: falta decidir qué cuenta como "visto" e instrumentarlo en el panel municipal.
 - Ideas de backend propuestas por Oscar (derivar a Sedapal/Luz del Sur, urgencia por lugares cercanos, IA en la foto, difuminado de rostros y placas): ver [`IDEAS-PENDIENTES.md`](IDEAS-PENDIENTES.md).
