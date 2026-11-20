@@ -11,6 +11,9 @@
 
 # PRE_TESIS — Proyecto FixMyCity
 
+> [!IMPORTANT]
+> **Rony: falta algo de tu lado para que la app publicada funcione completa** (variables del `.env`, subir la API nueva a Vercel y una foto de 6.8 MB). Está todo en [`fixmycity-app/IMPORTANTE-LO-QUE-FALTA.md`](fixmycity-app/IMPORTANTE-LO-QUE-FALTA.md).
+
 **Portafolio de pre-tesis — 5.º ciclo, Diseño y Desarrollo de Software, TECSUP, 2026-2.**
 
 Autores: Oscar Olano · Rony Quintana · [Repositorio](https://github.com/oscarjscom/PRE_TESIS)
