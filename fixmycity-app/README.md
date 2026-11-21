@@ -234,10 +234,12 @@ Body: `{ "token": "el del enlace", "password": "nueva, mínimo 8" }`. El enlace 
 ### Reportes
 
 #### `GET /api/reports`
-Pública, sin token. Respuesta `200 OK`: array de reportes (`[]` si no hay ninguno).
+Pública, sin token. Respuesta `200 OK`: array de reportes (`[]` si no hay ninguno). Cada reporte incluye `posibles_duplicados` (ver más abajo).
 
 #### `GET /api/reports/:id`
 Pública, sin token. Respuesta `200 OK`: el reporte. `404` si no existe: `{"message":"Reporte no encontrado"}`.
+
+**`posibles_duplicados`** — Array `[{ id, folio, distancia_m }]` con otros reportes **no resueltos**, de la **misma categoría**, dentro del radio configurado en Settings (`duplicate_radius_m`). Es puramente informativo: no bloquea la creación del reporte ni fusiona ni cierra nada sola — el personal municipal decide a mano qué hacer. Se calcula al leer (no es una columna en la tabla), con geometría simple (Haversine sobre `lat`/`lng`), sin ningún modelo de IA ni costo asociado. Si el switch `ai_duplicates` de Settings está apagado, siempre viene `[]`. Igual que `ai_category`/`reasoning`, el campo lo expone la API para cualquiera (es pública); es el frontend quien decide no mostrárselo al vecino, solo al panel municipal. Ver `api/src/services/duplicates.service.js` y [`IDEAS-PENDIENTES.md`](IDEAS-PENDIENTES.md).
 
 #### `POST /api/reports`
 **Requiere token de un usuario con `role: "usuario"`.**
@@ -334,4 +336,5 @@ Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el ser
 - No hay endpoints para: clasificación automática por IA, cola de prioridad, analíticas, corrección de clasificación, historial de estados (`status_event`) expuesto por API. Existen en el modelo de datos (`db/schema.sql`) pero no en rutas/controladores todavía — hay que agregarlos según se necesiten.
 - ~~No hay subida de archivos (fotos) a un bucket de Supabase Storage~~ **Resuelto**: la API ya sube la foto al bucket `report-photos` (público, se crea solo la primera vez) y guarda en `photo_url` la URL pública en vez del base64 — el frontend no tuvo que cambiar nada, sigue mandando el mismo `photo_url` en base64 en el `POST`. Ver `api/src/services/photo-storage.service.js`. Si tu Supabase tiene fotos viejas en base64 (por ejemplo el caso `EXP-68428E` de `IDEAS-PENDIENTES.md`), corre una vez `node src/scripts/backfill-photos.js` dentro de `api/` para migrarlas.
 - ~~Avisos generales de FixMyCity sin backend~~ **Resuelto**: `GET`/`POST /api/avisos` ya existen (ver sección 6). Falta conectar `web/components/avisos.ts` (`AVISOS_FIXMYCITY`) para que la pestaña "De FixMyCity" de Notificaciones deje de estar vacía — ningún cambio visual, solo el fetch. El aviso "La municipalidad vio tu reporte" (`TIPOS_AVISO_REPORTE.visto`) sigue sin resolver: falta decidir qué cuenta como "visto" e instrumentarlo en el panel municipal.
-- Ideas de backend propuestas por Oscar (derivar a Sedapal/Luz del Sur, urgencia por lugares cercanos, IA en la foto, difuminado de rostros y placas): ver [`IDEAS-PENDIENTES.md`](IDEAS-PENDIENTES.md).
+- ~~Agrupar reportes duplicados (switch `ai_duplicates` en Settings, sin lógica)~~ **Resuelto (regla simple)**: `GET /api/reports` y `GET /api/reports/:id` ya devuelven `posibles_duplicados` (ver sección 6). Es una regla geoespacial (categoría + radio), no un modelo de IA — comparar con similitud semántica/visual queda como idea a futuro, junto con el punto de IA en la foto.
+- Ideas de backend propuestas por Oscar (derivar a Sedapal/Luz del Sur, urgencia por lugares cercanos, IA en la foto, difuminado de rostros y placas) y las decisiones de la conversación de planificación del 21-nov-2026 (alcance de IA para la tesis, duplicados, derivaciones): ver [`IDEAS-PENDIENTES.md`](IDEAS-PENDIENTES.md).

@@ -50,6 +50,16 @@ export const ReportModel = {
     return this.findById(id);
   },
 
+  /** Reportes no resueltos, con lo mínimo para buscar posibles duplicados (ver duplicates.service.js). */
+  async findActivosParaDuplicados() {
+    const { data, error } = await supabase
+      .from("report")
+      .select("id, folio, category, lat, lng")
+      .neq("status", "Resuelto");
+    if (error) throw error;
+    return data;
+  },
+
   /** Agrega una nota de avance sin cambiar el estado actual del reporte. */
   async addNote(id, note, performedById) {
     const { data: actual, error: findError } = await supabase

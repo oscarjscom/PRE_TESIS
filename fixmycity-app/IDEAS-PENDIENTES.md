@@ -6,6 +6,16 @@ Son ideas para más adelante. **Todavía no están implementadas** y no se tocó
 
 ---
 
+## Decisiones de la conversación de planificación (21 de noviembre de 2026)
+
+- **Idea #5 descartada tal cual.** Las cuentas de personal municipal las crean los administradores directamente (cambiando el rol a mano, como ya se hace hoy); no se construye un flujo de invitación por correo.
+- **Idea #1 (derivar a entidad):** sin panel nuevo. Se maneja con una sección **"Derivaciones"** dentro del panel municipal actual (filtrable por rol más adelante si hace falta). Por ahora **no hay conexión con los servidores de Sedapal/Luz del Sur** — esa "proyección hacia sus propios servidores" queda como escalamiento futuro. El personal confirma/cambia la entidad sugerida y puede dejar una **nota de coordinación** (ej. "se llamó a Sedapal el 20/11"), visible solo en el panel, nunca para el vecino. *(Diseño detallado de campos/ruta: pendiente de retomar.)*
+- **Foco de "Integración de IA" de la tesis:** ampliar la clasificación automática que ya existe para que también lea la **foto** (idea #3), no solo el texto. El difuminado de rostros/placas (#4) y la urgencia por cercanía a lugares sensibles (#2, que es geoespacial, no IA) quedan como trabajo futuro/debate de costo, junto con la privacidad: falta decidir qué herramienta usar para difuminar y qué tocar en la API del mapa para pintar por urgencia. *(Pendiente de retomar: elegir modelo/API y presupuesto.)*
+- **Duplicados:** se agregó ya la regla simple (ver idea #9 más abajo, **resuelta**). Comparar reportes por similitud de descripción/foto con un modelo real de IA queda para el mismo debate de costos de IA que la idea #3.
+- **Plazo:** 2 semanas desde el lunes 23 de noviembre; presentación final el miércoles 2 de diciembre de 2026.
+
+---
+
 ## 1. Derivar el reporte a la entidad que corresponde
 
 La municipalidad no atiende todo. Algunos reportes hay que mandarlos a otra entidad:
@@ -116,6 +126,16 @@ En el detalle de cada expediente, el personal puede corregir la categoría y la 
 - Que `GET /api/reports` devuelva esa corrección para mostrar "Corregido por personal".
 
 **Qué cambiaría en el front:** que `correctClassification` llame a esa ruta en vez de guardar solo en el navegador.
+
+---
+
+## 9. Agrupar reportes duplicados
+
+**Resuelto (regla simple):** `GET /api/reports` y `GET /api/reports/:id` ya devuelven `posibles_duplicados: [{ id, folio, distancia_m }]` — ver `api/src/services/duplicates.service.js`. La regla: otros reportes **no resueltos**, de la **misma categoría**, dentro del radio que ya existía en Settings (`duplicate_radius_m`). Se calcula al leer (no es una columna nueva en la tabla), con una fórmula geométrica simple (Haversine), sin modelo de IA ni costo. Si el switch `ai_duplicates` de Settings está apagado, siempre viene `[]`. No bloquea al vecino al crear su reporte, y no fusiona ni cierra nada sola: el personal municipal decide a mano qué hacer con la sugerencia.
+
+**Qué cambiaría en el front:** nada obligatorio — es un campo nuevo en la respuesta que ya se puede mostrar en el panel municipal (ej. "Posible duplicado de EXP-xxxx a 30 m"); el vecino no debería verlo.
+
+**A futuro (tema de debate de IA, junto con la idea #3):** en vez de solo categoría + distancia, comparar la descripción o la foto con similitud semántica/visual para detectar duplicados que caen en categorías distintas o están más lejos.
 
 ---
 
