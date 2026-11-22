@@ -7,15 +7,7 @@
 // Los gráficos son HTML y CSS (las barras crecen con transform), sin librerías de gráficos.
 
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import {
-  CircleCheckBig,
-  Clock3,
-  Inbox,
-  MapPin,
-  TrendingDown,
-  TrendingUp,
-  type LucideIcon,
-} from "lucide-react";
+import { CircleCheckBig, Clock3, Inbox, MapPin, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
 import { NOMBRE_CORTO } from "@/components/ChipsCategoria";
 import { COLOR_ESTADO } from "@/components/MapaOscuro";
 import { MuniShell } from "@/components/MuniShell";
@@ -57,6 +49,7 @@ function Kpi({
   color,
   icono: Icono,
   etiqueta,
+  corta,
   periodo,
   valor,
   claseValor,
@@ -66,6 +59,8 @@ function Kpi({
   color: string;
   icono: LucideIcon;
   etiqueta: string;
+  /** Nombre corto para el celular (las 3 cifras van en una fila). */
+  corta: string;
   periodo: string;
   valor: string;
   claseValor?: string;
@@ -73,7 +68,7 @@ function Kpi({
   pie: ReactNode;
 }) {
   return (
-    <section className="group relative isolate flex min-h-[10rem] flex-col rounded-2xl border border-white/10 p-5 transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-white/20 xl:col-span-4">
+    <section className="group relative isolate flex min-w-0 flex-col rounded-2xl border border-white/10 p-3 transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-white/20 sm:min-h-[10rem] sm:p-5">
       <span
         aria-hidden="true"
         className="absolute inset-0 -z-10 rounded-2xl opacity-70 transition-opacity duration-500 group-hover:opacity-100"
@@ -81,7 +76,7 @@ function Kpi({
           background: `radial-gradient(120% 90% at 30% -10%, ${color}26, transparent 60%), radial-gradient(80% 70% at 85% 0%, ${color}14, transparent 70%), #1a1917`,
         }}
       />
-      <div className="flex items-start justify-between gap-3">
+      <div className="hidden items-start justify-between gap-3 sm:flex">
         <span
           className="grid size-10 place-items-center rounded-xl border border-white/10 shadow-[0_6px_18px_-8px_rgba(0,0,0,0.8)]"
           style={{ background: `${color}1a`, color }}
@@ -92,13 +87,22 @@ function Kpi({
           {periodo}
         </span>
       </div>
-      <div className="mt-auto pt-5">
-        <p className="text-[15px] font-semibold text-white/80">{etiqueta}</p>
-        <div className="mt-1 flex items-end justify-between gap-3">
-          <p className={cn("font-display text-[34px] font-extrabold leading-none tabular-nums text-white", claseValor)}>{valor}</p>
+      <div className="sm:mt-auto sm:pt-5">
+        <p className="truncate text-[11px] font-semibold text-white/60 sm:text-[15px] sm:text-white/80"><span className="sm:hidden">{corta}</span>
+          <span className="hidden sm:inline">{etiqueta}</span>
+        </p>
+        <div className="mt-1 flex flex-col items-start gap-1.5 sm:flex-row sm:items-end sm:justify-between sm:gap-3">
+          <p
+            className={cn(
+              "font-display text-[24px] font-extrabold leading-none tabular-nums text-white sm:text-[34px]",
+              claseValor,
+            )}
+          >
+            {valor}
+          </p>
           {lado}
         </div>
-        <div className="mt-2 text-xs text-white/40">{pie}</div>
+        <div className="mt-2 hidden text-xs text-white/40 sm:block">{pie}</div>
       </div>
     </section>
   );
@@ -112,7 +116,7 @@ function Pastilla({ diff, sufijo = "", invertir = false }: { diff: number; sufij
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums",
+        "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums sm:px-2.5 sm:py-1 sm:text-xs",
         bueno ? "bg-[#4ade80]/15 text-[#4ade80]" : "bg-[#ff6b5b]/15 text-[#ff8a7a]",
       )}
     >
@@ -140,25 +144,28 @@ function BarrasSemana({ datos }: { datos: { semana: string; total: number }[] })
   const tope = Math.max(4, Math.ceil((max * 1.3) / 4) * 4);
   const elegida = activa ?? datos.length - 1;
   const d = datos[elegida];
-  const anterior = elegida > 0 ? datos[elegida - 1]?.total ?? 0 : 0;
+  const anterior = elegida > 0 ? (datos[elegida - 1]?.total ?? 0) : 0;
   const cambio = d ? d.total - anterior : 0;
 
   return (
     <div className="mt-5 flex gap-3">
       {/* Eje */}
-      <div className="flex h-56 flex-col justify-between pb-6 text-right text-[11px] tabular-nums text-white/35">
+      <div className="flex h-44 flex-col justify-between pb-6 text-right text-[11px] tabular-nums text-white/35 sm:h-56">
         {[tope, (tope * 3) / 4, tope / 2, tope / 4, 0].map((v) => (
           <span key={v}>{Math.round(v)}</span>
         ))}
       </div>
       <div className="relative flex-1">
         {/* Líneas guía */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex h-[calc(14rem-1.5rem)] flex-col justify-between">
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex h-[calc(11rem-1.5rem)] flex-col justify-between sm:h-[calc(14rem-1.5rem)]">
           {[0, 1, 2, 3, 4].map((i) => (
-            <span key={i} className={cn("block border-t", i === 0 ? "border-dashed border-white/15" : "border-white/[0.06]")} />
+            <span
+              key={i}
+              className={cn("block border-t", i === 0 ? "border-dashed border-white/15" : "border-white/[0.06]")}
+            />
           ))}
         </div>
-        <ul className="relative flex h-56 items-end gap-2 sm:gap-3" onMouseLeave={() => setActiva(null)}>
+        <ul className="relative flex h-44 items-end gap-1.5 sm:h-56 sm:gap-3" onMouseLeave={() => setActiva(null)}>
           {datos.map((x, i) => {
             const actual = i === datos.length - 1;
             const on = i === elegida;
@@ -172,12 +179,23 @@ function BarrasSemana({ datos }: { datos: { semana: string; total: number }[] })
                   className="relative flex h-[calc(100%-1.5rem)] w-full max-w-14 items-end focus-ring"
                 >
                   {on && (
-                    <span className="absolute bottom-[calc(var(--h)+10px)] left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-white/10 bg-[#0f0e0d] px-2.5 py-1.5 text-left shadow-[0_10px_30px_-10px_rgba(0,0,0,0.8)]" style={{ "--h": `${(x.total / tope) * 100}%` } as CSSProperties}>
-                      <span className="block text-[10px] text-white/45">{x.semana}{actual ? " · esta semana" : ""}</span>
+                    <span
+                      className="absolute bottom-[calc(var(--h)+10px)] left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-white/10 bg-[#0f0e0d] px-2.5 py-1.5 text-left shadow-[0_10px_30px_-10px_rgba(0,0,0,0.8)]"
+                      style={{ "--h": `${(x.total / tope) * 100}%` } as CSSProperties}
+                    >
+                      <span className="block text-[10px] text-white/45">
+                        {x.semana}
+                        {actual ? " · esta semana" : ""}
+                      </span>
                       <span className="flex items-center gap-1.5 text-[13px] font-bold text-white">
                         {x.total} reportes
                         {i > 0 && (
-                          <span className={cn("rounded px-1 text-[10px]", cambio >= 0 ? "bg-[#4ade80]/15 text-[#4ade80]" : "bg-[#ff6b5b]/15 text-[#ff8a7a]")}>
+                          <span
+                            className={cn(
+                              "rounded px-1 text-[10px]",
+                              cambio >= 0 ? "bg-[#4ade80]/15 text-[#4ade80]" : "bg-[#ff6b5b]/15 text-[#ff8a7a]",
+                            )}
+                          >
                             {cambio >= 0 ? "+" : ""}
                             {cambio}
                           </span>
@@ -190,10 +208,17 @@ function BarrasSemana({ datos }: { datos: { semana: string; total: number }[] })
                       "muni-barra block w-full rounded-t-xl rounded-b-md transition-colors duration-300",
                       actual ? "muni-rayas bg-sun" : on ? "bg-sun/70" : "bg-sun/25 hover:bg-sun/45",
                     )}
-                    style={{ height: `${Math.max((x.total / tope) * 100, x.total > 0 ? 3 : 1.5)}%`, "--i": i } as CSSProperties}
+                    style={
+                      {
+                        height: `${Math.max((x.total / tope) * 100, x.total > 0 ? 3 : 1.5)}%`,
+                        "--i": i,
+                      } as CSSProperties
+                    }
                   />
                 </button>
-                <span className={cn("mt-2 h-4 text-[11px] font-semibold", on ? "text-white" : "text-white/40")}>{x.semana}</span>
+                <span className={cn("mt-2 h-4 text-[11px] font-semibold", on ? "text-white" : "text-white/40")}>
+                  {x.semana}
+                </span>
               </li>
             );
           })}
@@ -204,7 +229,11 @@ function BarrasSemana({ datos }: { datos: { semana: string; total: number }[] })
 }
 
 /** Pendientes (izquierda) vs. resueltos (derecha) por tipo de problema. */
-function Divergentes({ filas }: { filas: { categoria: (typeof ALL_CATEGORIES)[number]; pendientes: number; resueltos: number }[] }) {
+function Divergentes({
+  filas,
+}: {
+  filas: { categoria: (typeof ALL_CATEGORIES)[number]; pendientes: number; resueltos: number }[];
+}) {
   const max = Math.max(1, ...filas.flatMap((f) => [f.pendientes, f.resueltos]));
   return (
     <div className="mt-5">
@@ -215,15 +244,23 @@ function Divergentes({ filas }: { filas: { categoria: (typeof ALL_CATEGORIES)[nu
             <span className="grid grid-cols-2 items-center">
               <span className="flex justify-end border-r border-white/15 pr-0.5">
                 <span
-                  className={cn("muni-relleno flex h-5 min-w-0 items-center justify-start rounded-l-full bg-sun/85 text-[10px] font-bold text-[#1c1a17]", f.pendientes > 0 && "pl-2")}
-                  style={{ width: `${(f.pendientes / max) * 100}%`, transformOrigin: "right", "--i": i } as CSSProperties}
+                  className={cn(
+                    "muni-relleno flex h-5 min-w-0 items-center justify-start rounded-l-full bg-sun/85 text-[10px] font-bold text-[#1c1a17]",
+                    f.pendientes > 0 && "pl-2",
+                  )}
+                  style={
+                    { width: `${(f.pendientes / max) * 100}%`, transformOrigin: "right", "--i": i } as CSSProperties
+                  }
                 >
                   {f.pendientes > 0 && f.pendientes}
                 </span>
               </span>
               <span className="flex pl-0.5">
                 <span
-                  className={cn("muni-relleno flex h-5 min-w-0 items-center justify-end rounded-r-full text-[10px] font-bold text-[#0f2f25]", f.resueltos > 0 && "pr-2")}
+                  className={cn(
+                    "muni-relleno flex h-5 min-w-0 items-center justify-end rounded-r-full text-[10px] font-bold text-[#0f2f25]",
+                    f.resueltos > 0 && "pr-2",
+                  )}
                   style={{ width: `${(f.resueltos / max) * 100}%`, background: VERDE, "--i": i } as CSSProperties}
                 >
                   {f.resueltos > 0 && f.resueltos}
@@ -322,49 +359,58 @@ export function AnaliticasView() {
   const maxZona = Math.max(1, ...porZona.map((z) => z.total));
 
   return (
-    <MuniShell title="Analíticas" description="Cómo evolucionan los reportes del distrito y qué tan rápido se resuelven.">
+    <MuniShell
+      title="Analíticas"
+      description="Cómo evolucionan los reportes del distrito y qué tan rápido se resuelven."
+    >
       {!live && (
         <Callout tone="neutral" className="mb-5">
-          Indicadores calculados sobre registros de ejemplo; no representan estadísticas reales de la Municipalidad de Ate.
+          Indicadores calculados sobre registros de ejemplo; no representan estadísticas reales de la Municipalidad de
+          Ate.
         </Callout>
       )}
 
-      <div className="muni-escalon grid gap-4 xl:grid-cols-12">
-        {/* Cifras */}
-        <Kpi
-          color="#f3f1ed"
-          icono={Inbox}
-          etiqueta="Reportes recibidos"
-          periodo={live ? "Últimos 30 días" : "Este periodo"}
-          valor={periodo.total.toLocaleString("es-PE")}
-          lado={<Pastilla diff={periodo.total - periodo.prevTotal} invertir />}
-          pie="Frente a los 30 días anteriores"
-        />
-        <Kpi
-          color="#ffc21a"
-          icono={CircleCheckBig}
-          etiqueta="Tasa de resolución"
-          periodo="Resueltos / total"
-          valor={`${periodo.tasa}%`}
-          claseValor="text-sun"
-          lado={<Pastilla diff={periodo.tasa - periodo.prevTasa} sufijo=" pp" />}
-          pie="Puntos porcentuales frente al periodo anterior"
-        />
-        <Kpi
-          color="#4ade80"
-          icono={Clock3}
-          etiqueta="Tiempo promedio"
-          periodo="Hasta resolver"
-          valor={promedioGeneral.valor !== null ? formatoHoras(promedioGeneral.valor) : "—"}
-          pie={
-            promedioGeneral.muestra > 0
-              ? `Sobre ${promedioGeneral.muestra} caso${promedioGeneral.muestra === 1 ? "" : "s"} resuelto${promedioGeneral.muestra === 1 ? "" : "s"}`
-              : "Aún no hay casos resueltos con historial"
-          }
-        />
+      <div className="muni-escalon grid gap-3 sm:gap-4 xl:grid-cols-12">
+        {/* Cifras: en una fila también en el celular */}
+        <div className="grid grid-cols-3 gap-2 sm:gap-4 xl:col-span-12">
+          <Kpi
+            color="#f3f1ed"
+            icono={Inbox}
+            etiqueta="Reportes recibidos"
+          corta="Recibidos"
+            periodo={live ? "Últimos 30 días" : "Este periodo"}
+            valor={periodo.total.toLocaleString("es-PE")}
+            lado={<Pastilla diff={periodo.total - periodo.prevTotal} invertir />}
+            pie="Frente a los 30 días anteriores"
+          />
+          <Kpi
+            color="#ffc21a"
+            icono={CircleCheckBig}
+            etiqueta="Tasa de resolución"
+          corta="Resueltos"
+            periodo="Resueltos / total"
+            valor={`${periodo.tasa}%`}
+            claseValor="text-sun"
+            lado={<Pastilla diff={periodo.tasa - periodo.prevTasa} sufijo=" pp" />}
+            pie="Puntos porcentuales frente al periodo anterior"
+          />
+          <Kpi
+            color="#4ade80"
+            icono={Clock3}
+            etiqueta="Tiempo promedio"
+          corta="Demora"
+            periodo="Hasta resolver"
+            valor={promedioGeneral.valor !== null ? formatoHoras(promedioGeneral.valor) : "—"}
+            pie={
+              promedioGeneral.muestra > 0
+                ? `Sobre ${promedioGeneral.muestra} caso${promedioGeneral.muestra === 1 ? "" : "s"} resuelto${promedioGeneral.muestra === 1 ? "" : "s"}`
+                : "Aún no hay casos resueltos con historial"
+            }
+          />
+        </div>
 
         {/* Reportes por semana */}
-        <section className={cn(cardClass, "p-5 xl:col-span-7")} aria-label="Reportes por semana">
+        <section className={cn(cardClass, "p-4 sm:p-5 xl:col-span-7")} aria-label="Reportes por semana">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <Titulo detalle="Últimas 8 semanas · la actual va resaltada">Reportes por semana</Titulo>
             <span className="rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-white/60">
@@ -375,7 +421,7 @@ export function AnaliticasView() {
         </section>
 
         {/* Pendientes vs. resueltos */}
-        <section className={cn(cardClass, "p-5 xl:col-span-5")} aria-label="Pendientes y resueltos por tipo">
+        <section className={cn(cardClass, "p-4 sm:p-5 xl:col-span-5")} aria-label="Pendientes y resueltos por tipo">
           <Titulo detalle="Cuántos siguen abiertos y cuántos ya se cerraron">Avance por tipo de problema</Titulo>
           <p className="mt-3 flex gap-4 text-xs text-white/60">
             <span className="inline-flex items-center gap-1.5">
@@ -393,7 +439,7 @@ export function AnaliticasView() {
         </section>
 
         {/* Estados */}
-        <section className={cn(cardClass, "p-5 xl:col-span-4")} aria-labelledby="por-estado">
+        <section className={cn(cardClass, "p-4 sm:p-5 xl:col-span-4")} aria-labelledby="por-estado">
           <h2 id="por-estado" className="text-base font-bold text-white">
             Reportes por estado
           </h2>
@@ -404,7 +450,13 @@ export function AnaliticasView() {
                   <span
                     key={e.estado}
                     className="muni-relleno rounded-full"
-                    style={{ width: `${(e.total / reports.length) * 100}%`, background: COLOR_ESTADO[e.estado], "--i": i } as CSSProperties}
+                    style={
+                      {
+                        width: `${(e.total / reports.length) * 100}%`,
+                        background: COLOR_ESTADO[e.estado],
+                        "--i": i,
+                      } as CSSProperties
+                    }
                   />
                 ) : null,
               )}
@@ -425,7 +477,7 @@ export function AnaliticasView() {
         </section>
 
         {/* Zonas */}
-        <section className={cn(cardClass, "p-5 xl:col-span-4")} aria-label="Reportes por zona">
+        <section className={cn(cardClass, "p-4 sm:p-5 xl:col-span-4")} aria-label="Reportes por zona">
           <h2 className="text-base font-bold text-white">Reportes por zona</h2>
           <ul className="mt-4 space-y-3">
             {porZona.slice(0, 6).map((z, i) => (
@@ -448,13 +500,17 @@ export function AnaliticasView() {
         </section>
 
         {/* Resumen de la semana (se calcula con los reportes; no lo escribe una IA) */}
-        <section className={cn(cardClass, "flex flex-col p-5 xl:col-span-4")} aria-labelledby="esta-semana">
+        <section className={cn(cardClass, "flex flex-col p-4 sm:p-5 xl:col-span-4")} aria-labelledby="esta-semana">
           <h2 id="esta-semana" className="text-base font-bold text-white">
             Esta semana
           </h2>
           <p className="mt-3 flex items-baseline gap-2">
-            <span className="font-display text-[44px] font-extrabold leading-none tabular-nums text-white">{estaSemana}</span>
-            <span className="text-sm text-white/55">reporte{estaSemana === 1 ? "" : "s"} nuevo{estaSemana === 1 ? "" : "s"}</span>
+            <span className="font-display text-[44px] font-extrabold leading-none tabular-nums text-white">
+              {estaSemana}
+            </span>
+            <span className="text-sm text-white/55">
+              reporte{estaSemana === 1 ? "" : "s"} nuevo{estaSemana === 1 ? "" : "s"}
+            </span>
           </p>
           <p className="mt-1 text-xs text-white/40">
             {estaSemana - semanaPasada === 0
@@ -470,7 +526,9 @@ export function AnaliticasView() {
             </div>
             <div className="flex items-center justify-between gap-3 py-2.5">
               <dt className="text-white/50">Zona con más casos</dt>
-              <dd className="font-semibold text-white">{porZona[0] ? `${porZona[0].zona} · ${porZona[0].total}` : "—"}</dd>
+              <dd className="font-semibold text-white">
+                {porZona[0] ? `${porZona[0].zona} · ${porZona[0].total}` : "—"}
+              </dd>
             </div>
             <div className="flex items-center justify-between gap-3 py-2.5">
               <dt className="text-white/50">Resueltos en total</dt>
@@ -482,14 +540,19 @@ export function AnaliticasView() {
         </section>
 
         {/* Tiempo por tipo */}
-        <section className={cn(cardClass, "p-5 xl:col-span-12")} aria-label="Tiempo de resolución por categoría">
-          <Titulo detalle="Promedio desde que llega el reporte hasta que se marca resuelto">Tiempo de resolución por tipo</Titulo>
-          <ul className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+        <section className={cn(cardClass, "p-4 sm:p-5 xl:col-span-12")} aria-label="Tiempo de resolución por categoría">
+          <Titulo detalle="Promedio desde que llega el reporte hasta que se marca resuelto">
+            Tiempo de resolución por tipo
+          </Titulo>
+          <ul className="mt-4 grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-3 2xl:grid-cols-6">
             {tiempos.map(({ category, promedio, muestra }) => {
               const Icono = CATEGORIAS[category].icon;
               return (
-                <li key={category} className="flex items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-3">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#f3f1ed] text-[#1c1a17]">
+                <li
+                  key={category}
+                  className="flex items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-3"
+                >
+                  <span className="hidden size-9 shrink-0 place-items-center rounded-full bg-[#f3f1ed] text-[#1c1a17] sm:grid">
                     <Icono aria-hidden="true" className="size-4" strokeWidth={2.3} />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -498,7 +561,12 @@ export function AnaliticasView() {
                       {muestra} resuelto{muestra === 1 ? "" : "s"}
                     </span>
                   </span>
-                  <span className={cn("font-display text-lg font-extrabold", promedio !== null ? "text-sun" : "text-white/30")}>
+                  <span
+                    className={cn(
+                      "font-display text-lg font-extrabold",
+                      promedio !== null ? "text-sun" : "text-white/30",
+                    )}
+                  >
                     {promedio !== null ? formatoHoras(promedio) : "—"}
                   </span>
                 </li>

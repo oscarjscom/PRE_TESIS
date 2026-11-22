@@ -14,7 +14,16 @@ import { Copy, Inbox, Search, X } from "lucide-react";
 import { ChipsCategoria } from "@/components/ChipsCategoria";
 import { GaleriaExpedientes } from "@/components/GaleriaExpedientes";
 import { IndicadoresBandeja, cumpleFoco, type Foco } from "@/components/IndicadoresBandeja";
-import { ChipsCalles, Paginacion, calleDe, callesConCasos, clave, rango, selectClass } from "@/components/ListaGrande";
+import {
+  BotonFiltros,
+  ChipsCalles,
+  Paginacion,
+  calleDe,
+  callesConCasos,
+  clave,
+  rango,
+  selectClass,
+} from "@/components/ListaGrande";
 import { MuniShell } from "@/components/MuniShell";
 import { EmptyState } from "@/components/ui/kit";
 import { reportTime } from "@/lib/fechas";
@@ -38,6 +47,8 @@ export function MunicipalidadView() {
   const [abiertoId, setAbiertoId] = useState<string | null>(null);
   const [pagina, setPagina] = useState(1);
   const [porPagina, setPorPagina] = useState(24);
+  // Celular: los filtros se pliegan detrás del botón "Filtros".
+  const [verFiltros, setVerFiltros] = useState(false);
 
   // Si se llega desde el mapa municipal (?id=…), se abre ese expediente; con ?q=… (buscador
   // del menú) se filtra la lista.
@@ -137,7 +148,23 @@ export function MunicipalidadView() {
                 className={cn(selectClass, "w-full pl-10")}
               />
             </label>
-            <select value={zona} onChange={(e) => setZona(e.target.value)} aria-label="Filtrar por zona" className={selectClass}>
+            <BotonFiltros
+              abiertos={verFiltros}
+              activos={
+                Number(zona !== "") +
+                Number(orden !== "recientes") +
+                Number(category !== "Todas") +
+                Number(calle !== null) +
+                Number(soloDuplicados)
+              }
+              onAlternar={() => setVerFiltros((v) => !v)}
+            />
+            <select
+              value={zona}
+              onChange={(e) => setZona(e.target.value)}
+              aria-label="Filtrar por zona"
+              className={cn(selectClass, !verFiltros && "max-sm:hidden")}
+            >
               <option value="">Todas las zonas</option>
               {zonas.map((z) => (
                 <option key={z} value={z}>
@@ -145,18 +172,30 @@ export function MunicipalidadView() {
                 </option>
               ))}
             </select>
-            <select value={orden} onChange={(e) => setOrden(e.target.value as Orden)} aria-label="Ordenar" className={selectClass}>
+            <select
+              value={orden}
+              onChange={(e) => setOrden(e.target.value as Orden)}
+              aria-label="Ordenar"
+              className={cn(selectClass, !verFiltros && "max-sm:hidden")}
+            >
               <option value="recientes">Orden: más recientes</option>
               <option value="antiguos">Orden: más antiguos</option>
               <option value="urgencia">Orden: más urgentes</option>
             </select>
           </div>
-          <ChipsCategoria
-            valor={category === "Todas" ? null : category}
-            onCambiar={(c) => setCategory(c ?? "Todas")}
-            etiqueta="Filtrar por categoría"
+          <div className={cn(!verFiltros && "max-sm:hidden")}>
+            <ChipsCategoria
+              valor={category === "Todas" ? null : category}
+              onCambiar={(c) => setCategory(c ?? "Todas")}
+              etiqueta="Filtrar por categoría"
+            />
+          </div>
+          <ChipsCalles
+            calles={calles}
+            valor={calle}
+            onCambiar={setCalle}
+            className={cn(!verFiltros && "max-sm:hidden")}
           />
-          <ChipsCalles calles={calles} valor={calle} onCambiar={setCalle} />
           <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-white/55">
             <span className="flex flex-wrap items-center gap-3">
               <span aria-live="polite">

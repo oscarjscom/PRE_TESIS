@@ -4,7 +4,7 @@
 // cuando hay cientos o miles de expedientes: páginas, nombre de la calle de una dirección para
 // agrupar ("Dónde se concentran") y comparación de textos sin tildes ni mayúsculas.
 
-import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Texto para comparar: sin tildes, en minúsculas. */
@@ -122,6 +122,37 @@ export function Paginacion({
         Siguiente <ChevronRight aria-hidden="true" className="size-4" />
       </button>
     </nav>
+  );
+}
+
+/** Celular: botón que muestra u oculta los filtros (así no ocupan la pantalla). */
+export function BotonFiltros({
+  abiertos,
+  activos,
+  onAlternar,
+}: {
+  abiertos: boolean;
+  activos: number;
+  onAlternar: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onAlternar}
+      aria-expanded={abiertos}
+      className={cn(
+        "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors focus-ring sm:hidden",
+        abiertos || activos > 0 ? "border-sun/60 text-white" : "border-white/12 text-white/75",
+      )}
+    >
+      <SlidersHorizontal aria-hidden="true" className="size-4" />
+      Filtros
+      {activos > 0 && (
+        <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sun px-1 text-[11px] font-bold text-[#1c1a17]">
+          {activos}
+        </span>
+      )}
+    </button>
   );
 }
 

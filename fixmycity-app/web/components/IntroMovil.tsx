@@ -14,7 +14,15 @@ import { useEffect } from "react";
 const CLASE = "intro-movil";
 const DURACION_MS = 2900;
 
-export const INTRO_INICIAL = `try{var d=document.documentElement;if(!window.__fmcRecarga&&innerWidth<768&&!/^\\/(municipalidad|mapa-municipal|cola-prioridad|analiticas|configuracion)/.test(location.pathname)&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!sessionStorage.getItem("fmc:intro")){d.classList.add("${CLASE}");sessionStorage.setItem("fmc:intro","1")}}catch(e){}`;
+// Ojo: mientras dura la intro la página no se desliza (overflow: hidden en <html>). Por eso el
+// propio script la quita al terminar pase lo que pase: si se cambia de pantalla antes de que
+// termine (por ejemplo, al entrar rápido al panel municipal), la página no queda trabada.
+export const INTRO_INICIAL = `try{var d=document.documentElement;if(!window.__fmcRecarga&&innerWidth<768&&!/^\\/(municipalidad|mapa-municipal|cola-prioridad|analiticas|avisos-vecinos|configuracion)/.test(location.pathname)&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!sessionStorage.getItem("fmc:intro")){d.classList.add("${CLASE}");sessionStorage.setItem("fmc:intro","1");setTimeout(function(){d.classList.remove("${CLASE}")},${DURACION_MS + 300})}}catch(e){}`;
+
+/** Quita la intro (y con ella la traba del desplazamiento). */
+export function quitarIntro() {
+  document.documentElement.classList.remove(CLASE);
+}
 
 function Logo({ className }: { className: string }) {
   return (
@@ -33,14 +41,19 @@ export function IntroMovil() {
     const raiz = document.documentElement;
     if (!raiz.classList.contains(CLASE)) return;
     const t = window.setTimeout(() => raiz.classList.remove(CLASE), DURACION_MS);
-    return () => window.clearTimeout(t);
+    // Si se sale de la pantalla antes de que termine, se quita igual (si no, la página
+    // siguiente quedaría sin poder deslizarse).
+    return () => {
+      window.clearTimeout(t);
+      raiz.classList.remove(CLASE);
+    };
   }, []);
 
   return (
     <div
       className="intro"
       aria-hidden="true"
-      onClick={() => document.documentElement.classList.remove(CLASE)}
+      onClick={quitarIntro}
     >
       <div className="intro-escena">
         <Logo className="intro-logo intro-eco intro-eco-2" />

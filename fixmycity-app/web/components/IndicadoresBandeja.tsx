@@ -43,11 +43,25 @@ export function cumpleFoco(r: Report, foco: Foco | null): boolean {
 const ITEMS: { foco: Foco; etiqueta: string; detalle: string; color: string; icono: LucideIcon }[] = [
   { foco: "abiertos", etiqueta: "Abiertos", detalle: "Por atender o en proceso", color: "#ffc21a", icono: Inbox },
   { foco: "alta", etiqueta: "Urgencia alta", detalle: "Riesgo para los vecinos", color: "#ff6b5b", icono: Flame },
-  { foco: "resueltos", etiqueta: "Resueltos", detalle: "Cerrados con solución", color: "#4ade80", icono: CircleCheckBig },
+  {
+    foco: "resueltos",
+    etiqueta: "Resueltos",
+    detalle: "Cerrados con solución",
+    color: "#4ade80",
+    icono: CircleCheckBig,
+  },
   { foco: "vencidos", etiqueta: "Vencidos", detalle: "Pasaron su plazo", color: "#ffb020", icono: AlarmClock },
 ];
 
 const SEMANA = 7 * 864e5;
+
+/** Nombres cortos para la franja del celular. */
+const CORTO: Record<Foco, string> = {
+  abiertos: "Abiertos",
+  alta: "Urgentes",
+  resueltos: "Resueltos",
+  vencidos: "Vencidos",
+};
 
 /** Cuenta desde el valor anterior hasta el nuevo en `ms` milisegundos. */
 function useConteo(valor: number, ms = 700) {
@@ -247,7 +261,13 @@ function Tarjeta({
           </p>
           {/* Tipos de problema más frecuentes en este grupo */}
           {tipos.length > 0 && (
-            <span className="hidden shrink-0 items-center sm:flex" aria-label={`Más frecuentes: ${tipos.slice(0, 3).map(([c]) => c).join(", ")}`}>
+            <span
+              className="hidden shrink-0 items-center sm:flex"
+              aria-label={`Más frecuentes: ${tipos
+                .slice(0, 3)
+                .map(([c]) => c)
+                .join(", ")}`}
+            >
               {tipos.slice(0, 3).map(([c, n]) => {
                 const IconoTipo = CATEGORIAS[c].icon;
                 return (
@@ -285,27 +305,68 @@ export function IndicadoresBandeja({
   const [ahora, setAhora] = useState(0);
   useEffect(() => setAhora(Date.now()), []);
   return (
-    <div
-      role="group"
-      aria-label="Resumen de expedientes (toca una tarjeta para filtrar)"
-      className="muni-escalon mb-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4"
-    >
-      {ITEMS.map((i, n) => {
-        const lista = reports.filter((r) => cumpleFoco(r, i.foco));
-        const nuevos = ahora ? lista.filter((r) => ahora - reportTime(r) < SEMANA).length : 0;
-        return (
-          <Tarjeta
-            key={i.foco}
-            {...i}
-            lista={lista}
-            nuevos={i.foco === "resueltos" ? 0 : nuevos}
-            total={reports.length}
-            orden={n}
-            activo={foco === i.foco}
-            onElegir={onElegir}
-          />
-        );
-      })}
-    </div>
+    <>
+      {/* Celular: las 4 cifras en una sola franja (no ocupan la pantalla) */}
+      <div
+        role="group"
+        aria-label="Resumen de expedientes (toca una cifra para filtrar)"
+        className="mb-4 grid grid-cols-4 overflow-hidden rounded-2xl border border-white/10 bg-[#1a1917] sm:hidden"
+      >
+        {ITEMS.map((i) => {
+          const n = reports.filter((r) => cumpleFoco(r, i.foco)).length;
+          const activo = foco === i.foco;
+          return (
+            <button
+              key={i.foco}
+              type="button"
+              aria-pressed={activo}
+              aria-label={`${i.etiqueta}: ${n}. ${activo ? "Quitar filtro" : "Filtrar la bandeja"}`}
+              onClick={() => onElegir(activo ? null : i.foco)}
+              className={cn(
+                "relative flex flex-col items-center gap-0.5 border-r border-white/[0.07] px-1 py-3 last:border-r-0 focus-ring",
+                activo && "bg-white/[0.06]",
+              )}
+            >
+              <span
+                className="font-display text-[22px] font-extrabold leading-none tabular-nums"
+                style={{ color: i.color }}
+              >
+                {n.toLocaleString("es-PE")}
+              </span>
+              <span className="text-[10.5px] font-semibold leading-tight text-white/55">{CORTO[i.foco]}</span>
+              {activo && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-3 bottom-0 h-0.5 rounded-full"
+                  style={{ background: i.color }}
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <div
+        role="group"
+        aria-label="Resumen de expedientes (toca una tarjeta para filtrar)"
+        className="muni-escalon mb-5 hidden gap-3 sm:grid sm:grid-cols-2 xl:grid-cols-4"
+      >
+        {ITEMS.map((i, n) => {
+          const lista = reports.filter((r) => cumpleFoco(r, i.foco));
+          const nuevos = ahora ? lista.filter((r) => ahora - reportTime(r) < SEMANA).length : 0;
+          return (
+            <Tarjeta
+              key={i.foco}
+              {...i}
+              lista={lista}
+              nuevos={i.foco === "resueltos" ? 0 : nuevos}
+              total={reports.length}
+              orden={n}
+              activo={foco === i.foco}
+              onElegir={onElegir}
+            />
+          );
+        })}
+      </div>
+    </>
   );
 }

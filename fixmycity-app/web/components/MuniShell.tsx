@@ -11,10 +11,8 @@ import {
   BarChart3,
   Bell,
   CalendarDays,
-  ExternalLink,
   Eye,
   EyeOff,
-  Globe,
   Inbox,
   ListOrdered,
   Lock,
@@ -31,6 +29,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { DataNotice } from "@/components/DataNotice";
+import { quitarIntro } from "@/components/IntroMovil";
 import { clave } from "@/components/ListaGrande";
 import { LogoTexto } from "@/components/Logo";
 import { COLOR_ESTADO } from "@/components/MapaOscuro";
@@ -261,7 +260,6 @@ function EnlaceRiel({
         href={href}
         aria-label={titulo}
         aria-current={activo ? "page" : undefined}
-        {...(href.startsWith("/#") ? { target: "_blank", rel: "noopener" } : {})}
         className={cn(
           "relative grid size-10 place-items-center rounded-xl transition-[background-color,color,transform] duration-200 focus-ring",
           activo
@@ -364,6 +362,9 @@ export function MuniShell({
   const buscadorMovil = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    // La intro del celular nunca va en el panel: si quedó puesta (por venir del ingreso), se
+    // quita para que la página se pueda deslizar.
+    quitarIntro();
     panelYaEntro = true;
     const f = new Date().toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long" });
     setHoy(f.charAt(0).toUpperCase() + f.slice(1));
@@ -440,7 +441,6 @@ export function MuniShell({
       "/analiticas": "Cifras y gráficos del distrito",
       "/avisos-vecinos": "Publicar avisos para los vecinos",
       "/configuracion": "Tu cuenta y ajustes del panel",
-      "/#mapa": "El mapa que ven los vecinos (otra pestaña)",
     })[href];
 
   // Resultados del buscador (menú de escritorio y cabecera del celular): al tocar uno se abre aquí.
@@ -488,7 +488,6 @@ export function MuniShell({
         href={href}
         aria-current={on ? "page" : undefined}
         style={{ "--i": i } as CSSProperties}
-        {...(href.startsWith("/#") ? { target: "_blank", rel: "noopener", title: "Se abre en otra pestaña" } : {})}
         className={cn(
           "group/item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-[background-color,color] duration-200 focus-ring",
           on
@@ -554,7 +553,7 @@ export function MuniShell({
           />
           <span aria-hidden="true" className="my-2.5 h-px w-7 bg-white/10" />
           <nav aria-label="Secciones del panel" className="muni-menu flex flex-col items-center gap-1">
-            {[...SECCIONES, { name: "Ver mapa público", href: "/#mapa", icon: Globe }].map(({ name, href, icon }, i) => (
+            {SECCIONES.map(({ name, href, icon }, i) => (
               <Fragment key={href}>
                 {i === 4 && <span aria-hidden="true" className="my-1.5 h-px w-7 bg-white/10" />}
                 <EnlaceRiel
@@ -656,13 +655,6 @@ export function MuniShell({
           <Grupo titulo="Gestión">
             <div className={cn("space-y-0.5", entrada && "muni-menu")}>
               {SECCIONES.slice(4).map(({ name, href, icon }, i) => enlace(href, name, icon, i + 4))}
-              {enlace(
-                "/#mapa",
-                "Ver mapa público",
-                Globe,
-                6,
-                <ExternalLink aria-hidden="true" className="size-3.5 text-white/35" />,
-              )}
             </div>
           </Grupo>
         </nav>
@@ -841,17 +833,6 @@ export function MuniShell({
                     </li>
                   );
                 })}
-                <li>
-                  <Link
-                    href="/#mapa"
-                    target="_blank"
-                    rel="noopener"
-                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-semibold text-white/80 hover:bg-white/[0.05] focus-ring"
-                  >
-                    <Globe aria-hidden="true" className="size-5" /> Ver mapa público
-                    <ExternalLink aria-hidden="true" className="ml-auto size-4 text-white/35" />
-                  </Link>
-                </li>
               </ul>
               <div className="mt-3 rounded-2xl border border-white/10 p-3.5">
                 <div className="flex items-baseline justify-between">
@@ -883,17 +864,19 @@ export function MuniShell({
       ) : (
         <main
           className={cn(
-            "mx-auto w-full px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:py-6",
+            "mx-auto w-full px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pt-5 lg:py-6",
             oculta ? "lg:max-w-none" : "max-w-[1400px]",
           )}
         >
           {/* Encabezado: título a la izquierda; fecha, conexión y usuario a la derecha */}
-          <header className="muni-escalon mb-6 flex flex-wrap items-start justify-between gap-4">
+          <header className="muni-escalon mb-4 flex flex-wrap items-start justify-between gap-4 sm:mb-6">
             <div className="min-w-0 flex-1 basis-[20rem]">
-              <h1 className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.01em] text-white sm:text-[34px]">
+              <h1 className="font-display text-[24px] font-extrabold leading-tight tracking-[-0.01em] text-white sm:text-[34px]">
                 {title}
               </h1>
-              {description && <p className="mt-1 max-w-2xl text-[15px] leading-relaxed text-white/55">{description}</p>}
+              {description && (
+                <p className="mt-1 hidden max-w-2xl text-[15px] leading-relaxed text-white/55 sm:block">{description}</p>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {actions}

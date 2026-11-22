@@ -35,7 +35,16 @@ import {
 } from "lucide-react";
 import { ChipsCategoria, NOMBRE_CORTO } from "@/components/ChipsCategoria";
 import { MuniShell } from "@/components/MuniShell";
-import { ChipsCalles, Paginacion, calleDe, callesConCasos, clave, rango, selectClass } from "@/components/ListaGrande";
+import {
+  BotonFiltros,
+  ChipsCalles,
+  Paginacion,
+  calleDe,
+  callesConCasos,
+  clave,
+  rango,
+  selectClass,
+} from "@/components/ListaGrande";
 import { useMiniatura } from "@/components/miniatura";
 import { PanelExpediente } from "@/components/PanelExpediente";
 import { COLOR_ESTADO } from "@/components/MapaOscuro";
@@ -187,6 +196,8 @@ export function ColaPrioridadView() {
   const [orden, setOrden] = useState<Orden>("prioridad");
   const [pagina, setPagina] = useState(1);
   const [porPagina, setPorPagina] = useState(20);
+  // Celular: los filtros se pliegan detrás del botón "Filtros".
+  const [verFiltros, setVerFiltros] = useState(false);
 
   // Selección para cambiar varios a la vez
   const [elegidos, setElegidos] = useState<Set<string>>(new Set());
@@ -397,7 +408,11 @@ export function ColaPrioridadView() {
       ) : (
         <>
           {/* Niveles como pestañas: se ve un nivel a la vez */}
-          <div role="tablist" aria-label="Nivel de urgencia" className="muni-escalon mb-4 grid grid-cols-3 gap-2 sm:gap-3">
+          <div
+            role="tablist"
+            aria-label="Nivel de urgencia"
+            className="muni-escalon mb-4 grid grid-cols-3 gap-2 sm:gap-3"
+          >
             {GRUPOS.map((g) => {
               const casos = porNivel[g.nivel];
               const n = casos.length;
@@ -447,7 +462,10 @@ export function ColaPrioridadView() {
                     </span>
                     <span className="mt-1 flex items-end justify-between gap-3">
                       <span
-                        className={cn("font-display text-[26px] font-extrabold leading-none tabular-nums sm:text-[34px]", g.texto)}
+                        className={cn(
+                          "font-display text-[26px] font-extrabold leading-none tabular-nums sm:text-[34px]",
+                          g.texto,
+                        )}
                       >
                         {n.toLocaleString("es-PE")}
                       </span>
@@ -506,11 +524,22 @@ export function ColaPrioridadView() {
                     className={cn(selectClass, "w-full pl-10")}
                   />
                 </label>
+                <BotonFiltros
+                  abiertos={verFiltros}
+                  activos={
+                    Number(zona !== "") +
+                    Number(orden !== "prioridad") +
+                    Number(tipo !== null) +
+                    Number(estado !== "Todos") +
+                    Number(calle !== null)
+                  }
+                  onAlternar={() => setVerFiltros((v) => !v)}
+                />
                 <select
                   value={zona}
                   onChange={(e) => setZona(e.target.value)}
                   aria-label="Filtrar por zona"
-                  className={selectClass}
+                  className={cn(selectClass, !verFiltros && "max-sm:hidden")}
                 >
                   <option value="">Todas las zonas</option>
                   {zonas.map((z) => (
@@ -523,14 +552,14 @@ export function ColaPrioridadView() {
                   value={orden}
                   onChange={(e) => setOrden(e.target.value as Orden)}
                   aria-label="Ordenar"
-                  className={selectClass}
+                  className={cn(selectClass, !verFiltros && "max-sm:hidden")}
                 >
                   <option value="prioridad">Orden: prioridad sugerida</option>
                   <option value="antiguos">Orden: más antiguos primero</option>
                   <option value="recientes">Orden: más recientes primero</option>
                 </select>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className={cn("flex flex-wrap items-center gap-2", !verFiltros && "max-sm:hidden")}>
                 <ChipsCategoria valor={tipo} onCambiar={setTipo} />
                 <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-white/12 md:block" />
                 <div role="group" aria-label="Filtrar por estado" className="flex flex-wrap gap-1.5">
@@ -559,7 +588,12 @@ export function ColaPrioridadView() {
                 </div>
               </div>
               {/* Calles (celular y tablet: en fila; en escritorio van al costado) */}
-              <ChipsCalles calles={calles} valor={calle} onCambiar={setCalle} className="xl:hidden" />
+              <ChipsCalles
+                calles={calles}
+                valor={calle}
+                onCambiar={setCalle}
+                className={cn("xl:hidden", !verFiltros && "max-sm:hidden")}
+              />
             </div>
           </div>
 
