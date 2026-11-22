@@ -130,6 +130,11 @@ export function mapApiReport(r: ApiReport): Report {
     aiUrgency,
     history,
     avances,
+    posiblesDuplicados: (r.posibles_duplicados ?? []).map((d) => ({
+      id: d.id,
+      code: d.folio?.trim() || `EXP-${d.id.replace(/-/g, "").slice(0, 6).toUpperCase()}`,
+      distanciaM: d.distancia_m,
+    })),
   };
 }
 

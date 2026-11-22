@@ -60,6 +60,13 @@ export interface Avance {
   status: ReportStatus;
 }
 
+export interface PosibleDuplicado {
+  id: string;
+  code: string;
+  /** Distancia al otro reporte, en metros. */
+  distanciaM: number;
+}
+
 export interface Report {
   /** Identificador interno: el uuid de la API o el código en modo demostración. */
   id: string;
@@ -91,6 +98,8 @@ export interface Report {
   history?: StatusEvent[];
   /** Notas de avance del personal municipal, más reciente primero. */
   avances?: Avance[];
+  /** Otros reportes no resueltos, del mismo tipo y cerca (la API los calcula; solo se muestran al personal). */
+  posiblesDuplicados?: PosibleDuplicado[];
 }
 
 export function isCategory(value: unknown): value is ReportCategory {

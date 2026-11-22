@@ -113,7 +113,7 @@ Pendiente (punto 1): la lista y el detalle siguen devolviendo la misma URL (ya n
 
 **Resuelto (backend):** ya existen `GET /api/settings` y `PATCH /api/settings` (solo administradores), con una tabla `settings` de una sola fila (clasificación automática, umbral de confianza, plazos por categoría, radio de duplicados, avisos por correo) — ver `api/src/services/settings.service.js`. También se agregó la columna `cargo` a `user`, guardable con `PATCH /api/auth/cargo`.
 
-**Qué cambiaría en el front (pendiente):** conectar el formulario que ya existe (`ConfiguracionView.tsx`) a esas rutas — cargar los valores con `GET /api/settings` en vez de los `useState` con defaults fijos, y hacer que `save()` llame a `PATCH /api/settings` (y `PATCH /api/auth/cargo` para el campo "Cargo"). Ningún cambio visual, solo conectar lo que ya está.
+**Front: conectado (22-nov, Oscar).** `ConfiguracionView.tsx` carga con `GET /api/settings`, guarda solo los campos cambiados con `PATCH /api/settings` y el cargo con `PATCH /api/auth/cargo`.
 
 ---
 
@@ -141,4 +141,6 @@ En el detalle de cada expediente, el personal puede corregir la categoría y la 
 
 ## Ya está listo en el front para conectar
 
-- **Avisos de FixMyCity** (mantenimientos, novedades) y el aviso **"La municipalidad vio tu reporte"**: la pantalla de Notificaciones ya los muestra. Están en `web/components/avisos.ts` (lista vacía por ahora). Cuando el backend los envíe, solo hay que llenar esa lista; ahí mismo está anotado qué datos harían falta.
+- ~~**Avisos de FixMyCity**~~ **Conectado (22-nov, Oscar):** Notificaciones lee `GET /api/avisos` y el panel tiene la sección "Avisos" para publicarlos.
+- El aviso **"La municipalidad vio tu reporte"** sigue pendiente: falta decidir qué cuenta como "visto" (el texto y el ícono ya están en `web/components/avisos.ts`).
+- **Posibles duplicados:** se muestran en el panel (solo personal) desde el 22-nov.

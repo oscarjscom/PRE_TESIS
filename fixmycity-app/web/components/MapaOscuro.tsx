@@ -135,6 +135,12 @@ export function MapaOscuro({
   pie,
   idPropio,
   accionPanel,
+  panelFlotante = false,
+  contador = true,
+  zoomRueda = false,
+  encuadre,
+  margenSuperior = 60,
+  posZoom = "bottomright",
 }: {
   reportes: Report[];
   /** Punto marcado por el vecino con "Usar mi ubicación". */
@@ -153,6 +159,18 @@ export function MapaOscuro({
   idPropio?: string | null;
   /** Botón extra al final del panel del reporte (por ejemplo, para el personal municipal). */
   accionPanel?: (reporte: Report) => ReactNode;
+  /** El detalle del reporte se superpone sobre el mapa (abajo a la izquierda) en vez de achicarlo. */
+  panelFlotante?: boolean;
+  /** Muestra el contador "N reportes en el mapa" arriba a la izquierda del mapa. */
+  contador?: boolean;
+  /** Permite acercar con la rueda del mouse (para el mapa a pantalla completa). */
+  zoomRueda?: boolean;
+  /** Cada vez que cambia este número, el mapa se vuelve a encuadrar para mostrar todos los pines. */
+  encuadre?: number;
+  /** Espacio libre arriba al encuadrar (para que los pines no queden bajo barras flotantes). */
+  margenSuperior?: number;
+  /** Dónde van los botones de acercar y alejar. */
+  posZoom?: "bottomright" | "bottomleft" | "topleft" | "topright";
 }) {
   const contenedor = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -169,7 +187,7 @@ export function MapaOscuro({
   const [listo, setListo] = useState(false);
   const [cargado, setCargado] = useState(false);
   // Cada pin es un <div> de Leaflet; su contenido se dibuja con React (portal).
-  const [nodos, setNodos] = useState<Array<{ reporte: Report; nodo: HTMLElement }>>([]);
+  const [nodos, setNodos] = useState<Array<{ reporte: Report; nodo: HTMLElement; orden: number }>>([]);
 
   const conUbicacion = reportes.filter((r) => r.coords);
   const elegido = conUbicacion.find((r) => r.id === seleccionado) ?? null;
@@ -188,9 +206,9 @@ export function MapaOscuro({
         center: ATE_CENTER,
         zoom: 14,
         zoomControl: false,
-        scrollWheelZoom: false,
+        scrollWheelZoom: zoomRueda,
       });
-      L.control.zoom({ position: "bottomright" }).addTo(m);
+      L.control.zoom({ position: posZoom }).addTo(m);
       const tiles = crearTilesOscuros(L);
       tiles.addTo(m);
       // El mapa entra desenfocado y se aclara cuando cargan los primeros tiles.
@@ -221,44 +239,124 @@ export function MapaOscuro({
     };
   }, []);
 
-  // Pines de los reportes.
+  // Pines de los reportes. Los que quedan muy juntos en pantalla se agrupan en una burbuja con
+  // el número (al tocarla, el mapa se acerca y se separan) y solo se dibuja lo que está a la
+  // vista. Así el mapa sigue claro y fluido aunque haya cientos o miles de reportes.
   const firma = conUbicacion.map((r) => `${r.id}:${r.coords?.lat},${r.coords?.lng}`).join("|");
   useEffect(() => {
     if (!listo || !mapa.current || !capaPines.current) return;
     let vivo = true;
+    let quitar: (() => void) | null = null;
     (async () => {
       const L = await import("leaflet");
-      if (!vivo || !mapa.current || !capaPines.current) return;
-      capaPines.current.clearLayers();
-      marcadores.current.clear();
-      const nuevos: Array<{ reporte: Report; nodo: HTMLElement }> = [];
-      for (const r of conUbicacion) {
-        if (!r.coords) continue;
-        const nodo = document.createElement("div");
-        const marcador = L.marker([r.coords.lat, r.coords.lng], {
-          icon: L.divIcon({ className: "", html: nodo, iconSize: [44, 58], iconAnchor: [22, 22] }),
-          keyboard: false,
-        });
-        marcador.on("click", () => alSeleccionar.current(r.id));
-        marcador.addTo(capaPines.current);
-        marcadores.current.set(r.id, marcador);
-        nuevos.push({ reporte: r, nodo });
-      }
-      setNodos(nuevos);
+      const m = mapa.current;
+      if (!vivo || !m || !capaPines.current) return;
+      const lista = conUbicacion.filter((r) => r.coords);
 
       // Primer encuadre: que se vean todos los reportes de Ate.
-      if (!encuadrado.current && nuevos.length && !punto) {
+      if (!encuadrado.current && lista.length && !punto) {
         encuadrado.current = true;
-        const limites = L.latLngBounds(nuevos.map(({ reporte }) => [reporte.coords!.lat, reporte.coords!.lng]));
-        mapa.current.fitBounds(limites, { padding: [60, 60], maxZoom: 15 });
+        const limites = L.latLngBounds(lista.map((r) => [r.coords!.lat, r.coords!.lng] as [number, number]));
+        m.fitBounds(limites, { paddingTopLeft: [60, margenSuperior], paddingBottomRight: [60, 60], maxZoom: 15, animate: false });
       }
+
+      const CELDA = 64; // px: pines más cerca que esto se agrupan
+      let primera = true;
+      const dibujar = () => {
+        if (!vivo || !capaPines.current) return;
+        const zoom = m.getZoom();
+        const vista = m.getBounds().pad(0.3);
+        const agrupar = zoom < 18;
+        const celdas = new Map<string, Report[]>();
+        for (const r of lista) {
+          const ll = L.latLng(r.coords!.lat, r.coords!.lng);
+          if (!vista.contains(ll)) continue;
+          let k = r.id;
+          if (agrupar) {
+            const pt = m.project(ll, zoom);
+            k = `${Math.floor(pt.x / CELDA)}:${Math.floor(pt.y / CELDA)}`;
+          }
+          const g = celdas.get(k);
+          if (g) g.push(r);
+          else celdas.set(k, [r]);
+        }
+
+        capaPines.current.clearLayers();
+        marcadores.current.clear();
+        const sueltos: Array<{ reporte: Report; nodo: HTMLElement; orden: number }> = [];
+        for (const grupo of celdas.values()) {
+          if (grupo.length === 1) {
+            const r = grupo[0]!;
+            const nodo = document.createElement("div");
+            const marcador = L.marker([r.coords!.lat, r.coords!.lng], {
+              icon: L.divIcon({ className: "", html: nodo, iconSize: [44, 58], iconAnchor: [22, 22] }),
+              keyboard: false,
+            });
+            marcador.on("click", () => alSeleccionar.current(r.id));
+            marcador.addTo(capaPines.current);
+            marcadores.current.set(r.id, marcador);
+            sueltos.push({ reporte: r, nodo, orden: primera ? sueltos.length : -1 });
+            continue;
+          }
+          // Burbuja del grupo: en el centro de sus reportes; roja si hay alguno urgente o vencido.
+          const lat = grupo.reduce((a, r) => a + r.coords!.lat, 0) / grupo.length;
+          const lng = grupo.reduce((a, r) => a + r.coords!.lng, 0) / grupo.length;
+          const urgente = grupo.some((r) => r.status === "Vencido" || (r.urgency === "Alta" && r.status !== "Resuelto"));
+          const lado = grupo.length < 10 ? 40 : grupo.length < 100 ? 48 : 56;
+          const html =
+            `<span class="grupo-pin${urgente ? " grupo-pin--urgente" : ""}" style="width:${lado}px;height:${lado}px">` +
+            `${grupo.length > 999 ? "999+" : grupo.length}</span>`;
+          const burbuja = L.marker([lat, lng], {
+            icon: L.divIcon({ className: "", html, iconSize: [lado, lado], iconAnchor: [lado / 2, lado / 2] }),
+            keyboard: false,
+            title: `${grupo.length} reportes aquí: acércate para verlos`,
+          });
+          burbuja.on("click", () => {
+            const limites = L.latLngBounds(grupo.map((r) => [r.coords!.lat, r.coords!.lng] as [number, number]));
+            m.flyToBounds(limites, { padding: [80, 80], maxZoom: Math.min(zoom + 3, 18), duration: 0.5 });
+          });
+          burbuja.addTo(capaPines.current);
+        }
+        setNodos(sueltos);
+        primera = false;
+      };
+
+      dibujar();
+      m.on("moveend", dibujar);
+      quitar = () => m.off("moveend", dibujar);
     })();
     return () => {
       vivo = false;
+      quitar?.();
     };
     // `firma` resume la lista: solo se redibuja si cambian los reportes o su ubicación.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listo, firma]);
+
+  // Re-encuadre a pedido (por ejemplo, tras cambiar un filtro o con el botón "Ver todo").
+  useEffect(() => {
+    if (!encuadre || !listo || !mapa.current) return;
+    let vivo = true;
+    (async () => {
+      const L = await import("leaflet");
+      if (!vivo || !mapa.current) return;
+      const puntos = conUbicacion.map((r) => [r.coords!.lat, r.coords!.lng] as [number, number]);
+      if (!puntos.length) {
+        mapa.current.flyTo(ATE_CENTER, 14, { duration: 0.6 });
+        return;
+      }
+      mapa.current.flyToBounds(L.latLngBounds(puntos), {
+        paddingTopLeft: [60, margenSuperior],
+        paddingBottomRight: [60, 60],
+        maxZoom: 16,
+        duration: 0.6,
+      });
+    })();
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [encuadre, listo]);
 
   // Punto del vecino: punto naranja con la etiqueta "Tú" y, si el GPS es impreciso, un
   // círculo con el margen de error. No recibe clics, así no tapa un reporte que esté en
@@ -373,6 +471,22 @@ export function MapaOscuro({
     }
   }, [elegido]);
 
+  const panelReporte = elegido && (
+    <PanelReporte
+      refPanel={panel}
+      reporte={elegido}
+      metros={punto && elegido.coords ? distancia(punto, elegido.coords) : null}
+      esMio={Boolean(idPropio && elegido.reporterId === idPropio)}
+      accion={accionPanel?.(elegido)}
+      onCerrar={() => onSeleccionar(null)}
+      className={
+        panelFlotante
+          ? "absolute bottom-3 left-3 z-[700] max-h-[calc(100%-9rem)] w-[min(22rem,calc(100%-1.5rem))] overflow-y-auto rounded-2xl border border-white/10 shadow-[0_20px_60px_-10px_rgba(0,0,0,0.85)]"
+          : LADO[lado].panel
+      }
+    />
+  );
+
   return (
     <div className={cn("flex flex-col", LADO[lado].fila, className)}>
       <div className={cn("relative isolate min-w-0 overflow-hidden bg-[#121212]", claseMapa)}>
@@ -392,45 +506,41 @@ export function MapaOscuro({
           />
         </div>
 
-        {nodos.map(({ reporte, nodo }, i) =>
+        {nodos.map(({ reporte, nodo, orden }) =>
           createPortal(
-            <PinReporte reporte={reporte} orden={i} activo={reporte.id === seleccionado} />,
+            <PinReporte reporte={reporte} orden={orden} activo={reporte.id === seleccionado} />,
             nodo,
             reporte.id,
           ),
         )}
 
-        <p className="pointer-events-none absolute left-4 top-4 z-[500] flex items-center gap-2 rounded-full border border-white/10 bg-[#141311]/90 px-3 py-1.5 text-xs font-semibold text-white">
-          <span className="size-2 rounded-full bg-[#4ade80]" />
-          {conUbicacion.length} {conUbicacion.length === 1 ? "reporte" : "reportes"} en el mapa
-          {punto && <span className="text-[#ff9a5c]">· {cerca.length} cerca de ti</span>}
-        </p>
+        {contador && (
+          <p className="pointer-events-none absolute left-4 top-4 z-[500] flex items-center gap-2 rounded-full border border-white/10 bg-[#141311]/90 px-3 py-1.5 text-xs font-semibold text-white">
+            <span className="size-2 rounded-full bg-[#4ade80]" />
+            {conUbicacion.length} {conUbicacion.length === 1 ? "reporte" : "reportes"} en el mapa
+            {punto && <span className="text-[#ff9a5c]">· {cerca.length} cerca de ti</span>}
+          </p>
+        )}
 
         {pie && <div className="absolute bottom-3 left-3 right-14 z-[500]">{pie}</div>}
+
+        {panelFlotante && panelReporte}
       </div>
 
-      {elegido && (
-        <PanelReporte
-          refPanel={panel}
-          reporte={elegido}
-          metros={punto && elegido.coords ? distancia(punto, elegido.coords) : null}
-          esMio={Boolean(idPropio && elegido.reporterId === idPropio)}
-          accion={accionPanel?.(elegido)}
-          onCerrar={() => onSeleccionar(null)}
-          className={LADO[lado].panel}
-        />
-      )}
+      {!panelFlotante && panelReporte}
     </div>
   );
 }
 
+/** Pin de un reporte. `orden` escalona la animación de entrada; con -1 aparece sin animación
+ *  (por ejemplo, al moverse por el mapa, para que los pines no "parpadeen"). */
 export function PinReporte({ reporte, orden, activo }: { reporte: Report; orden: number; activo: boolean }) {
   const Icono = CATEGORIAS[reporte.category].icon;
   const color = COLOR_ESTADO[reporte.status];
   return (
     <span
-      className="pin-aparece flex w-11 cursor-pointer flex-col items-center"
-      style={{ animationDelay: `${Math.min(orden, 12) * 110}ms` }}
+      className={cn("flex w-11 cursor-pointer flex-col items-center", orden >= 0 && "pin-aparece")}
+      style={orden >= 0 ? { animationDelay: `${Math.min(orden, 12) * 110}ms` } : undefined}
       title={`${reporte.category} · ${reporte.address}`}
     >
       <span

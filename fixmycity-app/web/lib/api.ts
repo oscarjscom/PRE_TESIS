@@ -15,8 +15,43 @@ export interface ApiUser {
   role: ApiRole;
   identidad_verificada?: IdentidadVerificada;
   nombre_reniec?: string | null;
+  /** Cargo del personal municipal (se edita en Configuración). */
+  cargo?: string | null;
   created_at?: string;
 }
+
+/** Ajustes del panel municipal (tabla `settings` de una sola fila; solo administradores). */
+export interface ApiSettings {
+  id?: string;
+  ai_classify: boolean;
+  ai_priority: boolean;
+  ai_entity: boolean;
+  ai_duplicates: boolean;
+  /** 50 a 95. */
+  ai_threshold: number;
+  /** Días de plazo por categoría (1 a 90). */
+  deadlines: Record<string, number>;
+  /** Radio para detectar duplicados, en metros (10 a 500). */
+  duplicate_radius_m: number;
+  alert_urgent: boolean;
+  alert_overdue: boolean;
+  alert_weekly: boolean;
+  updated_at?: string;
+}
+
+export type ApiSettingsChanges = Partial<Omit<ApiSettings, "id" | "updated_at">>;
+
+/** Aviso general de FixMyCity (mantenimientos, novedades). */
+export interface ApiAviso {
+  id: string;
+  tipo: "mantenimiento" | "novedad" | "importante";
+  titulo: string;
+  mensaje: string;
+  /** Fecha en ISO crudo. */
+  created_at: string;
+}
+
+export type NuevoAviso = Pick<ApiAviso, "tipo" | "titulo" | "mensaje">;
 
 export interface ApiSessionTokens {
   token: string;
@@ -36,6 +71,13 @@ export interface ApiStatusEvent {
   note: string | null;
   date: string;
   performed_by_id: string | null;
+}
+
+/** Otro reporte no resuelto, de la misma categoría y cerca (lo calcula la API; solo para el panel). */
+export interface ApiPosibleDuplicado {
+  id: string;
+  folio?: string | null;
+  distancia_m: number;
 }
 
 export interface ApiReport {
@@ -58,6 +100,7 @@ export interface ApiReport {
   verificacion_ubicacion?: VerificacionUbicacion;
   created_at: string;
   status_event?: ApiStatusEvent[];
+  posibles_duplicados?: ApiPosibleDuplicado[];
 }
 
 export interface ApiZone {
@@ -219,4 +262,23 @@ export const api = {
       body: { note },
       token,
     }),
+
+  /** Ajustes del panel municipal (solo administradores). */
+  getSettings: (token: string, signal?: AbortSignal) =>
+    request<ApiSettings>("/api/settings", { token, signal }),
+
+  /** Guarda solo los ajustes enviados (solo administradores). */
+  updateSettings: (changes: ApiSettingsChanges, token: string) =>
+    request<ApiSettings>("/api/settings", { method: "PATCH", body: changes, token }),
+
+  /** Avisos generales de FixMyCity, el más reciente primero (pública, sin token). */
+  listAvisos: (signal?: AbortSignal) => request<ApiAviso[]>("/api/avisos", { signal }),
+
+  /** Publica un aviso general (solo administradores). No hay ruta para borrarlo. */
+  createAviso: (body: NuevoAviso, token: string) =>
+    request<ApiAviso>("/api/avisos", { method: "POST", body, token }),
+
+  /** Cargo del personal municipal (hasta 100 caracteres; vacío lo borra). */
+  updateCargo: (cargo: string, token: string) =>
+    request<ApiUser>("/api/auth/cargo", { method: "PATCH", body: { cargo }, token }),
 };

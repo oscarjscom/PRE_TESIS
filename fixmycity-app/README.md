@@ -23,8 +23,17 @@ fixmycity-app/
 │   ├── app/
 │   │   ├── page.tsx             /
 │   │   ├── login/page.tsx       /login
-│   │   ├── ciudadano/page.tsx   /ciudadano (protegida, role=usuario)
-│   │   └── municipalidad/page.tsx /municipalidad (protegida, role=administrador)
+│   │   ├── ciudadano/page.tsx   /ciudadano (reportar; role=usuario)
+│   │   ├── mis-reportes/, mapa/, notificaciones/, perfil/, reporte/[id]/   vistas del vecino
+│   │   ├── movil/               copia de las vistas del vecino para la app instalada (PWA)
+│   │   ├── municipalidad/       /municipalidad: bandeja (role=administrador)
+│   │   ├── mapa-municipal/      /mapa-municipal
+│   │   ├── cola-prioridad/      /cola-prioridad
+│   │   ├── analiticas/          /analiticas
+│   │   ├── avisos-vecinos/      /avisos-vecinos (publicar avisos de FixMyCity)
+│   │   └── configuracion/       /configuracion (ajustes del panel y cargo)
+│   ├── components/views/        una vista por pantalla (MunicipalidadView, ColaPrioridadView…)
+│   ├── lib/                     api.ts (llamadas a la API), auth.tsx, reports-store.tsx
 │   ├── .env.example
 │   └── Dockerfile
 │
@@ -335,6 +344,19 @@ Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el ser
 
 - No hay endpoints para: clasificación automática por IA, cola de prioridad, analíticas, corrección de clasificación, historial de estados (`status_event`) expuesto por API. Existen en el modelo de datos (`db/schema.sql`) pero no en rutas/controladores todavía — hay que agregarlos según se necesiten.
 - ~~No hay subida de archivos (fotos) a un bucket de Supabase Storage~~ **Resuelto**: la API ya sube la foto al bucket `report-photos` (público, se crea solo la primera vez) y guarda en `photo_url` la URL pública en vez del base64 — el frontend no tuvo que cambiar nada, sigue mandando el mismo `photo_url` en base64 en el `POST`. Ver `api/src/services/photo-storage.service.js`. Si tu Supabase tiene fotos viejas en base64 (por ejemplo el caso `EXP-68428E` de `IDEAS-PENDIENTES.md`), corre una vez `node src/scripts/backfill-photos.js` dentro de `api/` para migrarlas.
-- ~~Avisos generales de FixMyCity sin backend~~ **Resuelto**: `GET`/`POST /api/avisos` ya existen (ver sección 6). Falta conectar `web/components/avisos.ts` (`AVISOS_FIXMYCITY`) para que la pestaña "De FixMyCity" de Notificaciones deje de estar vacía — ningún cambio visual, solo el fetch. El aviso "La municipalidad vio tu reporte" (`TIPOS_AVISO_REPORTE.visto`) sigue sin resolver: falta decidir qué cuenta como "visto" e instrumentarlo en el panel municipal.
-- ~~Agrupar reportes duplicados (switch `ai_duplicates` en Settings, sin lógica)~~ **Resuelto (regla simple)**: `GET /api/reports` y `GET /api/reports/:id` ya devuelven `posibles_duplicados` (ver sección 6). Es una regla geoespacial (categoría + radio), no un modelo de IA — comparar con similitud semántica/visual queda como idea a futuro, junto con el punto de IA en la foto.
+- ~~Avisos generales de FixMyCity sin backend~~ **Resuelto y conectado en el front (22-nov, Oscar)**: Notificaciones (web y app) lee `GET /api/avisos` con `useAvisosFixMyCity()` de `web/components/avisos.ts`, y el personal publica desde la sección **Avisos** del panel (`POST /api/avisos`), con vista previa y confirmación (la API no permite borrar ni editar). El aviso "La municipalidad vio tu reporte" (`TIPOS_AVISO_REPORTE.visto`) sigue sin resolver: falta decidir qué cuenta como "visto" e instrumentarlo en el panel municipal.
+- ~~Agrupar reportes duplicados (switch `ai_duplicates` en Settings, sin lógica)~~ **Resuelto (regla simple)**: `GET /api/reports` y `GET /api/reports/:id` ya devuelven `posibles_duplicados` (ver sección 6). Es una regla geoespacial (categoría + radio), no un modelo de IA — comparar con similitud semántica/visual queda como idea a futuro, junto con el punto de IA en la foto. **Front (22-nov, Oscar):** solo el personal lo ve — marca "¿Duplicado?" en la bandeja, filtro "Posibles duplicados", aviso dentro del expediente con botón "Ver" y etiqueta en la cola.
+- **Configuración conectada en el front (22-nov, Oscar):** `ConfiguracionView` carga con `GET /api/settings`, guarda solo lo que cambió con `PATCH /api/settings` y el cargo con `PATCH /api/auth/cargo`.
 - Ideas de backend propuestas por Oscar (derivar a Sedapal/Luz del Sur, urgencia por lugares cercanos, IA en la foto, difuminado de rostros y placas) y las decisiones de la conversación de planificación del 21-nov-2026 (alcance de IA para la tesis, duplicados, derivaciones): ver [`IDEAS-PENDIENTES.md`](IDEAS-PENDIENTES.md).
+
+## 10. Panel municipal en el front (estado al 22-nov-2026)
+
+Todo es front (`web/`): usa las mismas rutas de la API de la sección 6, sin rutas nuevas.
+
+- **Marco** (`components/MuniShell.tsx`): menú lateral flotante con buscador (Ctrl + K; muestra resultados al escribir y los abre ahí mismo), menú minimizable a una columna de íconos (Ctrl + B). En el celular: cabecera con buscador, barra inferior (Bandeja, Mapa, Cola, Analíticas, Más) y hoja "Más".
+- **Expediente** (`components/PanelExpediente.tsx`): panel lateral que se abre **encima de la vista actual** (bandeja, cola, mapa o buscador) — no cambia de página; ← → recorren la lista desde la que se abrió. Cambia el estado y guarda avances con `PATCH /status` y `POST /notes`.
+- **Bandeja**: tarjetas de cifras (filtran; menú ⋮ para descargar la lista en CSV para Excel), filtros por zona, tipo, calle y duplicados, orden y páginas de 24/48/96.
+- **Cola de prioridad**: un nivel a la vez (Urgente/Media/Baja), filtros, "Dónde se concentran" (calles con más casos), páginas de 20/50/100 y selección de varios para atender o resolver juntos.
+- **Mapa**: los reportes cercanos se agrupan en burbujas con el número (se separan al acercarse) y solo se dibuja lo que está a la vista; botón "Mi ubicación" (la ubicación no sale del navegador).
+- **Analíticas**: cifras, reportes por semana, pendientes vs. resueltos por tipo, estados, zonas, resumen de la semana y tiempos de resolución, calculados con `GET /api/reports`.
+- **Fluidez**: medida con 1200 reportes de prueba en la versión compilada: todas las vistas entran y se desplazan a 56–61 FPS en computadora y celular.

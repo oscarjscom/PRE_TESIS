@@ -618,3 +618,100 @@ html.intro-movil .intro {
 @media (prefers-reduced-motion: reduce) {
   .flecha-qr { animation: none; stroke-dashoffset: 0; }
 }
+
+/* Cola de prioridad: lo urgente late en rojo. Solo se animan opacity y transform (compositor),
+   así que cuesta casi nada aunque haya muchos casos. */
+.cola-latido {
+  animation: cola-latido 2.2s ease-in-out infinite;
+}
+.cola-anillo {
+  animation: cola-anillo 1.6s ease-out infinite;
+}
+@keyframes cola-latido {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+@keyframes cola-anillo {
+  0% { transform: scale(0.55); opacity: 0.9; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cola-latido { animation: none; opacity: 0.7; }
+  .cola-anillo { animation: none; opacity: 0.35; transform: scale(1.1); }
+}
+
+/* ===== Panel municipal: animaciones de entrada (inspiradas en el video de referencia) =====
+   - muni-marco: la primera vez que se abre el panel, el marco sube y se aclara.
+   - muni-menu: los ítems del menú aparecen uno tras otro.
+   - muni-escalon: los bloques de cada sección entran en orden (se desenfocan y suben).
+   - muni-teja: las fotos de la bandeja entran en cascada (sin desenfoque: son muchas).
+   Solo opacity, transform y un filtro corto: se pintan en el compositor. Usan "backwards": al
+   terminar no dejan estilos puestos (así no afectan a menús fijos ni a capas). */
+.muni-marco { animation: muni-marco 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.muni-menu > * { animation: muni-lado 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms + 180ms); }
+.muni-escalon > * { animation: muni-sube 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--i, 0) * 80ms); }
+.muni-escalon > :nth-child(1) { --i: 0; }
+.muni-escalon > :nth-child(2) { --i: 1; }
+.muni-escalon > :nth-child(3) { --i: 2; }
+.muni-escalon > :nth-child(4) { --i: 3; }
+.muni-escalon > :nth-child(5) { --i: 4; }
+.muni-escalon > :nth-child(6) { --i: 5; }
+.muni-escalon > :nth-child(7) { --i: 6; }
+.muni-escalon > :nth-child(n + 8) { --i: 7; }
+.muni-teja { animation: muni-teja 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms + 200ms); }
+.muni-cajon > * { animation: muni-sube 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--i, 0) * 60ms + 120ms); }
+.muni-cajon > :nth-child(1) { --i: 0; }
+.muni-cajon > :nth-child(2) { --i: 1; }
+.muni-cajon > :nth-child(3) { --i: 2; }
+.muni-cajon > :nth-child(4) { --i: 3; }
+.muni-cajon > :nth-child(n + 5) { --i: 4; }
+.muni-barra { transform-origin: bottom; animation: muni-barra 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--i, 0) * 60ms + 250ms); }
+.muni-relleno { transform-origin: left; animation: muni-relleno 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--i, 0) * 60ms + 300ms); }
+@keyframes muni-marco {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes muni-lado {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes muni-sube {
+  from { opacity: 0; transform: translateY(12px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes muni-teja {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes muni-barra {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes muni-relleno {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+/* Barra resaltada con rayas (la semana actual en Analíticas) */
+.muni-rayas {
+  background-image: repeating-linear-gradient(135deg, rgb(28 26 23 / 0.28) 0 6px, transparent 6px 12px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .muni-marco, .muni-menu > *, .muni-escalon > *, .muni-teja, .muni-cajon > *, .muni-barra, .muni-relleno { animation: none; }
+}
+
+/* Mapa: burbuja que agrupa reportes cercanos (se separan al acercarse). */
+.grupo-pin {
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  background: #141311;
+  color: #f3f1ed;
+  font: 800 13px/1 "Plus Jakarta Sans", "Inter", sans-serif;
+  box-shadow: 0 0 0 3px #ffc21a, 0 0 0 7px rgb(255 194 26 / 0.22), 0 8px 18px rgb(0 0 0 / 0.55);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.grupo-pin:hover { transform: scale(1.08); }
+.grupo-pin--urgente {
+  box-shadow: 0 0 0 3px #ff5a45, 0 0 0 7px rgb(255 90 69 / 0.25), 0 8px 18px rgb(0 0 0 / 0.55);
+}

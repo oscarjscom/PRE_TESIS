@@ -1,6 +1,10 @@
+"use client";
+
 // Leyenda del mapa: qué significa cada ícono (tipo de problema) y cada color (estado del
 // reporte). Usa los mismos íconos y colores que los pines de MapaOscuro.
 
+import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { NOMBRE_CORTO } from "@/components/ChipsCategoria";
 import { COLOR_ESTADO } from "@/components/MapaOscuro";
 import { CATEGORIAS } from "@/lib/categorias";
@@ -64,6 +68,70 @@ export function LeyendaMapa({ className }: { className?: string }) {
           </ul>
         </div>
       </div>
+    </section>
+  );
+}
+
+/**
+ * Leyenda compacta para poner sobre el mapa (esquina superior derecha): ícono = tipo de
+ * problema y color = estado, en un cuadro chico que se puede plegar. En celular empieza
+ * plegada para no tapar el mapa.
+ */
+export function LeyendaCompacta({ className }: { className?: string }) {
+  const [abierta, setAbierta] = useState(true);
+  useEffect(() => {
+    if (window.innerWidth < 768) setAbierta(false);
+  }, []);
+
+  return (
+    <section
+      aria-label="Leyenda del mapa"
+      className={cn(
+        "overflow-hidden rounded-2xl border border-white/10 bg-[#141311]/95 text-white shadow-[0_12px_40px_-12px_rgba(0,0,0,0.8)]",
+        abierta ? "w-[14.5rem]" : "w-auto",
+        className,
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => setAbierta((v) => !v)}
+        aria-expanded={abierta}
+        className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-sun focus-ring"
+      >
+        Leyenda
+        <ChevronDown aria-hidden="true" className={cn("size-4 transition-transform", abierta && "rotate-180")} />
+      </button>
+      {abierta && (
+        <div className="space-y-3 border-t border-white/10 px-3.5 pb-3.5 pt-3">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/50">Ícono = tipo</p>
+            <ul className="mt-2 grid grid-cols-2 gap-x-2 gap-y-2">
+              {ALL_CATEGORIES.map((c) => {
+                const Icono = CATEGORIAS[c].icon;
+                return (
+                  <li key={c} className="flex items-center gap-1.5 text-[12px] font-semibold">
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#f3f1ed] text-[#1c1a17]">
+                      <Icono aria-hidden="true" className="size-3.5" strokeWidth={2.3} />
+                    </span>
+                    {NOMBRE_CORTO[c]}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/50">Color = estado</p>
+            <ul className="mt-2 grid grid-cols-2 gap-x-2 gap-y-2">
+              {ALL_STATUSES.map((st) => (
+                <li key={st} className="flex items-center gap-1.5 text-[12px] font-semibold">
+                  <span className="size-2.5 shrink-0 rounded-full ring-1 ring-white/20" style={{ background: COLOR_ESTADO[st] }} />
+                  {st}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

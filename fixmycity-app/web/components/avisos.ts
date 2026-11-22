@@ -1,17 +1,19 @@
-// Avisos que todavía no vienen del backend (pieza lista para conectar).
-//
-// La vista de Notificaciones ya sabe mostrarlos. Cuando el backend tenga los datos, basta
-// con llenar estas listas (por ejemplo, con un fetch a la API) sin tocar la vista:
-//
-// 1) AVISOS_FIXMYCITY: avisos generales de la plataforma (mantenimiento, novedades…).
-//    Un endpoint posible: GET /api/avisos  ->  AvisoFixMyCity[]
-//
-// 2) Aviso "visto por la municipalidad": hoy el reporte solo tiene los estados Recibido,
-//    En proceso, Resuelto y Vencido. Si el backend agrega cuándo la municipalidad abrió el
-//    reporte (por ejemplo, un campo `visto_at` o un estado "En revisión"), la vista ya
-//    tiene el texto y el ícono para mostrarlo (TIPOS_AVISO_REPORTE.visto).
+"use client";
 
-export type TipoAvisoFixMyCity = "mantenimiento" | "novedad" | "importante";
+// Avisos generales de FixMyCity (mantenimientos, novedades…): vienen de GET /api/avisos y se
+// muestran en la pestaña "De FixMyCity" de Notificaciones. El personal municipal los publica
+// desde la sección "Avisos" del panel (POST /api/avisos).
+//
+// Pendiente (el backend todavía no lo tiene): el aviso "visto por la municipalidad". Hoy el
+// reporte solo tiene los estados Recibido, En proceso, Resuelto y Vencido. Si el backend agrega
+// cuándo la municipalidad abrió el reporte (por ejemplo, un campo `visto_at`), la vista ya
+// tiene el texto y el ícono (TIPOS_AVISO_REPORTE.visto).
+
+import { useCallback, useEffect, useState } from "react";
+import { api, API_URL, type ApiAviso } from "@/lib/api";
+import { formatStamp } from "@/lib/fechas";
+
+export type TipoAvisoFixMyCity = ApiAviso["tipo"];
 
 export interface AvisoFixMyCity {
   id: string;
@@ -22,8 +24,46 @@ export interface AvisoFixMyCity {
   fecha: string;
 }
 
-/** Avisos generales de FixMyCity. Vacío hasta que el backend los envíe. */
-export const AVISOS_FIXMYCITY: AvisoFixMyCity[] = [];
+function convertir(a: ApiAviso): AvisoFixMyCity {
+  const d = new Date(a.created_at);
+  return {
+    id: a.id,
+    tipo: a.tipo,
+    titulo: a.titulo,
+    mensaje: a.mensaje,
+    fecha: Number.isNaN(d.getTime()) ? "" : formatStamp(d),
+  };
+}
+
+// Lo último que se trajo, para que al volver a la pantalla se vea al instante mientras se actualiza.
+let ultimos: AvisoFixMyCity[] | null = null;
+
+/** Avisos de FixMyCity desde la API (más reciente primero). */
+export function useAvisosFixMyCity() {
+  const [avisos, setAvisos] = useState<AvisoFixMyCity[]>(ultimos ?? []);
+  const [estado, setEstado] = useState<"cargando" | "listo" | "error">(
+    ultimos || !API_URL ? "listo" : "cargando",
+  );
+
+  const recargar = useCallback(() => {
+    if (!API_URL) return;
+    setEstado((e) => (e === "listo" ? e : "cargando"));
+    api
+      .listAvisos()
+      .then((lista) => {
+        ultimos = lista.map(convertir);
+        setAvisos(ultimos);
+        setEstado("listo");
+      })
+      .catch(() => setEstado("error"));
+  }, []);
+
+  useEffect(() => {
+    recargar();
+  }, [recargar]);
+
+  return { avisos, estado, recargar };
+}
 
 /** Qué tipos de aviso recibe el vecino sobre sus reportes (también los que aún no llegan). */
 export const TIPOS_AVISO_REPORTE = {

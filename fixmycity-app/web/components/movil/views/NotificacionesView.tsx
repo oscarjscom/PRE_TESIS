@@ -7,8 +7,8 @@
 // Notificaciones con la estética oscura de FixMyCity, en dos pestañas:
 // - "De mis reportes": cada cambio de estado de los reportes del vecino (igual que antes:
 //   sale del historial de cada reporte, sin nada nuevo del backend).
-// - "De FixMyCity": avisos generales (mantenimiento, novedades). Hoy la lista está vacía;
-//   queda lista para conectar desde components/avisos.ts.
+// - "De FixMyCity": avisos generales (mantenimiento, novedades). Vienen de la API (GET /api/avisos);
+//   el personal los publica desde la sección "Avisos" del panel.
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -25,7 +25,7 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import { AVISOS_FIXMYCITY, TIPOS_AVISO_REPORTE, type TipoAvisoFixMyCity } from "@/components/avisos";
+import { TIPOS_AVISO_REPORTE, useAvisosFixMyCity, type TipoAvisoFixMyCity } from "@/components/avisos";
 import { DataNotice } from "@/components/DataNotice";
 import { COLOR_ESTADO } from "@/components/MapaOscuro";
 import { SiteShell } from "@/components/movil/SiteShell";
@@ -107,6 +107,7 @@ const ICONO_TIPO: Record<keyof typeof TIPOS_AVISO_REPORTE, LucideIcon> = {
 
 export function NotificacionesView() {
   const { reports, mode } = useReports();
+  const { avisos: avisosFmc, estado: estadoAvisos, recargar: recargarAvisos } = useAvisosFixMyCity();
   const { session, isVecino } = useAuth();
   const [readKeys, setReadKeys] = useState<Set<string>>(new Set());
   const [pestana, setPestana] = useState<"reportes" | "fixmycity">("reportes");
@@ -158,7 +159,7 @@ export function NotificacionesView() {
 
   const pestanas = [
     { id: "reportes" as const, label: "De mis reportes", cantidad: unread.size },
-    { id: "fixmycity" as const, label: "De FixMyCity", cantidad: AVISOS_FIXMYCITY.length },
+    { id: "fixmycity" as const, label: "De FixMyCity", cantidad: avisosFmc.length },
   ];
 
   return (
@@ -299,13 +300,25 @@ export function NotificacionesView() {
                     </section>
                   ))
                 )
-              ) : AVISOS_FIXMYCITY.length === 0 ? (
+              ) : estadoAvisos === "cargando" && avisosFmc.length === 0 ? (
+                <EmptyState icon={Megaphone} title="Cargando avisos…" />
+              ) : estadoAvisos === "error" && avisosFmc.length === 0 ? (
+                <EmptyState icon={Megaphone} title="No pudimos cargar los avisos">
+                  <button
+                    type="button"
+                    onClick={recargarAvisos}
+                    className="mt-3 rounded-xl border border-white/15 px-4 py-2 text-sm font-semibold text-white/85 hover:border-white/30 hover:text-white focus-ring"
+                  >
+                    Reintentar
+                  </button>
+                </EmptyState>
+              ) : avisosFmc.length === 0 ? (
                 <EmptyState icon={Megaphone} title="Sin avisos de FixMyCity por ahora">
                   Aquí verás los mantenimientos programados y las novedades de la plataforma.
                 </EmptyState>
               ) : (
                 <ul className="space-y-2.5">
-                  {AVISOS_FIXMYCITY.map((a) => {
+                  {avisosFmc.map((a) => {
                     const Icono = ICONO_AVISO[a.tipo];
                     return (
                       <li

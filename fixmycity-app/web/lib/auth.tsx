@@ -39,6 +39,8 @@ interface AuthState {
   register: (input: RegisterInput) => Promise<ApiUser>;
   logout: () => void;
   verificarIdentidad: (dni: string) => Promise<ApiUser>;
+  /** Guarda el cargo del personal municipal y actualiza la sesión con el usuario devuelto. */
+  guardarCargo: (cargo: string) => Promise<ApiUser>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -159,6 +161,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [session],
   );
 
+  const guardarCargo = useCallback(
+    async (cargo: string) => {
+      if (!session) throw new ApiError(401, "Inicia sesión para guardar tu cargo.");
+      const user = await api.updateCargo(cargo.trim(), session.token);
+      const next = { ...session, user };
+      writeSession(next);
+      setSession(next);
+      return user;
+    },
+    [session],
+  );
+
   const value = useMemo<AuthState>(
     () => ({
       session,
@@ -169,8 +183,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register,
       logout,
       verificarIdentidad,
+      guardarCargo,
     }),
-    [session, ready, login, register, logout, verificarIdentidad],
+    [session, ready, login, register, logout, verificarIdentidad, guardarCargo],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
