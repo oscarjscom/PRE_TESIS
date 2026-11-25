@@ -124,6 +124,40 @@ describe("PATCH /api/reports/:id/status", () => {
   });
 });
 
+describe("PATCH /api/reports/:id/visto", () => {
+  it("rechaza a un vecino: solo administradores marcan como visto", async () => {
+    const creado = await crearReporte();
+    const res = await request(app)
+      .patch(`/api/reports/${creado.body.id}/visto`)
+      .set("Authorization", `Bearer ${vecinoToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it("responde 404 si el reporte no existe", async () => {
+    const res = await request(app)
+      .patch("/api/reports/00000000-0000-0000-0000-000000000000/visto")
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(res.status).toBe(404);
+  });
+
+  it("marca visto_at la primera vez, y no lo cambia en una segunda llamada", async () => {
+    const creado = await crearReporte();
+    expect(creado.body.visto_at).toBeNull();
+
+    const primera = await request(app)
+      .patch(`/api/reports/${creado.body.id}/visto`)
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(primera.status).toBe(200);
+    expect(primera.body.visto_at).not.toBeNull();
+
+    const segunda = await request(app)
+      .patch(`/api/reports/${creado.body.id}/visto`)
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(segunda.status).toBe(200);
+    expect(segunda.body.visto_at).toBe(primera.body.visto_at);
+  });
+});
+
 describe("POST /api/reports/:id/notes (avances)", () => {
   it("rechaza una nota vacía", async () => {
     const creado = await crearReporte();

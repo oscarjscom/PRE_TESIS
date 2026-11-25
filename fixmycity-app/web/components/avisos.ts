@@ -4,10 +4,14 @@
 // muestran en la pestaña "De FixMyCity" de Notificaciones. El personal municipal los publica
 // desde la sección "Avisos" del panel (POST /api/avisos).
 //
-// Pendiente (el backend todavía no lo tiene): el aviso "visto por la municipalidad". Hoy el
-// reporte solo tiene los estados Recibido, En proceso, Resuelto y Vencido. Si el backend agrega
-// cuándo la municipalidad abrió el reporte (por ejemplo, un campo `visto_at`), la vista ya
-// tiene el texto y el ícono (TIPOS_AVISO_REPORTE.visto).
+// El aviso "visto por la municipalidad" ya tiene backend (25-nov): cada reporte trae
+// `visto_at` (null hasta que se marca) y hay PATCH /api/reports/:id/visto, para llamarlo UNA
+// vez al abrir el expediente en el panel (idempotente: si ya tenía visto_at no lo cambia, así
+// el vecino no recibe el aviso de nuevo cada vez que se reabre). Falta conectarlo:
+// 1) llamar ese PATCH en PanelExpediente.tsx cuando el personal abre el expediente;
+// 2) en NotificacionesView, agregar el aviso "visto" a partir de report.visto_at — no sale de
+//    report.history como los demás, porque no es un cambio de estado (status_event).
+// Cuando esté conectado, cambiar TIPOS_AVISO_REPORTE.visto.disponible a true.
 
 import { useCallback, useEffect, useState } from "react";
 import { api, API_URL, type ApiAviso } from "@/lib/api";

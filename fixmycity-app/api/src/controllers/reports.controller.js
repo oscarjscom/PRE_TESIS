@@ -37,6 +37,16 @@ export const ReportsController = {
     }
   },
 
+  async marcarVisto(req, res, next) {
+    try {
+      const report = await ReportsService.marcarVisto(req.params.id);
+      if (!report) return res.status(404).json({ message: "Reporte no encontrado" });
+      res.json(report);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async addNote(req, res, next) {
     try {
       const note = String(req.body.note ?? "").trim();

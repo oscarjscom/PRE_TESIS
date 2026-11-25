@@ -142,5 +142,5 @@ En el detalle de cada expediente, el personal puede corregir la categoría y la 
 ## Ya está listo en el front para conectar
 
 - ~~**Avisos de FixMyCity**~~ **Conectado (22-nov, Oscar):** Notificaciones lee `GET /api/avisos` y el panel tiene la sección "Avisos" para publicarlos.
-- El aviso **"La municipalidad vio tu reporte"** sigue pendiente: falta decidir qué cuenta como "visto" (el texto y el ícono ya están en `web/components/avisos.ts`).
+- El aviso **"La municipalidad vio tu reporte"** — **backend resuelto (Nivel 1, 25-nov):** `PATCH /api/reports/:id/visto` marca `visto_at` solo la primera vez (idempotente), visible en `GET /api/reports`. "Visto" = el personal abrió el expediente, no un cambio de estado. Falta conectar en el front: llamar ese PATCH al abrir `PanelExpediente.tsx` y generar el aviso en `NotificacionesView` a partir de `visto_at` (ver `web/components/avisos.ts`). El **Nivel 2** (quién lo vio, y unificarlo con la nota de coordinación de la idea #1 en una tabla de eventos genérica) queda pendiente de decidir.
 - **Posibles duplicados:** se muestran en el panel (solo personal) desde el 22-nov.

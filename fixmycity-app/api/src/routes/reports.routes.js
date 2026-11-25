@@ -26,3 +26,9 @@ reportsRouter.post(
   requireRole("administrador"),
   ReportsController.addNote,
 );
+reportsRouter.patch(
+  "/:id/visto",
+  requireAuth,
+  requireRole("administrador"),
+  ReportsController.marcarVisto,
+);

@@ -60,6 +60,28 @@ export const ReportModel = {
     return data;
   },
 
+  /**
+   * Marca el reporte como visto por el personal municipal, solo la primera vez
+   * (idempotente: si ya tenía visto_at, no lo pisa ni genera un aviso de nuevo).
+   */
+  async marcarVisto(id) {
+    const { data: actual, error: findError } = await supabase
+      .from("report")
+      .select("id, visto_at")
+      .eq("id", id)
+      .maybeSingle();
+    if (findError) throw findError;
+    if (!actual) return null;
+    if (!actual.visto_at) {
+      const { error: updateError } = await supabase
+        .from("report")
+        .update({ visto_at: new Date().toISOString() })
+        .eq("id", id);
+      if (updateError) throw updateError;
+    }
+    return this.findById(id);
+  },
+
   /** Agrega una nota de avance sin cambiar el estado actual del reporte. */
   async addNote(id, note, performedById) {
     const { data: actual, error: findError } = await supabase
