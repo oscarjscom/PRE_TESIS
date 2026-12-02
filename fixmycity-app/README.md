@@ -89,6 +89,8 @@ DECOLECTA_API_KEY=<token de decolecta.com>   # sin esto el DNI queda "pendiente"
 DNI_HASH_SALT=<cadena random>
 DISTRITO_OBJETIVO=Ate
 GEOCODING_USER_AGENT=FixMyCity-PreTesis/1.0 (tu-correo@ejemplo.com)
+OVERPASS_URL=                                 # opcional: servidores de lugares cercanos (OpenStreetMap), separados por coma
+VISION_HABILITADA=                            # opcional: true enciende el análisis de la foto con IA (ver 'Análisis de la foto')
 
 # Recuperación de contraseña (correo)
 RESET_TOKEN_EXPIRES_IN_MINUTES=60
@@ -162,6 +164,7 @@ Lista de verificación cuando alguien agregó tablas o variables:
    alter table password_reset_token enable row level security;
    ```
    **Sin estas dos tablas el login falla** (ahora guarda ahí el refresh token). Si ya las creaste, `create table` dará error "already exists": no pasa nada, no las repitas.
+1b. **Migración de derivación y lugares cercanos (1-dic-2026).** Ejecuta en el SQL Editor el archivo `api/supabase/migrations/20261201000000_derivacion_y_lugares.sql` (agrega a `report` las columnas `entidad_responsable`, `derivado_at`, `derivado_by_id`, `nota_derivacion`, `lugares_cercanos` y `urgencia_subida`). **Hazlo antes de desplegar la API nueva.** Si se olvida, los reportes se siguen creando (la API reintenta sin las columnas nuevas) pero `PATCH /api/reports/:id/entidad` falla y no se guardan los lugares cercanos.
 2. **Variables nuevas** en `api/.env`: compara con `api/.env.example` y agrega las que falten (`REFRESH_TOKEN_EXPIRES_IN_DAYS`, `FRONTEND_URL`, `EMAIL_FROM`, `BREVO_API_KEY`, etc.).
 3. **Dependencias:** `npm install` en `api/` y en `web/` (la API ahora usa `nodemailer`).
 4. **Si usas Docker**, reconstruye: `docker compose up -d --build`. Si solo cambias el `.env`, basta `docker compose up -d --force-recreate api`.
@@ -294,6 +297,45 @@ Errores: `401` / `403` (igual que arriba, pero exige `administrador`).
 #### `PATCH /api/reports/:id/classification`
 **Requiere token de un `administrador`.** Guarda la categoría y la urgencia que el personal fijó para el reporte. Body: `{ "category": "Vereda", "urgency": "Alta", "note": "Frente a un colegio" }` — `category` debe ser una de `Bache`, `Vereda`, `Escalón`, `Alumbrado`, `Basura`, `Fuga de agua`, `Otro`; `urgency` una de `Alta`, `Media`, `Baja`; `note` (el motivo) es opcional, máximo 200 caracteres. Actualiza `category` y `current_urgency` del reporte y agrega una fila a `classification_correction` (quién, cuándo y motivo). Las columnas `ai_category`/`ai_urgency` **no se tocan**: son la sugerencia original. Para "Restaurar sugerencia" basta mandar otra vez esos valores. Respuesta `200`: el reporte con un campo nuevo **`correccion`**: `{ date, note }` si la última corrección sigue vigente (el reporte tiene esos valores y difieren de la sugerencia original), o `null` si no hay corrección o se restauró la sugerencia. **Nunca** se devuelve quién la hizo, porque `GET /api/reports` es público; `correccion` viene igual en `GET /api/reports` y `GET /api/reports/:id`. Errores: `400` categoría/urgencia inválida o motivo demasiado largo, `401`/`403` igual que arriba, `404` si el reporte no existe.
 
+#### `PATCH /api/reports/:id/entidad`
+**Requiere token de un `administrador`.** Confirma o cambia la entidad a la que se deriva el reporte (idea #1 de `IDEAS-PENDIENTES.md`). Body: `{ "entidad": "sedapal", "note": "Se llamó a Sedapal el 20/11" }` — `entidad` es `municipalidad`, `sedapal` o `luz_del_sur`; `note` (nota de coordinación) es opcional, máximo 300 caracteres. Guarda `entidad_responsable`, `derivado_at`, quién derivó y la nota. Respuesta `200`: el reporte actualizado. Errores: `400` entidad inválida o nota demasiado larga, `401`/`403` igual que arriba, `404` si el reporte no existe.
+
+**Campos nuevos en todos los reportes** (`GET /api/reports`, `GET /api/reports/:id` y las respuestas de arriba):
+
+| Campo | Significado |
+|---|---|
+| `entidad_sugerida` | A quién corresponde según el tipo: `sedapal` (Fuga de agua), `luz_del_sur` (Alumbrado) o `municipalidad` (el resto). `null` si el switch "Sugerir la entidad responsable" (`ai_entity`) está apagado. Se calcula al leer: si el personal corrige la categoría, la sugerencia la sigue. |
+| `entidad_responsable` | La entidad que el personal confirmó, o `null` si todavía no derivó. |
+| `derivado_at` | Fecha de la derivación, o `null`. El vecino puede ver "Tu reporte fue derivado a Sedapal" con estos dos campos. |
+| `lugares_cercanos` | `[{ tipo, nombre, distancia_m }]` con colegios, hospitales/clínicas, mercados y paraderos a **100 m o menos** (OpenStreetMap, API Overpass, gratuita), hasta 5. Se consulta al **crear** el reporte; si Overpass no responde en 4 s, queda `[]` y el reporte se crea igual. |
+| `urgencia_subida` | `true` si por esos lugares la urgencia subió un nivel al crear (Baja → Media, Media → Alta). Solo ocurre si `ai_priority` (Priorizar automáticamente) está activo y el reporte trae urgencia. `ai_urgency` conserva la sugerencia original. |
+| `nota_derivacion` | **Solo para el personal.** Únicamente aparece si la llamada trae un token de `administrador`; en las rutas públicas (sin token o con token de vecino) nunca se devuelve, ni tampoco quién derivó. |
+
+`GET /api/reports` y `GET /api/reports/:id` siguen siendo públicos: si se les manda un token de administrador, devuelven además `nota_derivacion`; un token inválido se trata como anónimo (no da `401`).
+
+#### `POST /api/reports/analizar-foto`
+**Requiere token de un `vecino`** (`usuario`). Analiza la foto **antes** de enviar el reporte (idea #3 de `IDEAS-PENDIENTES.md`) para mostrar "La IA ve: bache" o avisar "Esta foto no parece un problema de la vía". Body: `{ "photo": "data:image/jpeg;base64,..." }` (también vale el base64 a secas; JPEG, PNG o WebP, hasta 10 MB; se comprueba por los primeros bytes). Límite: 30 por IP cada 10 minutos. Respuesta `200`:
+
+```json
+{ "disponible": true, "modelo": "Xenova/clip-vit-base-patch32", "categoria": "Bache", "confianza": 0.59,
+  "parece_problema": true, "confiable": false,
+  "alternativas": [{ "categoria": "Bache", "confianza": 0.59 }, { "categoria": "Vereda", "confianza": 0.18 }, { "categoria": "Basura", "confianza": 0.08 }] }
+```
+
+- `categoria` / `confianza`: el tipo de problema al que más se parece la foto y su probabilidad (0 a 1). `alternativas` trae las 3 mejores.
+- `parece_problema`: `false` si la foto se parece más a una calle sin problemas, una persona, un interior o un documento que a cualquier problema.
+- `confiable`: parece un problema **y** la confianza llega al umbral de Configuración (`ai_threshold`, 75 por defecto). Si es `false`, el front debe pedir confirmación o dejar la categoría al personal: es una **sugerencia**, no una decisión.
+- Si el análisis no está activado en el servidor, la clasificación automática (`ai_classify`) está apagada o el modelo falla: `{ "disponible": false, "motivo": "..." }` con `200`; el front sigue como siempre, con el clasificador de texto.
+- `400` si `photo` falta o no es una imagen válida; `401`/`403` igual que arriba.
+
+**Análisis de la foto: cómo encenderlo (gratis, sin llaves).** Usa un modelo CLIP (zero-shot) que corre dentro de la propia API con `transformers.js`; no llama a ningún servicio externo ni cuesta nada. Viene **apagado**. Para usarlo en tu máquina o con Docker:
+1. `npm run vision:install` dentro de `api/` (instala `@huggingface/transformers`, unos 200 MB; **no está en `package.json` a propósito**, y un `npm install` posterior lo quita: vuelve a correr el script).
+2. `VISION_HABILITADA=true` en `api/.env`.
+3. Al arrancar (`npm run dev`), la API descarga el modelo la primera vez (~150 MB, 30-40 s, se guarda en `api/.cache-vision/`, que no se sube a git) y escribe "Análisis de fotos listo (CLIP)". Después carga en ~1 s y cada foto tarda ~0,1-0,5 s.
+4. **No funciona en Vercel** (funciones sin servidor: el modelo no cabe). Allí responde `disponible: false` y todo lo demás sigue igual. Para tenerlo en línea hace falta un servidor normal (Render, Railway, un VPS o Docker).
+
+Precisión medida con 13 fotos reales de la carpeta `web/public/images/parallax` (no es una validación formal): acierta la categoría en la mayoría (escalón 97 %, alumbrado 73 %, basura 76 %, bache 59-87 %), marca como "no parece un problema" una plaza sin daños, y deja con confianza baja (`confiable: false`, revisión humana) los casos difíciles: una fuga de agua se clasificó como bache (39 %) y una avenida con postes como alumbrado (55 %). La validación con el criterio del personal (Cap. 1, objetivo 5) sigue pendiente.
+
 ### Zonas
 
 #### `GET /api/zones`
@@ -335,6 +377,8 @@ Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el ser
 | `PATCH /api/reports/:id/status` | Solo `role: administrador` |
 | `PATCH /api/reports/:id/visto` | Solo `role: administrador` |
 | `PATCH /api/reports/:id/classification` | Solo `role: administrador` |
+| `PATCH /api/reports/:id/entidad` | Solo `role: administrador` |
+| `POST /api/reports/analizar-foto` | Solo `role: usuario` (vecino) |
 | `GET /api/zones` | Cualquiera (pública) |
 | `POST /api/auth/register`, `login`, `refresh`, `logout`, `forgot-password`, `reset-password` | Cualquiera (pública) |
 | `PATCH /api/auth/cargo` | Cualquier cuenta logueada (edita la suya) |

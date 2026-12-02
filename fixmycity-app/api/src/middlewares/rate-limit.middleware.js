@@ -54,3 +54,15 @@ export const dniLookupLimiter = rateLimit({
     message: "Demasiadas consultas de DNI. Espera unos minutos e inténtalo de nuevo.",
   },
 });
+
+// Analizar una foto usa CPU del servidor (modelo de visión), así que se limita por IP.
+export const analyzePhotoLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: skipEnPruebas,
+  message: {
+    message: "Demasiados análisis de fotos. Espera unos minutos e inténtalo de nuevo.",
+  },
+});

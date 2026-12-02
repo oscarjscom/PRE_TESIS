@@ -7,6 +7,7 @@
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "test": "cross-env NODE_ENV=test vitest run",
+    "vision:install": "npm install --no-save @huggingface/transformers",
     "test:db:start": "supabase start",
     "test:db:stop": "supabase stop",
     "test:db:status": "supabase status"

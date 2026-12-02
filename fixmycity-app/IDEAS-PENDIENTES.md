@@ -18,6 +18,8 @@ Son ideas para más adelante. **Todavía no están implementadas** y no se tocó
 
 ## 1. Derivar el reporte a la entidad que corresponde
 
+**Resuelto (backend, 1-dic):** `PATCH /api/reports/:id/entidad` (solo administradores) guarda `entidad_responsable`, `derivado_at` y una nota de coordinación (`nota_derivacion`) que **solo ve el personal**; cada reporte trae además `entidad_sugerida` según el tipo (Sedapal para fugas, Luz del Sur para alumbrado, municipalidad para el resto; se apaga con el switch `ai_entity`). Sin conexión a los servidores de Sedapal/Luz del Sur (escalamiento futuro). Ver `README.md` sección 6. **Falta el front:** bloque "Derivar a…" en el expediente, sección "Derivaciones" en el panel y el aviso "Tu reporte fue derivado a …" para el vecino. *(Texto original de la idea:)*
+
 La municipalidad no atiende todo. Algunos reportes hay que mandarlos a otra entidad:
 
 | Tipo de problema | ¿A quién va? |
@@ -39,6 +41,8 @@ La municipalidad no atiende todo. Algunos reportes hay que mandarlos a otra enti
 
 ## 2. Subir la urgencia según el mapa (colegios, hospitales…)
 
+**Resuelto (backend, 1-dic):** al crear un reporte la API consulta OpenStreetMap (Overpass) y guarda `lugares_cercanos` (colegios, hospitales, mercados y paraderos a 100 m o menos). Si hay alguno y `ai_priority` está activo, la urgencia sube un nivel y `urgencia_subida` queda en `true`; `ai_urgency` conserva la sugerencia original. Si Overpass falla, el reporte se crea igual. Ver `api/src/services/nearby-places.service.js`. **Falta el front:** mostrar "Cerca de: colegio a 40 m · urgencia subida" en la bandeja y el detalle. *(Texto original de la idea:)*
+
 Si un bache está frente a un colegio o un hospital, tiene que atenderse con más urgencia. Hoy la urgencia solo sube si el vecino **escribe** "colegio" u "hospital" en la descripción.
 
 **Qué mostraría el front**
@@ -51,6 +55,8 @@ Si un bache está frente a un colegio o un hospital, tiene que atenderse con má
 ---
 
 ## 3. Que la IA reconozca qué hay en la foto
+
+**Resuelto (backend, 1-dic) con una opción gratuita:** `POST /api/reports/analizar-foto` (solo vecinos) devuelve `{ categoria, confianza, parece_problema, confiable, alternativas }` usando un modelo CLIP que corre dentro de la API (`api/src/services/vision.service.js`, transformers.js, sin llaves ni costo). Apagado por defecto (`VISION_HABILITADA=true` + `npm run vision:install`) y **no disponible en Vercel**; si no está, responde `disponible: false` y la app sigue con el clasificador de texto. La sugerencia no es una decisión: con confianza baja (`confiable: false`, umbral = `ai_threshold`) se deja a revisión humana. Ver `README.md` sección 6. **Falta el front:** llamarlo al subir la foto y mostrar "La IA ve: bache" / "Esta foto no parece un problema de la vía". *(Texto original de la idea:)*
 
 Que el sistema mire la foto y reconozca el problema (bache, basura, poste…), para confirmar o corregir la categoría.
 

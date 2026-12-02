@@ -29,7 +29,13 @@ export const ReportModel = {
   },
 
   async create(report) {
-    const { data, error } = await supabase.from("report").insert(report).select().single();
+    let { data, error } = await supabase.from("report").insert(report).select().single();
+    // Red de seguridad: si la migración 20261201000000_derivacion_y_lugares.sql todavía no se
+    // aplicó en esta base, reintenta sin las columnas nuevas para que el vecino pueda reportar.
+    if (error?.code === "PGRST204" || error?.code === "42703") {
+      const { lugares_cercanos, urgencia_subida, ...sinNuevas } = report;
+      ({ data, error } = await supabase.from("report").insert(sinNuevas).select().single());
+    }
     if (error) throw error;
     const { error: eventError } = await supabase
       .from("status_event")
@@ -112,6 +118,27 @@ export const ReportModel = {
       note: note ?? null,
     });
     if (correctionError) throw correctionError;
+    return this.findById(id);
+  },
+
+  /**
+   * Confirma o cambia la entidad a la que se deriva el reporte (municipalidad, Sedapal o Luz del Sur),
+   * con la fecha, quién lo hizo y una nota de coordinación que solo ve el personal.
+   */
+  async derivar(id, { entidad, note }, performedById) {
+    const { data, error } = await supabase
+      .from("report")
+      .update({
+        entidad_responsable: entidad,
+        derivado_at: new Date().toISOString(),
+        derivado_by_id: performedById ?? null,
+        nota_derivacion: note ?? null,
+      })
+      .eq("id", id)
+      .select("id")
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
     return this.findById(id);
   },
 

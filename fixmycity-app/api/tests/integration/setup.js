@@ -46,6 +46,20 @@ vi.mock("../../src/services/geocoding.service.js", () => ({
   esDistritoObjetivo: vi.fn((distrito) => distrito === "Ate"),
 }));
 
+// Lugares cercanos (OpenStreetMap / Overpass): tampoco se llama de verdad. Un punto con
+// lat === LAT_CERCA_DE_COLEGIO simula un colegio a 40 m; cualquier otro punto, ningún lugar.
+// El código real de conversión se prueba aparte en nearby-places.test.js (vi.importActual).
+export const LAT_CERCA_DE_COLEGIO = -12.0011;
+vi.mock("../../src/services/nearby-places.service.js", async (importOriginal) => {
+  const real = await importOriginal();
+  return {
+    ...real,
+    lugaresCercanos: vi.fn(async (lat) =>
+      lat === -12.0011 ? [{ tipo: "colegio", nombre: "I.E. de prueba", distancia_m: 40 }] : [],
+    ),
+  };
+});
+
 // El envío de correo (recuperación de contraseña) tampoco se prueba contra un
 // SMTP real: se simula para poder leer a qué correo y con qué enlace se habría
 // mandado (ver tests/integration/helpers.js -> ultimoCorreoEnviado()).

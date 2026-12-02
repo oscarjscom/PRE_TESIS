@@ -21,5 +21,17 @@ export const env = {
   decolectaApiKey: process.env.DECOLECTA_API_KEY,
   dniHashSalt: process.env.DNI_HASH_SALT || "fixmycity-dev-salt",
   distritoObjetivo: process.env.DISTRITO_OBJETIVO || "Ate",
+  // Servidores públicos de Overpass (OpenStreetMap), separados por coma. Se consultan a la vez
+  // y vale el primero que responda: los públicos se saturan seguido.
+  overpassUrls: (
+    process.env.OVERPASS_URL ||
+    "https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter"
+  )
+    .split(",")
+    .map((url) => url.trim())
+    .filter(Boolean),
+  // Análisis de la foto con IA (CLIP local, gratis). Apagado por defecto; ver vision.service.js.
+  visionHabilitada: process.env.VISION_HABILITADA === "true",
+  visionCacheDir: process.env.VISION_CACHE_DIR || "./.cache-vision",
   geocodingUserAgent: process.env.GEOCODING_USER_AGENT || "FixMyCity-PreTesis/1.0",
 };

@@ -1,9 +1,26 @@
 import { ReportsService } from "../services/reports.service.js";
+import { analizarFoto } from "../services/vision.service.js";
+
+const MAX_FOTO_BYTES = 10 * 1024 * 1024;
+
+// Acepta la foto como data URL (data:image/jpeg;base64,...) o como base64 a secas, y comprueba por
+// los primeros bytes que de verdad sea JPEG, PNG o WebP (no se confía en el texto del prefijo).
+function bytesDeFoto(valor) {
+  if (typeof valor !== "string" || valor.length === 0) return null;
+  const base64 = valor.replace(/^data:image\/[a-z+.-]+;base64,/i, "");
+  if (base64.length > MAX_FOTO_BYTES * 1.4) return null;
+  const bytes = Buffer.from(base64, "base64");
+  if (bytes.length < 12 || bytes.length > MAX_FOTO_BYTES) return null;
+  const esJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const esPng = bytes[0] === 0x89 && bytes.toString('latin1', 1, 4) === 'PNG';
+  const esWebp = bytes.toString('latin1', 0, 4) === 'RIFF' && bytes.toString('latin1', 8, 12) === 'WEBP';
+  return esJpeg || esPng || esWebp ? bytes : null;
+}
 
 export const ReportsController = {
   async list(req, res, next) {
     try {
-      res.json(await ReportsService.list());
+      res.json(await ReportsService.list(req.user?.role === "administrador"));
     } catch (err) {
       next(err);
     }
@@ -11,7 +28,7 @@ export const ReportsController = {
 
   async getById(req, res, next) {
     try {
-      const report = await ReportsService.getById(req.params.id);
+      const report = await ReportsService.getById(req.params.id, req.user?.role === "administrador");
       if (!report) return res.status(404).json({ message: "Reporte no encontrado" });
       res.json(report);
     } catch (err) {
@@ -53,6 +70,28 @@ export const ReportsController = {
       const report = await ReportsService.changeClassification(req.params.id, req.body ?? {}, req.user.sub);
       if (!report) return res.status(404).json({ message: "Reporte no encontrado" });
       res.json(report);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async derivar(req, res, next) {
+    try {
+      const report = await ReportsService.derivar(req.params.id, req.body ?? {}, req.user.sub);
+      if (!report) return res.status(404).json({ message: "Reporte no encontrado" });
+      res.json(report);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async analizarFoto(req, res, next) {
+    try {
+      const bytes = bytesDeFoto(req.body?.photo);
+      if (!bytes) {
+        return res.status(400).json({ message: "Envía una foto JPEG, PNG o WebP de hasta 10 MB en el campo photo" });
+      }
+      res.json(await analizarFoto(bytes));
     } catch (err) {
       next(err);
     }
