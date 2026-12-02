@@ -117,6 +117,49 @@ export const ReportModel = {
     return data.length;
   },
 
+  /** Los reportes en estado Vencido (sin los descartados), el que lleva más tiempo esperando primero. */
+  async findVencidos() {
+    const base = () =>
+      supabase
+        .from("report")
+        .select("id, folio, category, address, created_at")
+        .eq("status", "Vencido")
+        .order("created_at", { ascending: true });
+    let { data, error } = await base().is("descartado_at", null);
+    if (error?.code === "42703") ({ data, error } = await base());
+    if (error) throw error;
+    return data;
+  },
+
+  /** Cifras para el resumen semanal: recibidos y resueltos desde `desdeIso`, y cuántos hay pendientes hoy. */
+  async estadisticasDesde(desdeIso) {
+    // Cuenta reportes sin los descartados (si la migración del descarte aún no se aplicó, los cuenta todos).
+    const contar = async (aplicar) => {
+      const crear = () => aplicar(supabase.from("report").select("id", { count: "exact", head: true }));
+      let { count, error } = await crear().is("descartado_at", null);
+      if (error?.code === "42703") ({ count, error } = await crear());
+      if (error) throw error;
+      return count ?? 0;
+    };
+    const abiertos = ["Recibido", "En proceso", "Vencido"];
+    const [recibidos, pendientes, vencidos, urgentes, resueltos] = await Promise.all([
+      contar((q) => q.gte("created_at", desdeIso)),
+      contar((q) => q.in("status", abiertos)),
+      contar((q) => q.eq("status", "Vencido")),
+      contar((q) => q.eq("current_urgency", "Alta").in("status", abiertos)),
+      supabase
+        .from("status_event")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "Resuelto")
+        .gte("date", desdeIso)
+        .then(({ count, error }) => {
+          if (error) throw error;
+          return count ?? 0;
+        }),
+    ]);
+    return { recibidos, resueltos, pendientes, vencidos, urgentes };
+  },
+
   /** Reportes no resueltos, con lo mínimo para buscar posibles duplicados (ver duplicates.service.js). */
   async findActivosParaDuplicados() {
     const base = () => supabase.from("report").select("id, folio, category, lat, lng").neq("status", "Resuelto");

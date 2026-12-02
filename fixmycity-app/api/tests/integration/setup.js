@@ -65,10 +65,18 @@ vi.mock("../../src/services/nearby-places.service.js", async (importOriginal) =>
 // mandado (ver tests/integration/helpers.js -> ultimoCorreoEnviado()).
 // `vi.mock` se "hoistea" sobre todo el archivo, así que el array que llena no
 // puede ser un `const` normal: tiene que salir de `vi.hoisted`.
-const hoisted = vi.hoisted(() => ({ correosEnviados: [] }));
+const hoisted = vi.hoisted(() => ({ correosEnviados: [], avisos: [], fallarAvisos: { activo: false } }));
 export const correosEnviados = hoisted.correosEnviados;
+// Avisos al personal (alerts.service.js): cada uno es { to, subject, text, html }. `fallarAvisos.activo = true`
+// hace que el envío falle, para comprobar que un error de correo nunca rompe un reporte.
+export const avisosEnviados = hoisted.avisos;
+export const fallarAvisos = hoisted.fallarAvisos;
 vi.mock("../../src/services/email.service.js", () => ({
   sendPasswordResetEmail: vi.fn(async (to, resetUrl) => {
     hoisted.correosEnviados.push({ to, resetUrl });
+  }),
+  sendEmail: vi.fn(async (message) => {
+    if (hoisted.fallarAvisos.activo) throw new Error("Brevo simulado caído");
+    hoisted.avisos.push(message);
   }),
 }));

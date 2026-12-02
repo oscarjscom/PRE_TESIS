@@ -33,5 +33,11 @@ export const env = {
   // Análisis de la foto con IA (CLIP local, gratis). Apagado por defecto; ver vision.service.js.
   visionHabilitada: process.env.VISION_HABILITADA === "true",
   visionCacheDir: process.env.VISION_CACHE_DIR || "./.cache-vision",
+  // A quién se mandan los avisos por correo (urgentes, vencidos, resumen semanal). Si está vacío, a las cuentas de
+  // administrador. Separados por coma. Ver alerts.service.js.
+  alertasDestinatarios: (process.env.ALERTAS_DESTINATARIOS || "")
+    .split(",")
+    .map((c) => c.trim())
+    .filter(Boolean),
   geocodingUserAgent: process.env.GEOCODING_USER_AGENT || "FixMyCity-PreTesis/1.0",
 };

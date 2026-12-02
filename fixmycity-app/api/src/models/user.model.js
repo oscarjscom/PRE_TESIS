@@ -1,6 +1,13 @@
 import { supabase } from "../config/supabase.js";
 
 export const UserModel = {
+  /** Correos de las cuentas de administrador (a quienes llegan los avisos del panel). */
+  async findCorreosDelPersonal() {
+    const { data, error } = await supabase.from("user").select("email").eq("role", "administrador");
+    if (error) throw error;
+    return data.map((u) => u.email).filter(Boolean);
+  },
+
   async findByEmail(email) {
     const { data, error } = await supabase
       .from("user")

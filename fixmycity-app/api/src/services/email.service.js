@@ -67,6 +67,11 @@ async function send(message) {
   await getTransporter().sendMail({ from: env.emailFrom, ...message });
 }
 
+/** Envío genérico { to, subject, text, html }. Lo usan los avisos al personal (alerts.service.js). */
+export async function sendEmail(message) {
+  await send(message);
+}
+
 export async function sendPasswordResetEmail(to, resetUrl) {
   await send({
     to,

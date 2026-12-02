@@ -6,6 +6,7 @@ import { DuplicatesService } from "./duplicates.service.js";
 import { SettingsService } from "./settings.service.js";
 import { lugaresCercanos } from "./nearby-places.service.js";
 import { revisarVencidos } from "./overdue.service.js";
+import { avisarReporteUrgente, revisarAlertasProgramadas } from "./alerts.service.js";
 
 // Calcula el distrito real del reporte a partir del GPS (no del domicilio de
 // quien reporta: alguien puede vivir fuera de Ate y reportar algo dentro, o
@@ -194,6 +195,7 @@ function errorDeConflicto(mensaje) {
 export const ReportsService = {
   list: async (viewer = ANONIMO, { descartados } = {}) => {
     await revisarVencidos();
+    await revisarAlertasProgramadas();
     const [reportes, settings] = await Promise.all([ReportModel.findAll(), SettingsService.get()]);
     const listos = reportes
       .filter((r) => visiblePara(r, viewer, descartados))
@@ -202,6 +204,7 @@ export const ReportsService = {
   },
   getById: async (id, viewer = ANONIMO) => {
     await revisarVencidos();
+    await revisarAlertasProgramadas();
     const reporte = await ReportModel.findById(id);
     if (!reporte || !visiblePara(reporte, viewer, "incluir")) return null;
     return prepararConDuplicados(reporte, viewer.esPersonal);
@@ -238,6 +241,8 @@ export const ReportsService = {
       conUrgenciaPorEntorno({ ...conUbic, ...clasificacion }, lugares, settings),
       criterios,
     );
+    // Aviso inmediato al personal si es de urgencia alta (no espera más de unos segundos y nunca falla).
+    await avisarReporteUrgente(creado, settings);
     return prepararConDuplicados(creado, false);
   },
   changeStatus: async (id, status, performedById) => {

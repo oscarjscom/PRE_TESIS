@@ -90,6 +90,7 @@ DNI_HASH_SALT=<cadena random>
 DISTRITO_OBJETIVO=Ate
 GEOCODING_USER_AGENT=FixMyCity-PreTesis/1.0 (tu-correo@ejemplo.com)
 OVERPASS_URL=                                 # opcional: servidores de lugares cercanos (OpenStreetMap), separados por coma
+ALERTAS_DESTINATARIOS=                        # opcional: correos del personal para los avisos (si está vacío, las cuentas de administrador)
 VISION_HABILITADA=                            # opcional: true enciende el análisis de la foto con IA (ver 'Análisis de la foto')
 
 # Recuperación de contraseña (correo)
@@ -166,6 +167,7 @@ Lista de verificación cuando alguien agregó tablas o variables:
    **Sin estas dos tablas el login falla** (ahora guarda ahí el refresh token). Si ya las creaste, `create table` dará error "already exists": no pasa nada, no las repitas.
 1b. **Migración de derivación y lugares cercanos (1-dic-2026).** Ejecuta en el SQL Editor el archivo `api/supabase/migrations/20261201000000_derivacion_y_lugares.sql` (agrega a `report` las columnas `entidad_responsable`, `derivado_at`, `derivado_by_id`, `nota_derivacion`, `lugares_cercanos` y `urgencia_subida`). **Hazlo antes de desplegar la API nueva.** Si se olvida, los reportes se siguen creando (la API reintenta sin las columnas nuevas) pero `PATCH /api/reports/:id/entidad` falla y no se guardan los lugares cercanos.
 1c. **Migración del clasificador y el descarte (1-dic-2026).** Ejecuta en el SQL Editor `api/supabase/migrations/20261201020000_clasificador_y_descarte.sql` (carga los 4 criterios de urgencia en `urgency_criterion` y agrega a `report` las columnas `descartado_at`, `descartado_by_id`, `motivo_descarte` y `nota_descarte`). Es idempotente, **hazlo antes de desplegar la API nueva** y, si ya la corriste, repetirla no da error. Sin las columnas, las rutas de descarte fallan; sin los criterios, el reporte se crea igual pero no se guardan.
+1d. **Migración de los avisos por correo (2-dic-2026).** Ejecuta `api/supabase/migrations/20261202000000_alertas_por_correo.sql` (agrega a `settings` las columnas `ultimo_aviso_vencidos_at` y `ultimo_resumen_semanal_at`). Es idempotente. Sin ella, los resúmenes no se envían (queda un aviso en el log) y todo lo demás funciona igual.
 2. **Variables nuevas** en `api/.env`: compara con `api/.env.example` y agrega las que falten (`REFRESH_TOKEN_EXPIRES_IN_DAYS`, `FRONTEND_URL`, `EMAIL_FROM`, `BREVO_API_KEY`, etc.).
 3. **Dependencias:** `npm install` en `api/` y en `web/` (la API ahora usa `nodemailer`).
 4. **Si usas Docker**, reconstruye: `docker compose up -d --build`. Si solo cambias el `.env`, basta `docker compose up -d --force-recreate api`.
@@ -356,6 +358,21 @@ Un reporte descartado **no se borra**: se separa. Deja de verse en el público, 
 - **`DELETE /api/reports/:id`** — Elimina del todo el reporte, su historial, sus correcciones, sus criterios y su foto del almacenamiento. **No se puede deshacer, y solo funciona con un reporte ya descartado**: si no lo está, responde `409` ("Primero descarta el reporte"). Respuesta `204`; `404` si no existe.
 - Para listar los descartados: `GET /api/reports?descartados=solo` con token de personal.
 - Los reportes **fuera del distrito** (según el GPS) ya no se muestran al público aunque no estén descartados: el personal los ve en su lista, y decide entre descartarlos o confirmar la ubicación.
+
+#### Avisos por correo al personal
+Los tres interruptores de Configuración (`alert_urgent`, `alert_overdue`, `alert_weekly`) ya **hacen** lo que dicen. Se mandan por Brevo (o SMTP), con los mismos `BREVO_API_KEY` y `EMAIL_FROM` del correo de recuperación de contraseña.
+
+| Interruptor | Qué manda | Cuándo |
+|---|---|---|
+| `alert_urgent` | "Urgencia alta: Bache en Av. X", con el tipo, la dirección, la descripción, el razonamiento, los lugares cercanos y un enlace al expediente (`/municipalidad?id=…`) | Al crear un reporte de urgencia alta (después de que los lugares cercanos pudieron subirla). No avisa de reportes fuera del distrito. |
+| `alert_overdue` | "N reportes vencidos", con hasta 10 (el que más espera primero), su código, dirección y días | Una vez al día, y solo si hay vencidos |
+| `alert_weekly` | "Resumen semanal": recibidos y resueltos de la semana, pendientes, vencidos y de urgencia alta | Una vez cada 7 días |
+
+- **A quién:** a `ALERTAS_DESTINATARIOS` si está definido (correos separados por coma); si no, a las **cuentas de administrador**. Se omiten `@example.com`, `@example.org`, `@example.net` y los dominios `.invalid`, `.local` y `.localhost` (cuentas de prueba: solo generarían rebotes). **Si no queda ningún destinatario, no se manda nada.**
+- **Cómo funciona sin tareas programadas** (la API corre en Vercel): los resúmenes se revisan al leer los reportes, como mucho una vez por minuto por instancia. Cada resumen se "reclama" con un `UPDATE` condicional sobre `settings` (`ultimo_aviso_vencidos_at`, `ultimo_resumen_semanal_at`), así que sale una sola vez aunque lleguen muchas peticiones a la vez. Si el envío falla, el reclamo se devuelve y se reintenta en la siguiente revisión.
+- **Nunca rompe nada:** un fallo del correo no impide crear un reporte ni leer la lista; solo deja un aviso en el log. El aviso de urgencia espera como máximo 4 segundos al correo.
+- **Para probarlo con seguridad:** pon tu propio correo en `ALERTAS_DESTINATARIOS`, crea un reporte con "Bache profundo cerca del colegio" (urgencia alta) y revisa tu bandeja. El orden es: migración SQL → `BREVO_API_KEY` y `EMAIL_FROM` → `ALERTAS_DESTINATARIOS`.
+- Los valores por defecto de Configuración son `alert_urgent` y `alert_overdue` encendidos y `alert_weekly` apagado: **al activar la migración, si hay reportes vencidos y destinatarios reales, el primer resumen diario sale de inmediato**.
 
 ### Zonas
 

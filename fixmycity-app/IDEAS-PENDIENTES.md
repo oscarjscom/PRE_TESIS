@@ -162,3 +162,7 @@ Antes la categoría y la urgencia las calculaba el navegador (`web/lib/classify.
 ## 11. Descartar o eliminar un reporte mal hecho o fuera del distrito (resuelto, 1-dic)
 
 `PATCH /api/reports/:id/descartar` (con motivo y nota solo para el personal), `PATCH /api/reports/:id/restaurar` y `DELETE /api/reports/:id` (solo si ya fue descartado). Los descartados y los que quedan fuera del distrito dejan de verse en lo público, y quien los reportó los sigue viendo con el motivo. **Para el front (Oscar):** botón "Descartar" con motivo y nota en el expediente, filtro "Descartados" (`GET /api/reports?descartados=solo`) y mandar el token del vecino en `GET /api/reports` para que vea los suyos. Ver `README.md` sección 6.
+
+## 12. Avisos por correo al personal (resuelto, 2-dic)
+
+Los interruptores `alert_urgent`, `alert_overdue` y `alert_weekly` de Configuración antes solo se guardaban. Ahora mandan el aviso inmediato de urgencia alta, el resumen diario de vencidos y el resumen semanal (`api/src/services/alerts.service.js`), sin tareas programadas (se revisan al leer los reportes y se "reclaman" con un `UPDATE` condicional para no repetirlos). Necesita la migración `20261202000000_alertas_por_correo.sql`, Brevo configurado y, si no se quiere mandar a las cuentas de administrador, `ALERTAS_DESTINATARIOS`. **Para el front (Oscar):** nada obligatorio; el texto de Configuración ya describe lo que hacen. Ver `README.md` sección 6.

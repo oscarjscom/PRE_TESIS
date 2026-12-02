@@ -414,7 +414,7 @@ frontend nunca habla directo con la base.
 | 4 | Seguimiento de estado | ✅ Hecho | Recibido → En proceso → Resuelto / Vencido, notas de avance, avisos al vecino (recibido, **"la municipalidad vio tu reporte"**, en proceso, resuelto). "Vencido" lo asigna el personal; los plazos por categoría se guardan pero no lo marcan solos **[VERIFICAR]**. |
 | 5 | Mapa público | ✅ Hecho | Mapa de reportes por tipo y estado, con los cercanos al reportar para evitar duplicados. |
 
-**Extras construidos:** cuenta verificada con DNI (RENIEC, con modo degradado), refresh token, recuperación de
+**Extras construidos:** avisos por correo al personal (urgencia alta, vencidos y resumen semanal), cuenta verificada con DNI (RENIEC, con modo degradado), refresh token, recuperación de
 contraseña por correo (Brevo), límite de reportes por usuario y validación de datos, errores que no filtran datos internos.
 
 **Perfil al 100% (semana 11):** el del vecino (reportar → ver estado → mapa) ✅.
