@@ -60,6 +60,21 @@ export interface Avance {
   status: ReportStatus;
 }
 
+export type EntidadResponsable = "municipalidad" | "sedapal" | "luz_del_sur";
+
+export const ENTIDADES: Record<EntidadResponsable, string> = {
+  municipalidad: "Municipalidad de Ate",
+  sedapal: "Sedapal",
+  luz_del_sur: "Luz del Sur",
+};
+
+export interface LugarCercano {
+  tipo: string;
+  nombre?: string;
+  /** Distancia al reporte, en metros. */
+  distanciaM: number;
+}
+
 export interface PosibleDuplicado {
   id: string;
   code: string;
@@ -97,6 +112,18 @@ export interface Report {
   correction?: Correction | undefined;
   /** Cuándo vio el personal el expediente por primera vez, con el mismo formato que las demás fechas. */
   vistoAt?: string;
+  /** A quién le corresponde según el tipo de problema (la sugiere la API). */
+  entidadSugerida?: EntidadResponsable;
+  /** La entidad a la que el personal derivó el reporte. */
+  entidadResponsable?: EntidadResponsable;
+  /** Cuándo se derivó (ya formateado). */
+  derivadoAt?: string;
+  /** Nota de coordinación: solo la entrega la API al personal. */
+  notaDerivacion?: string;
+  /** Colegios, hospitales, mercados o paraderos a 100 m o menos. */
+  lugaresCercanos?: LugarCercano[];
+  /** La urgencia subió un nivel por esos lugares cercanos. */
+  urgenciaSubida?: boolean;
   history?: StatusEvent[];
   /** Notas de avance del personal municipal, más reciente primero. */
   avances?: Avance[];

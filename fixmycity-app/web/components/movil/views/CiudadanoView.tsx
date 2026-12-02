@@ -23,6 +23,7 @@ import {
   RefreshCw,
   Send,
 } from "lucide-react";
+import { AvisoFoto } from "@/components/AvisoFoto";
 import { NOMBRE_CORTO } from "@/components/ChipsCategoria";
 import { DataNotice } from "@/components/DataNotice";
 import { MapaOscuro, textoDistancia } from "@/components/MapaOscuro";
@@ -334,6 +335,7 @@ export function CiudadanoView() {
                     Quitar
                   </button>
                 </div>
+                <AvisoFoto photo={photo} className="mt-3" />
               </div>
             ) : (
               <div className="mt-5 space-y-3">

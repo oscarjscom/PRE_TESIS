@@ -80,6 +80,28 @@ export interface ApiPosibleDuplicado {
   distancia_m: number;
 }
 
+/** Entidad a la que se deriva un reporte. */
+export type ApiEntidad = "municipalidad" | "sedapal" | "luz_del_sur";
+
+/** Colegio, hospital, mercado o paradero a 100 m o menos del reporte (OpenStreetMap). */
+export interface ApiLugarCercano {
+  tipo: string;
+  nombre?: string | null;
+  distancia_m: number;
+}
+
+/** Resultado del análisis de la foto con IA (si el servidor lo tiene encendido). */
+export interface ApiAnalisisFoto {
+  disponible: boolean;
+  motivo?: string;
+  categoria?: string;
+  confianza?: number;
+  /** false si la foto se parece más a una calle sin problemas, una persona o un documento. */
+  parece_problema?: boolean;
+  /** Parece un problema y la confianza llega al umbral configurado. */
+  confiable?: boolean;
+}
+
 export interface ApiReport {
   id: string;
   folio?: string | null;
@@ -102,6 +124,16 @@ export interface ApiReport {
   /** Cuándo abrió el expediente el personal por primera vez (null = todavía no). */
   visto_at?: string | null;
   visto_by_id?: string | null;
+  /** A quién le corresponde según el tipo (null si la sugerencia está apagada en Configuración). */
+  entidad_sugerida?: ApiEntidad | null;
+  /** La entidad que el personal confirmó (null hasta que se deriva). */
+  entidad_responsable?: ApiEntidad | null;
+  derivado_at?: string | null;
+  /** Nota de coordinación: la API solo la entrega al personal. */
+  nota_derivacion?: string | null;
+  lugares_cercanos?: ApiLugarCercano[];
+  /** true si por esos lugares la urgencia subió un nivel al crear el reporte. */
+  urgencia_subida?: boolean;
   /** Última corrección de clasificación vigente (null = se mantiene la sugerencia original). */
   correccion?: { date: string; note: string | null } | null;
   status_event?: ApiStatusEvent[];
@@ -257,6 +289,18 @@ export const api = {
     request<ApiReport>(`/api/reports/${encodeURIComponent(id)}/status`, {
       method: "PATCH",
       body: { status },
+      token,
+    }),
+
+  /** Analiza la foto antes de enviar el reporte (solo vecinos). Solo es una sugerencia. */
+  analizarFoto: (photo: string, token: string, signal?: AbortSignal) =>
+    request<ApiAnalisisFoto>("/api/reports/analizar-foto", { method: "POST", body: { photo }, token, signal }),
+
+  /** Confirma o cambia la entidad a la que se deriva el reporte (solo administradores). */
+  derivarReporte: (id: string, entidad: ApiEntidad, note: string | undefined, token: string) =>
+    request<ApiReport>(`/api/reports/${encodeURIComponent(id)}/entidad`, {
+      method: "PATCH",
+      body: note?.trim() ? { entidad, note: note.trim() } : { entidad },
       token,
     }),
 

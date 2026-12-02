@@ -18,6 +18,7 @@ import { MapaOscuro, textoDistancia } from "@/components/MapaOscuro";
 import { SiteShell } from "@/components/SiteShell";
 import { Button } from "@/components/ui/button";
 import { Field, PageHeader, inputClass } from "@/components/ui/kit";
+import { AvisoFoto } from "@/components/AvisoFoto";
 import { useAuth } from "@/lib/auth";
 import { CATEGORIAS } from "@/lib/categorias";
 import { classifyReport } from "@/lib/classify";
@@ -369,6 +370,7 @@ export function CiudadanoView() {
       ) : (
         <FotoDropzone onFile={handlePhoto} />
       )}
+      <AvisoFoto photo={photo} className="mt-2" />
     </div>,
   ];
 

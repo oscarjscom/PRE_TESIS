@@ -26,6 +26,7 @@ import {
   ListChecks,
   MapPin,
   PanelRightOpen,
+  Route,
   Play,
   Search,
   Siren,
@@ -46,12 +47,14 @@ import {
   selectClass,
 } from "@/components/ListaGrande";
 import { useMiniatura } from "@/components/miniatura";
+import { textoLugar } from "@/components/DerivacionExpediente";
 import { PanelExpediente } from "@/components/PanelExpediente";
 import { COLOR_ESTADO } from "@/components/MapaOscuro";
 import { EmptyState } from "@/components/ui/kit";
 import { CATEGORIAS } from "@/lib/categorias";
 import { reportTime } from "@/lib/fechas";
 import {
+  ENTIDADES,
   URGENCY_CRITERIA,
   type Report,
   type ReportCategory,
@@ -712,6 +715,17 @@ export function ColaPrioridadView() {
                               {(r.posiblesDuplicados?.length ?? 0) > 0 && (
                                 <span className="inline-flex items-center gap-1 rounded-full border border-[#ffb020]/40 bg-[#ffb020]/10 px-1.5 py-px text-[11px] font-semibold text-[#f0c14d]">
                                   <Copy aria-hidden="true" className="size-3" /> Posible duplicado
+                                </span>
+                              )}
+                              {r.entidadResponsable && r.entidadResponsable !== "municipalidad" && (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-white/15 px-1.5 py-px text-[11px] font-semibold text-white/80">
+                                  <Route aria-hidden="true" className="size-3" /> Derivado a {ENTIDADES[r.entidadResponsable]}
+                                </span>
+                              )}
+                              {r.lugaresCercanos?.[0] && (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-white/12 px-1.5 py-px text-[11px] text-white/65">
+                                  Cerca de: {textoLugar(r.lugaresCercanos[0])}
+                                  {r.urgenciaSubida && <span className="font-semibold text-[#f0c14d]"> · urgencia subida</span>}
                                 </span>
                               )}
                               {r.correction && (

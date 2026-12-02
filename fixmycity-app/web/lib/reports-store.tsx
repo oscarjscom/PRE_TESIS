@@ -21,6 +21,7 @@ import {
   type Avance,
   type Report,
   type ReportCategory,
+  type EntidadResponsable,
   type ReportStatus,
   type ReportUrgency,
   type StatusEvent,
@@ -57,12 +58,16 @@ interface Store {
   addNote: (id: string, note: string) => Promise<void>;
   /** Marca el expediente como visto por el personal. No lanza errores: es un aviso de cortesía. */
   marcarVisto: (id: string) => Promise<void>;
+  /** Confirma a qué entidad se deriva el reporte (solo personal), con una nota de coordinación opcional. */
+  derivarEntidad: (id: string, entidad: EntidadResponsable, note?: string) => Promise<void>;
   correctClassification: (id: string, input: CorrectionInput) => Promise<void>;
   restoreAiClassification: (id: string) => Promise<void>;
   fetchReport: (id: string) => Promise<Report | null>;
 }
 
 const ReportsContext = createContext<Store | null>(null);
+
+const esEntidad = (v: unknown): v is EntidadResponsable => v === "municipalidad" || v === "sedapal" || v === "luz_del_sur";
 
 /** Convierte un reporte de la API al formato que usan las pantallas. */
 export function mapApiReport(r: ApiReport): Report {
@@ -134,6 +139,22 @@ export function mapApiReport(r: ApiReport): Report {
     aiCategory,
     aiUrgency,
     ...(vistoFecha && !Number.isNaN(vistoFecha.getTime()) ? { vistoAt: formatStamp(vistoFecha) } : {}),
+    ...(esEntidad(r.entidad_sugerida) ? { entidadSugerida: r.entidad_sugerida } : {}),
+    ...(esEntidad(r.entidad_responsable) ? { entidadResponsable: r.entidad_responsable } : {}),
+    ...(r.derivado_at && !Number.isNaN(new Date(r.derivado_at).getTime())
+      ? { derivadoAt: formatStamp(new Date(r.derivado_at)) }
+      : {}),
+    ...(r.nota_derivacion?.trim() ? { notaDerivacion: r.nota_derivacion.trim() } : {}),
+    ...(r.lugares_cercanos && r.lugares_cercanos.length > 0
+      ? {
+          lugaresCercanos: r.lugares_cercanos.map((l) => ({
+            tipo: l.tipo,
+            ...(l.nombre ? { nombre: l.nombre } : {}),
+            distanciaM: Math.round(l.distancia_m),
+          })),
+        }
+      : {}),
+    ...(r.urgencia_subida ? { urgenciaSubida: true } : {}),
     ...(r.correccion && correccionFecha
       ? {
           correction: {
@@ -341,6 +362,37 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
     [mode, session],
   );
 
+  const derivarEntidad = useCallback(
+    async (id: string, entidad: EntidadResponsable, note?: string) => {
+      if (mode !== "api") {
+        const stamp = formatStamp(new Date());
+        setStored((rs) =>
+          rs.map((r) =>
+            r.id === id
+              ? {
+                  ...r,
+                  entidadResponsable: entidad,
+                  derivadoAt: stamp,
+                  ...(note?.trim() ? { notaDerivacion: note.trim() } : {}),
+                }
+              : r,
+          ),
+        );
+        return;
+      }
+      if (!session || session.user.role !== "administrador") {
+        throw new ApiError(403, "Solo el personal municipal puede derivar un reporte.");
+      }
+      try {
+        const updated = mapApiReport(await api.derivarReporte(id, entidad, note, session.token));
+        setStored((rs) => rs.map((r) => (r.id === id ? { ...r, ...updated } : r)));
+      } catch (error) {
+        rethrow(error);
+      }
+    },
+    [mode, session, rethrow],
+  );
+
   // Fija categoría y urgencia. Con la API conectada se guarda en el servidor (con quién, cuándo
   // y el motivo); en modo demostración solo vive en esta sesión.
   const correctClassification = useCallback(
@@ -446,6 +498,7 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
       setStatus,
       addNote,
       marcarVisto,
+      derivarEntidad,
       correctClassification,
       restoreAiClassification,
       fetchReport,
@@ -459,6 +512,7 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
       setStatus,
       addNote,
       marcarVisto,
+      derivarEntidad,
       correctClassification,
       restoreAiClassification,
       fetchReport,

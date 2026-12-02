@@ -8,6 +8,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Copy, MapPinOff, MessageSquareText, UserRound } from "lucide-react";
 import { AiClassificationPanel } from "@/components/AiClassificationPanel";
+import { BloqueDerivacion, LugaresCercanos } from "@/components/DerivacionExpediente";
 import { COLOR_ESTADO } from "@/components/MapaOscuro";
 import { MapaPuntoOscuro } from "@/components/MapaPuntoOscuro";
 import { inputClass } from "@/components/ui/kit";
@@ -155,6 +156,9 @@ export function ExpedienteDetalle({
         )}
       </section>
 
+      {/* A quién le corresponde (Sedapal, Luz del Sur o la municipalidad) */}
+      <BloqueDerivacion report={report} />
+
       {/* Ubicación */}
       <section aria-label="Ubicación">
         {report.coords ? (
@@ -169,6 +173,9 @@ export function ExpedienteDetalle({
           </p>
         )}
       </section>
+
+      {/* Colegios, hospitales, mercados o paraderos a 100 m o menos */}
+      <LugaresCercanos report={report} />
 
       {/* Avances para el vecino */}
       <section aria-labelledby="det-avance">
