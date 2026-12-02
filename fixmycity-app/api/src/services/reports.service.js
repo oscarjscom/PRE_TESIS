@@ -4,6 +4,7 @@ import { subirFotoSiEsBase64 } from "./photo-storage.service.js";
 import { DuplicatesService } from "./duplicates.service.js";
 import { SettingsService } from "./settings.service.js";
 import { lugaresCercanos } from "./nearby-places.service.js";
+import { revisarVencidos } from "./overdue.service.js";
 
 // Calcula el distrito real del reporte a partir del GPS (no del domicilio de
 // quien reporta: alguien puede vivir fuera de Ate y reportar algo dentro, o
@@ -144,11 +145,15 @@ function conUrgenciaPorEntorno(data, lugares, settings) {
 
 export const ReportsService = {
   list: async (esPersonal = false) => {
+    await revisarVencidos();
     const [reportes, settings] = await Promise.all([ReportModel.findAll(), SettingsService.get()]);
     const listos = reportes.map((r) => conEntidad(conCorreccion(r), settings, esPersonal));
     return DuplicatesService.anotarVarios(listos);
   },
-  getById: async (id, esPersonal = false) => prepararConDuplicados(await ReportModel.findById(id), esPersonal),
+  getById: async (id, esPersonal = false) => {
+    await revisarVencidos();
+    return prepararConDuplicados(await ReportModel.findById(id), esPersonal);
+  },
   create: async (body) => {
     const data = camposPermitidos(body);
     const photo_url = await subirFotoSiEsBase64(data.photo_url);

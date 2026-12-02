@@ -60,6 +60,45 @@ export const ReportModel = {
     return this.findById(id);
   },
 
+  /** Reportes abiertos (Recibido o En proceso) creados antes de la fecha límite, para marcar los vencidos. */
+  async findParaVencer(limiteIso) {
+    const { data, error } = await supabase
+      .from("report")
+      .select("id, category, created_at")
+      .in("status", ["Recibido", "En proceso"])
+      .lt("created_at", limiteIso);
+    if (error) throw error;
+    return data;
+  },
+
+  /** De esos ids, los que ya tuvieron alguna vez el estado Vencido (solo se marca una vez). */
+  async idsConEventoVencido(ids) {
+    const { data, error } = await supabase
+      .from("status_event")
+      .select("report_id")
+      .eq("status", "Vencido")
+      .in("report_id", ids);
+    if (error) throw error;
+    return data.map((e) => e.report_id);
+  },
+
+  /** Pasa los reportes a Vencido (solo si siguen abiertos) y deja el status_event con su nota. */
+  async marcarVencidos(ids, nota) {
+    const { data, error } = await supabase
+      .from("report")
+      .update({ status: "Vencido" })
+      .in("id", ids)
+      .in("status", ["Recibido", "En proceso"])
+      .select("id");
+    if (error) throw error;
+    if (data.length === 0) return 0;
+    const { error: eventError } = await supabase
+      .from("status_event")
+      .insert(data.map((r) => ({ report_id: r.id, status: "Vencido", note: nota, performed_by_id: null })));
+    if (eventError) throw eventError;
+    return data.length;
+  },
+
   /** Reportes no resueltos, con lo mínimo para buscar posibles duplicados (ver duplicates.service.js). */
   async findActivosParaDuplicados() {
     const { data, error } = await supabase
