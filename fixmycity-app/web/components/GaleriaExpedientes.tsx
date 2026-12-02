@@ -7,12 +7,12 @@
 // carga dentro del panel.
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Copy } from "lucide-react";
+import { Copy, Route } from "lucide-react";
 import { COLOR_ESTADO } from "@/components/MapaOscuro";
 import { useMiniatura } from "@/components/miniatura";
 import { COLOR_URGENCIA, PanelExpediente } from "@/components/PanelExpediente";
 import { CATEGORIAS } from "@/lib/categorias";
-import type { Report } from "@/lib/reports";
+import { ENTIDADES, type Report } from "@/lib/reports";
 import { cn } from "@/lib/utils";
 
 function Tarjeta({ r, orden, onAbrir }: { r: Report; orden: number; onAbrir: (id: string) => void }) {
@@ -77,6 +77,17 @@ function Tarjeta({ r, orden, onAbrir }: { r: Report; orden: number; onAbrir: (id
           className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-[#ffb020] px-2 py-0.5 text-[10px] font-bold text-[#1c1a17]"
         >
           <Copy aria-hidden="true" className="size-3" /> ¿Duplicado?
+        </span>
+      )}
+      {r.entidadResponsable && r.entidadResponsable !== "municipalidad" && (
+        <span
+          title={`Derivado a ${ENTIDADES[r.entidadResponsable]}`}
+          className={cn(
+            "absolute right-2.5 inline-flex items-center gap-1 rounded-full bg-[#1c1a17]/90 px-2 py-0.5 text-[10px] font-bold text-white ring-1 ring-white/25",
+            r.status !== "Resuelto" && (r.posiblesDuplicados?.length ?? 0) > 0 ? "top-9" : "top-2.5",
+          )}
+        >
+          <Route aria-hidden="true" className="size-3" /> {ENTIDADES[r.entidadResponsable]}
         </span>
       )}
       <span className="absolute inset-x-0 bottom-0 p-3">

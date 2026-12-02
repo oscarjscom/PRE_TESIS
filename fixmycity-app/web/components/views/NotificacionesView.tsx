@@ -14,6 +14,7 @@ import {
   CircleCheckBig,
   Clock,
   Eye,
+  Route,
   Hammer,
   Inbox,
   LogIn,
@@ -30,7 +31,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/kit";
 import { useAuth } from "@/lib/auth";
 import { CATEGORIAS } from "@/lib/categorias";
-import type { Report, ReportCategory, ReportStatus } from "@/lib/reports";
+import { ENTIDADES, type EntidadResponsable, type Report, type ReportCategory, type ReportStatus } from "@/lib/reports";
 import { parseStamp, useReports } from "@/lib/reports-store";
 import { cn } from "@/lib/utils";
 
@@ -70,6 +71,15 @@ const statusCopy: Record<ReportStatus, { title: string; icono: LucideIcon; body:
   },
 };
 
+function copiaDerivado(entidad: EntidadResponsable) {
+  return {
+    title: `Tu reporte fue derivado a ${ENTIDADES[entidad]}`,
+    icono: Route,
+    body: (r: Report) =>
+      `La municipalidad envió tu reporte de ${problemLabel[r.category]} en ${r.address} a ${ENTIDADES[entidad]}, que es la entidad que lo atiende.`,
+  };
+}
+
 const COPY_VISTO = {
   title: "La municipalidad vio tu reporte",
   icono: Eye,
@@ -88,6 +98,8 @@ interface Notice {
   report: Report;
   /** Aviso "La municipalidad vio tu reporte": no es un cambio de estado. */
   visto?: boolean;
+  /** Aviso "Tu reporte fue derivado a …": tampoco es un cambio de estado. */
+  derivado?: EntidadResponsable;
   status: ReportStatus;
   date: string;
   time: Date | null;
@@ -149,6 +161,18 @@ export function NotificacionesView() {
               status: report.status,
               date: report.vistoAt,
               time: parseStamp(report.vistoAt),
+            },
+          ]
+        : []),
+      ...(report.derivadoAt && report.entidadResponsable && report.entidadResponsable !== "municipalidad"
+        ? [
+            {
+              key: `${report.id}-derivado`,
+              report,
+              derivado: report.entidadResponsable,
+              status: report.status,
+              date: report.derivadoAt,
+              time: parseStamp(report.derivadoAt),
             },
           ]
         : []),
@@ -264,7 +288,7 @@ export function NotificacionesView() {
                       </h2>
                       <ul className="space-y-2.5">
                         {items.map((n) => {
-                          const copy = n.visto ? COPY_VISTO : statusCopy[n.status];
+                          const copy = n.derivado ? copiaDerivado(n.derivado) : n.visto ? COPY_VISTO : statusCopy[n.status];
                           const isUnread = unread.has(n.key);
                           const Categoria = CATEGORIAS[n.report.category].icon;
                           return (
@@ -282,7 +306,7 @@ export function NotificacionesView() {
                                 <span className="relative shrink-0">
                                   <span
                                     className="grid size-11 place-items-center rounded-xl text-[#1c1a17]"
-                                    style={{ background: n.visto ? "#cfc9bd" : COLOR_ESTADO[n.status] }}
+                                    style={{ background: n.visto || n.derivado ? "#cfc9bd" : COLOR_ESTADO[n.status] }}
                                   >
                                     <copy.icono aria-hidden="true" className="size-5" strokeWidth={2.2} />
                                   </span>
@@ -302,7 +326,7 @@ export function NotificacionesView() {
                                   <span className="mt-1 block text-sm leading-relaxed text-white/70">
                                     {copy.body(n.report)}
                                   </span>
-                                  {!n.visto && n.note && n.status !== "Vencido" && (
+                                  {!n.visto && !n.derivado && n.note && n.status !== "Vencido" && (
                                     <span className="mt-1 block text-sm text-white/70">Nota: {n.note}.</span>
                                   )}
                                   <span className="mt-2 block font-mono text-xs text-white/45">
