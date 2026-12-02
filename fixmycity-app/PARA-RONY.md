@@ -9,6 +9,36 @@
 
 Sin la PPT no se puede ensayar la sustentación, así que esto va antes que cualquier otra cosa.
 
+## IMPORTANTE: lo que la PPT tiene que mostrar
+
+El profesor les pregunta lo mismo a todos los equipos. La PPT tiene que dejar claro:
+
+1. **Estilo arquitectónico:** cliente-servidor en 3 capas (Next.js, API REST en Express y Supabase/PostgreSQL). El navegador nunca habla directo con la base de datos.
+2. **Patrones de diseño (nombrarlos):**
+   - API en capas: rutas, controladores, servicios y modelos.
+   - Middlewares encadenados: sesión con JWT y roles, límite de uso y manejo de errores.
+   - En el front: Context/Provider para la sesión y los reportes, y hooks propios.
+   - App del celular separada por middleware y PWA instalable.
+3. **Diagrama de arquitectura:** ya está en la diapositiva 8, pero hay que ajustarlo a lo real (ver abajo).
+4. **Diseño y móvil:** usar las capturas nuevas de la web, del panel municipal y de la app del celular.
+5. **Uso de IA (decirlo tal como es):** clasifica tipo y urgencia con reglas de texto, sube la urgencia cerca de colegios u hospitales, sugiere la entidad responsable y marca posibles duplicados. El análisis de la foto con un modelo existe en el backend, pero solo corre en local o con Docker, no en Vercel.
+6. **Mejor solución del problema:** derivación a Sedapal o Luz del Sur, vencido automático por plazo, aviso al vecino cuando la municipalidad vio su reporte, cola de prioridad y mapa con reportes agrupados.
+7. **Canvas:** el profesor lo mencionó. Hay que preguntarle si es un canvas de negocio (el estudio del modelo de ingresos está en `reports/`); si lo es, falta hacerlo.
+
+### Lo que hay que corregir en la PPT actual (`FixMyCity – Exposición.pptx`)
+
+Las 11 diapositivas son imágenes sin texto editable, así que hay que rehacerlas en la herramienta con la que se hicieron.
+
+| Diapositiva | Qué corregir |
+|---|---|
+| 3 y 4 (propuesta y recorrido) | Dicen que la IA "reconoce el problema, valida la foto". Hoy la IA clasifica por reglas de texto; el análisis de la foto no está en producción. Hay que decirlo con exactitud, porque el jurado puede probarlo. |
+| 6 y 7 (perfil del vecino y municipal) | Tienen imágenes del prototipo anterior. Reemplazarlas por las capturas nuevas. |
+| 8 (arquitectura) | Sacar "Proveedor de IA" como servicio externo (no existe en producción) y agregar la derivación y los lugares cercanos. Nombrar el estilo y los patrones. |
+| 9 (metodología) | La sustentación es el miércoles 2 de diciembre, y dice 11/12. Revisar también el sprint "actual". |
+| 11 (siguientes pasos) | Está desactualizado: el módulo municipal y la app instalable ya están hechos. Los pasos reales son: difuminado de rostros y placas, análisis de la foto con IA en producción, conexión con Sedapal y Luz del Sur, y validación con el personal de Ate. |
+
+Las capturas nuevas (16 imágenes, con los casos reales) están en `J:\pretesis\capturas-v03` en mi computadora y se las paso por el Drive. La monografía V03 también ya está actualizada.
+
 ## Cómo está todo hoy (verificado el 1 de diciembre)
 
 - La web (<https://fixmycity-ate.vercel.app>) y la API (<https://fixmycity-api.vercel.app>) están publicadas con tu último commit, `28b045b`, sin cambios en tu código.
