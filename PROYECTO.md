@@ -4,7 +4,9 @@
 **Responsable del TFC:** Jaime Farfán · **Equipo:** Oscar Olano + Rony Quintana
 
 > Documento único del proyecto: qué exige el curso (Parte 1) + nuestro plan de trabajo
-> (Parte 2). Para el avance día a día, ver [`SEGUIMIENTO_PROYECTO.md`](SEGUIMIENTO_PROYECTO.md).
+> (Parte 2) + estado real del proyecto (sección 2.8, actualizada el **2-dic-2026**).
+> `SEGUIMIENTO_PROYECTO.md` y `material_consulta/` (citados en versiones anteriores) **no están en este
+> repositorio**: el avance vigente está en la sección 2.8 y en [`fixmycity-app/README.md`](fixmycity-app/README.md).
 
 ---
 
@@ -183,53 +185,53 @@ transparencia sobre la demora, no promesa de velocidad.
 ## 2.2 Cronograma semana por semana
 
 ### 🟢 Semana 3 — Aprobación del proyecto
-- [ ] Corregir y entregar el Word del plan (FixMyCity: línea StartUp, título, justificación, resultados). — *Oscar*
+- [x] Corregir y entregar el Word del plan (FixMyCity: línea StartUp, título, justificación, resultados). — *Oscar* (el asesor aprobó el título solo con Ate, 06-oct)
 - [x] Elegir municipalidad de referencia/piloto: **Municipalidad Distrital de Ate, Lima**. — *Oscar + Rony*
 
 ### Semana 4 — Arranque
-- [ ] Investigar el problema (digitalización municipal Perú, FixMyStreet/SeeClickFix/Asu Reclamos) para el Cap. 1. — *Rony*
-- [ ] Elegir stack: mapa, backend, almacenamiento de fotos. — *Oscar*
-- [ ] Crear el repositorio de código. — *Oscar*
+- [x] Investigar el problema (digitalización municipal Perú, FixMyStreet/SeeClickFix/Asu Reclamos) para el Cap. 1. — *Rony* (ver 2.4 y 2.5)
+- [x] Elegir stack: mapa, backend, almacenamiento de fotos. — *Oscar* (Next.js + Express + Supabase + Leaflet; fotos en Supabase Storage)
+- [x] Crear el repositorio de código. — *Oscar* (github.com/oscarjscom/PRE_TESIS, privado)
 
 ### Semana 5 — Capítulo 1 + diseño inicial
-- [ ] Redactar Capítulo 1 en APA. — *Rony*
-- [ ] Primeras pantallas de la app (reportar problema + mapa). — *Oscar*
+- [x] Redactar Capítulo 1 en APA. — *Rony* (`Capitulo_1_FixMyCity.docx`)
+- [x] Primeras pantallas de la app (reportar problema + mapa). — *Oscar*
 
 ### 🟡 Semana 6 — ENTREGA E1 (Capítulo 1 + 50% prototipo)
-- [ ] Capítulo 1 terminado. — *Rony*
-- [ ] Prototipo al 50%. — *Oscar*
+- [x] Capítulo 1 terminado. — *Rony*
+- [x] Prototipo al 50%. — *Oscar* (`fixmycity-peru/`)
 
 ### Semana 7 — Empieza el código
-- [ ] Módulo 1 (formulario de reporte: foto + GPS; nota opcional). — *Oscar*
-- [ ] Módulo 4 básico (estados). — *Oscar*
-- [ ] Avance Capítulo 2. — *Rony*
+- [x] Módulo 1 (formulario de reporte: foto + GPS; nota opcional). — *Oscar*
+- [x] Módulo 4 básico (estados). — *Oscar*
+- [ ] Avance Capítulo 2. — *Rony* **[VERIFICAR: no hay archivo del Cap. 2 en el repo]**
 
 ### Semana 8 — Panel municipal + prototipo final
-- [ ] Módulo 2 (panel municipal básico). — *Oscar*
-- [ ] Prototipo al 100%. — *Rony*
-- [ ] Avanzar Capítulo 2. — *Rony*
+- [x] Módulo 2 (panel municipal básico). — *Oscar*
+- [ ] Prototipo al 100%. — *Rony* **[VERIFICAR: el prototipo de `fixmycity-peru/` tiene solo 1 de 4 hitos en su `roadmap.md`]**
+- [ ] Avanzar Capítulo 2. — *Rony* **[VERIFICAR]**
 
 ### 🟡 Semana 9 — ENTREGA E2 (Capítulo 2 + 100% prototipo + 50% software)
-- [ ] Capítulo 2 terminado. — *Rony*
-- [ ] Prototipo al 100%. — *Rony*
-- [ ] Software al 50% (módulos 1, 2, 4 funcionando). — *Oscar*
+- [ ] Capítulo 2 terminado. — *Rony* **[VERIFICAR: no hay archivo del Cap. 2 en el repo]**
+- [ ] Prototipo al 100%. — *Rony* **[VERIFICAR]**
+- [x] Software al 50% (módulos 1, 2, 4 funcionando). — *Oscar* (superado: ver 2.8)
 
 ### Semana 10 — IA y mapa público
-- [ ] Módulo 3 (reconocimiento de la foto, validación y priorización con IA vía API). — *Oscar*
-- [ ] Módulo 5 (mapa público). — *Oscar*
-- [ ] Empezar Capítulo 3. — *Rony*
+- [~] Módulo 3 (reconocimiento de la foto, validación y priorización con IA vía API). — *Oscar* **Parcial:** hoy clasifica y prioriza por reglas de texto; leer la foto con un modelo queda como trabajo futuro (decisión del 21-nov, ver 2.8)
+- [x] Módulo 5 (mapa público). — *Oscar*
+- [ ] Empezar Capítulo 3. — *Rony* **[VERIFICAR]**
 
 ### Semana 11 — ENTREGA 3.er informe (Capítulo 3 + 1 perfil 100%)
-- [ ] Perfil del vecino completo y funcional. — *Oscar*
-- [ ] Capítulo 3 terminado. — *Rony*
+- [x] Perfil del vecino completo y funcional. — *Oscar*
+- [ ] Capítulo 3 terminado. — *Rony* **[VERIFICAR: no hay archivo del Cap. 3 en el repo]**
 
 ### 🔴 Semana 12 — PRE-SUSTENTACIÓN (nota grupal, todo al 100%)
 - [ ] Capítulos 1-3 + prototipo + perfil, todo 100%. — *Oscar + Rony*
-- [ ] Pulir panel municipal y alerta "vencido". — *Oscar*
+- [~] Pulir panel municipal y alerta "vencido". — *Oscar* Panel pulido y adaptado al celular; el estado "Vencido" existe y lo asigna el personal, pero los plazos por categoría (Configuración) todavía no lo marcan solos **[VERIFICAR]**
 - [ ] Preparar presentación. — *Oscar + Rony*
 
 ### Semanas 13-15 — Pulido
-- [ ] Corregir observaciones de pre-sustentación. — *Oscar + Rony*
+- [ ] Corregir observaciones de pre-sustentación. — *Oscar + Rony* **[VERIFICAR]**
 - [ ] Cronograma en MS Project. — *Rony*
 - [ ] Grabar video explicando documentación/PFC. — *Oscar*
 - [ ] Ensayar sustentación. — *Oscar + Rony*
@@ -339,6 +341,10 @@ equipo de 2 estudiantes en 13 semanas.
 
 ## 2.6-E Exploración: v0.dev y Lovable.dev (diseño más pulido)
 
+> **Nota (2-dic-2026):** esta exploración es histórica. El sistema real se programó a mano en
+> `fixmycity-app/` (Next.js + Express + Supabase); Lovable y v0 quedaron solo como referencia de
+> diseño y su "pendiente" ya no aplica. Los archivos `material_consulta/…` que se citan aquí no están en el repositorio.
+
 Se buscaba un diseño visual más pulido. Se exploraron dos herramientas que generan apps reales (código React/Tailwind) a partir de
 un prompt en lenguaje natural, buscando un resultado visualmente más "hecho con IA".
 
@@ -388,3 +394,55 @@ el requisito de Semana 11 (1 perfil funcionando al 100%). Parte 2 completa Munic
 3. Documentar mientras se avanza.
 4. Asesorías cada ~3 semanas, con los dos presentes.
 5. Actualizar `SEGUIMIENTO_PROYECTO.md` cada semana (fecha + autor).
+
+## 2.8 Estado real del proyecto (actualizado el 2-dic-2026)
+
+> Fuente: el repositorio (código, README de `fixmycity-app/`, `IDEAS-PENDIENTES.md`) y las
+> comprobaciones del 1-dic. Lo que no se puede comprobar desde el repo se marca **[VERIFICAR]**.
+
+**Sistema publicado:** web en <https://fixmycity-ate.vercel.app> y API en <https://fixmycity-api.vercel.app>,
+conectadas a Supabase (datos reales). Arquitectura: Next.js → Express (JWT) → Supabase/Postgres; el
+frontend nunca habla directo con la base.
+
+### Módulos del MVP (sección 2.1) frente a lo construido
+
+| # | Módulo | Estado | Qué hay |
+|---|---|---|---|
+| 1 | Reporte ciudadano | ✅ Hecho | Reporte en 3 pasos (ubicación con GPS en mapa, problema, foto), foto en Supabase Storage, verificación de que el punto esté dentro de Ate, PWA instalable, app del celular. |
+| 2 | Panel municipal | ✅ Hecho | Bandeja con filtros y CSV, cola de prioridad, mapa con agrupación, analíticas, configuración guardada en la API, avisos de FixMyCity, buscador, adaptado al celular. |
+| 3 | Reconocimiento, validación y priorización con IA | 🟡 Parcial | Clasifica categoría y urgencia **por reglas de texto**; el personal puede **corregirla y la corrección se guarda** (`PATCH /classification`, 1-dic). Marca **posibles duplicados** (misma categoría y radio configurable). **No lee la foto** todavía. |
+| 4 | Seguimiento de estado | ✅ Hecho | Recibido → En proceso → Resuelto / Vencido, notas de avance, avisos al vecino (recibido, **"la municipalidad vio tu reporte"**, en proceso, resuelto). "Vencido" lo asigna el personal; los plazos por categoría se guardan pero no lo marcan solos **[VERIFICAR]**. |
+| 5 | Mapa público | ✅ Hecho | Mapa de reportes por tipo y estado, con los cercanos al reportar para evitar duplicados. |
+
+**Extras construidos:** cuenta verificada con DNI (RENIEC, con modo degradado), refresh token, recuperación de
+contraseña por correo (Brevo), límite de reportes por usuario y validación de datos, errores que no filtran datos internos.
+
+**Perfil al 100% (semana 11):** el del vecino (reportar → ver estado → mapa) ✅.
+
+### Calidad y pruebas
+
+- API: **84 pruebas de integración** (Vitest + Supertest, contra un Supabase local) pasan; colección Bruno y guía `api/tests/VERIFICACION.md`.
+- Front: chequeo de tipos (`tsc`) y compilación de producción (`next build`) sin errores.
+- Pendiente: pruebas manuales en la app publicada (login de administrador, crear cuenta y reporte, correo de recuperación), planeadas **al final, junto con Oscar**.
+
+### Decisiones de la planificación del 21-nov-2026
+
+- **Presentación final:** miércoles **2-dic-2026**.
+- **Integración de IA de la tesis:** ampliar la clasificación para que lea la **foto**; el difuminado de rostros/placas y la urgencia por cercanía a colegios u hospitales quedan como **trabajo futuro** (costo y privacidad).
+- **Derivaciones a Sedapal / Luz del Sur:** sin panel nuevo; sección "Derivaciones" dentro del panel y sin conexión a sus servidores (escalamiento futuro).
+- **Cuentas del personal por invitación:** descartada; las crea el administrador cambiando el rol.
+
+### Qué falta
+
+| Área | Pendiente | Responsable |
+|---|---|---|
+| Documentación | Capítulos 2 y 3 al 100% **[VERIFICAR: no están en el repo]** | Rony |
+| Documentación | Cronograma en MS Project | Rony |
+| Entrega | PDF final `PFC_20262_GXX.pdf` (APA); falta el número de grupo del curso | Ambos |
+| Entrega | Video explicando la documentación y el formato del PFC | Oscar |
+| Entrega | Diapositivas, guion de demostración y ensayo de la sustentación | Ambos |
+| Despliegue | Que Oscar invite a Rony al equipo de Vercel o redespliegue la **web** (hoy sale "Deployment was blocked") para publicar el aviso "visto" y el guardado de correcciones; la API ya está al día | Oscar |
+| Pruebas | Pruebas manuales en producción (ver arriba) | Oscar + Rony |
+| Trabajo futuro | IA que lee la foto, derivaciones, urgencia por cercanía, difuminado de rostros/placas, similitud semántica de duplicados | Futuro |
+
+> Recordatorio: la sustentación final es **individual**; cada uno debe saber explicar todo el sistema, no solo su parte.
