@@ -1,4 +1,4 @@
-import { ReportsService } from "../services/reports.service.js";
+import { ANONIMO, ReportsService } from "../services/reports.service.js";
 import { analizarFoto } from "../services/vision.service.js";
 
 const MAX_FOTO_BYTES = 10 * 1024 * 1024;
@@ -17,10 +17,18 @@ function bytesDeFoto(valor) {
   return esJpeg || esPng || esWebp ? bytes : null;
 }
 
+// Quién está haciendo la llamada: el token es opcional en las rutas públicas.
+function quienMira(req) {
+  if (!req.user) return ANONIMO;
+  return { esPersonal: req.user.role === "administrador", userId: req.user.sub ?? null };
+}
+
 export const ReportsController = {
   async list(req, res, next) {
     try {
-      res.json(await ReportsService.list(req.user?.role === "administrador"));
+      // ?descartados=solo | incluir: solo para el personal (para los demás se ignora).
+      const descartados = ["solo", "incluir"].includes(req.query.descartados) ? req.query.descartados : undefined;
+      res.json(await ReportsService.list(quienMira(req), { descartados }));
     } catch (err) {
       next(err);
     }
@@ -28,7 +36,7 @@ export const ReportsController = {
 
   async getById(req, res, next) {
     try {
-      const report = await ReportsService.getById(req.params.id, req.user?.role === "administrador");
+      const report = await ReportsService.getById(req.params.id, quienMira(req));
       if (!report) return res.status(404).json({ message: "Reporte no encontrado" });
       res.json(report);
     } catch (err) {
@@ -92,6 +100,44 @@ export const ReportsController = {
         return res.status(400).json({ message: "Envía una foto JPEG, PNG o WebP de hasta 10 MB en el campo photo" });
       }
       res.json(await analizarFoto(bytes));
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async clasificar(req, res, next) {
+    try {
+      res.json(await ReportsService.clasificar(req.body ?? {}));
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async descartar(req, res, next) {
+    try {
+      const report = await ReportsService.descartar(req.params.id, req.body ?? {}, req.user.sub);
+      if (!report) return res.status(404).json({ message: "Reporte no encontrado" });
+      res.json(report);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async restaurar(req, res, next) {
+    try {
+      const report = await ReportsService.restaurar(req.params.id, req.body ?? {});
+      if (!report) return res.status(404).json({ message: "Reporte no encontrado" });
+      res.json(report);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async eliminar(req, res, next) {
+    try {
+      const existia = await ReportsService.eliminar(req.params.id);
+      if (!existia) return res.status(404).json({ message: "Reporte no encontrado" });
+      res.status(204).end();
     } catch (err) {
       next(err);
     }

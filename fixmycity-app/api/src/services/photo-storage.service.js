@@ -48,3 +48,19 @@ export async function subirFotoSiEsBase64(photoUrl) {
   const { data } = supabase.storage.from(env.supabaseStorageBucket).getPublicUrl(path);
   return data.publicUrl;
 }
+
+// Borra del bucket la foto de un reporte que se elimina del todo. Solo si la URL es de nuestro bucket;
+// si falla, no se interrumpe nada (la foto queda huérfana, pero el reporte ya se eliminó).
+export async function eliminarFotoSiEsNuestra(photoUrl) {
+  if (!photoUrl || typeof photoUrl !== "string") return false;
+  const marca = `/object/public/${env.supabaseStorageBucket}/`;
+  const indice = photoUrl.indexOf(marca);
+  if (indice === -1) return false;
+  const ruta = decodeURIComponent(photoUrl.slice(indice + marca.length).split("?")[0]);
+  try {
+    const { error } = await supabase.storage.from(env.supabaseStorageBucket).remove([ruta]);
+    return !error;
+  } catch {
+    return false;
+  }
+}

@@ -4,8 +4,9 @@ import { supabase } from "../config/supabase.js";
 // municipal escribe sin necesariamente cambiar el estado (ver ReportsService.addNote).
 // classification_correction se pide sin corrected_by_id: GET /api/reports es público y el
 // servicio solo expone la fecha y el motivo de la última corrección (ver conCorreccion).
+// report_criterion guarda los criterios de urgencia que detectó el clasificador (ver conCriterios).
 const CON_HISTORIAL =
-  "*, status_event(id, status, note, date, performed_by_id), classification_correction(id, category, urgency, note, date)";
+  "*, status_event(id, status, note, date, performed_by_id), classification_correction(id, category, urgency, note, date), report_criterion(criterion_key)";
 
 function ordenarPorFecha(query) {
   return query.order("date", { ascending: true, referencedTable: "status_event" });
@@ -28,7 +29,7 @@ export const ReportModel = {
     return data;
   },
 
-  async create(report) {
+  async create(report, criterios = []) {
     let { data, error } = await supabase.from("report").insert(report).select().single();
     // Red de seguridad: si la migración 20261201000000_derivacion_y_lugares.sql todavía no se
     // aplicó en esta base, reintenta sin las columnas nuevas para que el vecino pueda reportar.
@@ -41,7 +42,20 @@ export const ReportModel = {
       .from("status_event")
       .insert({ report_id: data.id, status: data.status, performed_by_id: report.reporter_id ?? null });
     if (eventError) throw eventError;
+    await this.guardarCriterios(data.id, criterios);
     return this.findById(data.id);
+  },
+
+  /**
+   * Guarda los criterios de urgencia detectados (report_criterion). Si falla (por ejemplo, la tabla
+   * urgency_criterion todavía no tiene sus 4 filas porque falta la migración), no interrumpe el reporte.
+   */
+  async guardarCriterios(id, criterios) {
+    if (!criterios || criterios.length === 0) return;
+    const { error } = await supabase
+      .from("report_criterion")
+      .insert(criterios.map((criterion_key) => ({ report_id: id, criterion_key })));
+    if (error) console.warn(`No se pudieron guardar los criterios de urgencia: ${error.message}`);
   },
 
   async updateStatus(id, status, performedById) {
@@ -62,11 +76,15 @@ export const ReportModel = {
 
   /** Reportes abiertos (Recibido o En proceso) creados antes de la fecha límite, para marcar los vencidos. */
   async findParaVencer(limiteIso) {
-    const { data, error } = await supabase
-      .from("report")
-      .select("id, category, created_at")
-      .in("status", ["Recibido", "En proceso"])
-      .lt("created_at", limiteIso);
+    const base = () =>
+      supabase
+        .from("report")
+        .select("id, category, created_at")
+        .in("status", ["Recibido", "En proceso"])
+        .lt("created_at", limiteIso);
+    // Los descartados no vencen. Si la migración del descarte aún no se aplicó, se pide sin ese filtro.
+    let { data, error } = await base().is("descartado_at", null);
+    if (error?.code === "42703") ({ data, error } = await base());
     if (error) throw error;
     return data;
   },
@@ -101,10 +119,10 @@ export const ReportModel = {
 
   /** Reportes no resueltos, con lo mínimo para buscar posibles duplicados (ver duplicates.service.js). */
   async findActivosParaDuplicados() {
-    const { data, error } = await supabase
-      .from("report")
-      .select("id, folio, category, lat, lng")
-      .neq("status", "Resuelto");
+    const base = () => supabase.from("report").select("id, folio, category, lat, lng").neq("status", "Resuelto");
+    // Un reporte descartado no cuenta como posible duplicado. Sin la migración del descarte, sin ese filtro.
+    let { data, error } = await base().is("descartado_at", null);
+    if (error?.code === "42703") ({ data, error } = await base());
     if (error) throw error;
     return data;
   },
@@ -179,6 +197,44 @@ export const ReportModel = {
     if (error) throw error;
     if (!data) return null;
     return this.findById(id);
+  },
+
+  /** Separa el reporte de los demás (sigue guardado): motivo, nota para el personal y quién lo hizo. */
+  async descartar(id, { motivo, note }, performedById) {
+    const { data, error } = await supabase
+      .from("report")
+      .update({
+        descartado_at: new Date().toISOString(),
+        descartado_by_id: performedById ?? null,
+        motivo_descarte: motivo,
+        nota_descarte: note ?? null,
+      })
+      .eq("id", id)
+      .select("id")
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    return this.findById(id);
+  },
+
+  /** Deshace el descarte. Con confirmarUbicacion, el personal da por buena la ubicación (dentro del distrito). */
+  async restaurar(id, { confirmarUbicacion = false } = {}) {
+    const cambios = { descartado_at: null, descartado_by_id: null, motivo_descarte: null, nota_descarte: null };
+    if (confirmarUbicacion) cambios.verificacion_ubicacion = "dentro_jurisdiccion";
+    const { data, error } = await supabase.from("report").update(cambios).eq("id", id).select("id").maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    return this.findById(id);
+  },
+
+  /** Elimina el reporte y todo lo que cuelga de él (historial, correcciones y criterios). No se puede deshacer. */
+  async eliminar(id) {
+    for (const tabla of ["status_event", "classification_correction", "report_criterion"]) {
+      const { error } = await supabase.from(tabla).delete().eq("report_id", id);
+      if (error) throw error;
+    }
+    const { error } = await supabase.from("report").delete().eq("id", id);
+    if (error) throw error;
   },
 
   /** Agrega una nota de avance sin cambiar el estado actual del reporte. */

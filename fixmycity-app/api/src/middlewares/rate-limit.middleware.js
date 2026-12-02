@@ -66,3 +66,15 @@ export const analyzePhotoLimiter = rateLimit({
     message: "Demasiados análisis de fotos. Espera unos minutos e inténtalo de nuevo.",
   },
 });
+
+// La vista previa de la clasificación (POST /api/reports/clasificar) se pide mientras el vecino escribe.
+export const classifyLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: skipEnPruebas,
+  message: {
+    message: "Demasiadas consultas. Espera unos minutos e inténtalo de nuevo.",
+  },
+});

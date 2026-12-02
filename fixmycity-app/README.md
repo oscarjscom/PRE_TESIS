@@ -165,6 +165,7 @@ Lista de verificación cuando alguien agregó tablas o variables:
    ```
    **Sin estas dos tablas el login falla** (ahora guarda ahí el refresh token). Si ya las creaste, `create table` dará error "already exists": no pasa nada, no las repitas.
 1b. **Migración de derivación y lugares cercanos (1-dic-2026).** Ejecuta en el SQL Editor el archivo `api/supabase/migrations/20261201000000_derivacion_y_lugares.sql` (agrega a `report` las columnas `entidad_responsable`, `derivado_at`, `derivado_by_id`, `nota_derivacion`, `lugares_cercanos` y `urgencia_subida`). **Hazlo antes de desplegar la API nueva.** Si se olvida, los reportes se siguen creando (la API reintenta sin las columnas nuevas) pero `PATCH /api/reports/:id/entidad` falla y no se guardan los lugares cercanos.
+1c. **Migración del clasificador y el descarte (1-dic-2026).** Ejecuta en el SQL Editor `api/supabase/migrations/20261201020000_clasificador_y_descarte.sql` (carga los 4 criterios de urgencia en `urgency_criterion` y agrega a `report` las columnas `descartado_at`, `descartado_by_id`, `motivo_descarte` y `nota_descarte`). Es idempotente, **hazlo antes de desplegar la API nueva** y, si ya la corriste, repetirla no da error. Sin las columnas, las rutas de descarte fallan; sin los criterios, el reporte se crea igual pero no se guardan.
 2. **Variables nuevas** en `api/.env`: compara con `api/.env.example` y agrega las que falten (`REFRESH_TOKEN_EXPIRES_IN_DAYS`, `FRONTEND_URL`, `EMAIL_FROM`, `BREVO_API_KEY`, etc.).
 3. **Dependencias:** `npm install` en `api/` y en `web/` (la API ahora usa `nodemailer`).
 4. **Si usas Docker**, reconstruye: `docker compose up -d --build`. Si solo cambias el `.env`, basta `docker compose up -d --force-recreate api`.
@@ -246,10 +247,15 @@ Body: `{ "token": "el del enlace", "password": "nueva, mínimo 8" }`. El enlace 
 ### Reportes
 
 #### `GET /api/reports`
-Pública, sin token. Respuesta `200 OK`: array de reportes (`[]` si no hay ninguno). Cada reporte incluye `posibles_duplicados` (ver más abajo).
+Pública, con token **opcional**. Respuesta `200 OK`: array de reportes (`[]` si no hay ninguno). Cada reporte incluye `posibles_duplicados` (ver más abajo), `criterios` (los criterios de urgencia que detectó el clasificador: `riesgo`, `sensible`, `via`, `magnitud`) y `descartado` (`null` o `{ motivo, fecha }`).
+
+**Quién ve qué** (lo decide el token, ver "Descartar reportes" más abajo):
+- **Público y otros vecinos:** no ven los reportes **descartados** ni los que quedaron **fuera del distrito** (`verificacion_ubicacion: "fuera_jurisdiccion"`).
+- **Quien lo reportó:** ve siempre los suyos, también si fueron descartados (con `descartado.motivo`) o quedaron fuera del distrito, para saber por qué. **El front debe mandar el token en `GET /api/reports` y `GET /api/reports/:id` para que el vecino los siga viendo.**
+- **Personal (`administrador`):** ve todos, menos los descartados, que salen con `?descartados=solo` (solo esos) o `?descartados=incluir` (todos). Con token de personal también vienen `nota_derivacion`, `nota_descarte` y `descartado_by_id`. Para los demás ese parámetro se ignora.
 
 #### `GET /api/reports/:id`
-Pública, sin token. Respuesta `200 OK`: el reporte. `404` si no existe: `{"message":"Reporte no encontrado"}`.
+Pública, con token opcional (mismas reglas de visibilidad que la lista). Respuesta `200 OK`: el reporte. `404` si no existe **o si el que mira no puede verlo** (descartado o fuera del distrito): `{"message":"Reporte no encontrado"}`.
 
 **`posibles_duplicados`** — Array `[{ id, folio, distancia_m }]` con otros reportes **no resueltos**, de la **misma categoría**, dentro del radio configurado en Settings (`duplicate_radius_m`). Es puramente informativo: no bloquea la creación del reporte ni fusiona ni cierra nada sola — el personal municipal decide a mano qué hacer. Se calcula al leer (no es una columna en la tabla), con geometría simple (Haversine sobre `lat`/`lng`), sin ningún modelo de IA ni costo asociado. Si el switch `ai_duplicates` de Settings está apagado, siempre viene `[]`. Igual que `ai_category`/`reasoning`, el campo lo expone la API para cualquiera (es pública); es el frontend quien decide no mostrárselo al vecino, solo al panel municipal. Ver `api/src/services/duplicates.service.js` y [`IDEAS-PENDIENTES.md`](IDEAS-PENDIENTES.md).
 
@@ -268,7 +274,10 @@ Body:
   "photo_url": "https://..."
 }
 ```
-- `category`, `zone_id`, `address` son obligatorios (restricción de la tabla en Postgres).
+- `zone_id` y `address` son obligatorios. `description`, `lat`, `lng` y `photo_url` son opcionales.
+- `category` es **opcional y solo una pista**: **la clasificación la decide el servidor a partir de la descripción** (reglas de palabras clave, `api/src/services/classifier.service.js`). Si el texto no da pistas, se usa la categoría indicada (si es una de `Bache`, `Vereda`, `Escalón`, `Alumbrado`, `Basura`, `Fuga de agua`, `Otro`); si no, queda `Otro`.
+- `ai_category`, `ai_urgency`, `current_urgency` y `reasoning` **se ignoran** si el cliente los manda: los calcula la API. La urgencia sale de cuántos criterios menciona la descripción (0 = Baja, 1 = Media, 2 o más = Alta) y después puede subir un nivel por los lugares cercanos.
+- Respeta Configuración: con `ai_classify` apagado la categoría es la que indica el vecino (y `ai_category` queda `null`); con `ai_priority` apagado la urgencia es `Media` y no hay sugerencia, razonamiento ni criterios.
 - `reporter_id` se asigna automáticamente desde el token — no se manda en el body.
 
 Respuesta `201 Created`: el reporte creado completo.
@@ -276,7 +285,7 @@ Respuesta `201 Created`: el reporte creado completo.
 Errores:
 - `401` sin token o token inválido.
 - `403` si el token es de un `administrador` (esta ruta es solo para `usuario`).
-- `400` si falta `zone_id`/`category`/`address`, o si `zone_id` no existe en la tabla `zone`.
+- `400` si falta `zone_id` o `address`, o si `zone_id` no existe en la tabla `zone`.
 
 #### `PATCH /api/reports/:id/status`
 **Requiere token de un usuario con `role: "administrador"`.**
@@ -336,6 +345,18 @@ Errores: `401` / `403` (igual que arriba, pero exige `administrador`).
 
 Precisión medida con 13 fotos reales de la carpeta `web/public/images/parallax` (no es una validación formal): acierta la categoría en la mayoría (escalón 97 %, alumbrado 73 %, basura 76 %, bache 59-87 %), marca como "no parece un problema" una plaza sin daños, y deja con confianza baja (`confiable: false`, revisión humana) los casos difíciles: una fuga de agua se clasificó como bache (39 %) y una avenida con postes como alumbrado (55 %). La validación con el criterio del personal (Cap. 1, objetivo 5) sigue pendiente.
 
+#### `POST /api/reports/clasificar`
+**Requiere token de un `vecino`** (`usuario`). Vista previa de la clasificación mientras el vecino escribe (reemplaza al clasificador que antes corría en el navegador): aplica exactamente las mismas reglas y Configuración que al crear el reporte. Body: `{ "description": "Fuga de agua frente al colegio", "category": "Bache" }` (`category` opcional). Respuesta `200`: `{ categoria, sugerida, urgencia, urgencia_sugerida, razonamiento, criterios, entidad_sugerida }`. No guarda nada. `400` si `description` no es texto o pasa de 2000 caracteres; `401`/`403` igual que arriba. Límite: 120 por IP cada 10 minutos.
+
+#### Descartar reportes (reporte mal hecho, repetido o fuera del distrito)
+Un reporte descartado **no se borra**: se separa. Deja de verse en el público, el mapa, los posibles duplicados y los vencidos, y solo lo siguen viendo quien lo reportó (con el motivo) y el personal. Todas estas rutas requieren token de `administrador`.
+
+- **`PATCH /api/reports/:id/descartar`** — Body: `{ "motivo": "fuera_de_distrito", "note": "Es de San Juan de Lurigancho" }`. `motivo`: `fuera_de_distrito`, `invalido` (mal hecho: la foto o el texto no corresponden), `duplicado`, `prueba` u `otro`. `note` es opcional (hasta 300 caracteres) y **solo la ve el personal**. Guarda `descartado_at`, quién lo hizo, el motivo y la nota. Respuesta `200`: el reporte con `descartado: { motivo, fecha }`. `400` motivo inválido, `404` si no existe.
+- **`PATCH /api/reports/:id/restaurar`** — Deshace el descarte. Body opcional `{ "confirmar_ubicacion": true }`: además da por buena la ubicación (`verificacion_ubicacion` pasa a `dentro_jurisdiccion`), que es la forma de mostrar un reporte que el sistema había marcado como fuera del distrito pero sí es de Ate. `404` si no existe.
+- **`DELETE /api/reports/:id`** — Elimina del todo el reporte, su historial, sus correcciones, sus criterios y su foto del almacenamiento. **No se puede deshacer, y solo funciona con un reporte ya descartado**: si no lo está, responde `409` ("Primero descarta el reporte"). Respuesta `204`; `404` si no existe.
+- Para listar los descartados: `GET /api/reports?descartados=solo` con token de personal.
+- Los reportes **fuera del distrito** (según el GPS) ya no se muestran al público aunque no estén descartados: el personal los ve en su lista, y decide entre descartarlos o confirmar la ubicación.
+
 ### Zonas
 
 #### `GET /api/zones`
@@ -379,6 +400,10 @@ Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el ser
 | `PATCH /api/reports/:id/classification` | Solo `role: administrador` |
 | `PATCH /api/reports/:id/entidad` | Solo `role: administrador` |
 | `POST /api/reports/analizar-foto` | Solo `role: usuario` (vecino) |
+| `POST /api/reports/clasificar` | Solo `role: usuario` (vecino) |
+| `PATCH /api/reports/:id/descartar` | Solo `role: administrador` |
+| `PATCH /api/reports/:id/restaurar` | Solo `role: administrador` |
+| `DELETE /api/reports/:id` | Solo `role: administrador` (y solo reportes ya descartados) |
 | `GET /api/zones` | Cualquiera (pública) |
 | `POST /api/auth/register`, `login`, `refresh`, `logout`, `forgot-password`, `reset-password` | Cualquiera (pública) |
 | `PATCH /api/auth/cargo` | Cualquier cuenta logueada (edita la suya) |

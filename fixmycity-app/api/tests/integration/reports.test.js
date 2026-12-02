@@ -255,7 +255,7 @@ describe("PATCH /api/reports/:id/classification", () => {
   });
 
   it("guarda la corrección, la devuelve en GET y no revela quién la hizo", async () => {
-    const creado = await crearReporte({ ai_category: "Bache", ai_urgency: "Media", current_urgency: "Media" });
+    const creado = await crearReporte({ description: "Bache cerca del colegio" });
     expect(creado.body.correccion).toBeNull();
 
     const res = await corregir(creado.body.id, { category: "Vereda", urgency: "Alta", note: "Frente a un colegio" });
@@ -276,7 +276,7 @@ describe("PATCH /api/reports/:id/classification", () => {
   });
 
   it("al volver a la sugerencia original, la corrección deja de verse", async () => {
-    const creado = await crearReporte({ ai_category: "Bache", ai_urgency: "Media", current_urgency: "Media" });
+    const creado = await crearReporte({ description: "Bache cerca del colegio" });
     await corregir(creado.body.id, { category: "Vereda", urgency: "Alta" });
     const res = await corregir(creado.body.id, { category: "Bache", urgency: "Media" });
     expect(res.status).toBe(200);

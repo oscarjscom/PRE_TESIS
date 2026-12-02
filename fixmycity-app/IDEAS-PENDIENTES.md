@@ -152,3 +152,13 @@ En el detalle de cada expediente, el personal puede corregir la categoría y la 
 - ~~**Avisos de FixMyCity**~~ **Conectado (22-nov, Oscar):** Notificaciones lee `GET /api/avisos` y el panel tiene la sección "Avisos" para publicarlos.
 - El aviso **"La municipalidad vio tu reporte"** — **backend resuelto (25-nov), Nivel 1 y 2:** `PATCH /api/reports/:id/visto` marca `visto_at` **y `visto_by_id`** (quién del personal lo vio) solo la primera vez (idempotente), visible en `GET /api/reports`. "Visto" = el personal abrió el expediente, no un cambio de estado. `visto_by_id` es solo el id (igual que `status_event.performed_by_id`), sin el nombre ya resuelto — eso lo resuelve el front si lo necesita. **Front conectado (1-dic):** `PanelExpediente.tsx` llama ese PATCH una vez al abrir el expediente y `NotificacionesView` (web y celular) genera el aviso a partir de `visto_at`. Unificar esto con la nota de coordinación de la idea #1 en una tabla de eventos genérica **queda descartado por ahora**: la idea #1 todavía no está implementada, armar esa tabla compartida antes de tener sus campos reales sería adivinar de más.
 - **Posibles duplicados:** se muestran en el panel (solo personal) desde el 22-nov.
+
+---
+
+## 10. El clasificador pasa al servidor (resuelto, 1-dic)
+
+Antes la categoría y la urgencia las calculaba el navegador (`web/lib/classify.ts`) y la API guardaba lo que le mandaran. Ahora las decide `api/src/services/classifier.service.js` a partir de la descripción (las mismas reglas de palabras clave), respeta los interruptores de Configuración (`ai_classify`, `ai_priority`), guarda los criterios de urgencia en `report_criterion` y ignora `ai_category`, `ai_urgency`, `current_urgency` y `reasoning` del cliente. `POST /api/reports/clasificar` da la vista previa. **Para el front (Oscar):** el formulario puede seguir mandando lo mismo (se ignora lo que sobra) y, para la vista previa, llamar a `POST /api/reports/clasificar` en vez del clasificador local. Ver `README.md` sección 6.
+
+## 11. Descartar o eliminar un reporte mal hecho o fuera del distrito (resuelto, 1-dic)
+
+`PATCH /api/reports/:id/descartar` (con motivo y nota solo para el personal), `PATCH /api/reports/:id/restaurar` y `DELETE /api/reports/:id` (solo si ya fue descartado). Los descartados y los que quedan fuera del distrito dejan de verse en lo público, y quien los reportó los sigue viendo con el motivo. **Para el front (Oscar):** botón "Descartar" con motivo y nota en el expediente, filtro "Descartados" (`GET /api/reports?descartados=solo`) y mandar el token del vecino en `GET /api/reports` para que vea los suyos. Ver `README.md` sección 6.

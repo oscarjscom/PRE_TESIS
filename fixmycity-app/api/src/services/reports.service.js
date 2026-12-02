@@ -1,6 +1,7 @@
 import { ReportModel } from "../models/report.model.js";
 import { distritoDesdeCoordenadas, esDistritoObjetivo } from "./geocoding.service.js";
-import { subirFotoSiEsBase64 } from "./photo-storage.service.js";
+import { eliminarFotoSiEsNuestra, subirFotoSiEsBase64 } from "./photo-storage.service.js";
+import { clasificarParaReporte } from "./classifier.service.js";
 import { DuplicatesService } from "./duplicates.service.js";
 import { SettingsService } from "./settings.service.js";
 import { lugaresCercanos } from "./nearby-places.service.js";
@@ -34,6 +35,11 @@ const ESTADOS_VALIDOS = ["Recibido", "En proceso", "Resuelto", "Vencido"];
 const CATEGORIAS_VALIDAS = ["Bache", "Vereda", "Escalón", "Alumbrado", "Basura", "Fuga de agua", "Otro"];
 const URGENCIAS_VALIDAS = ["Alta", "Media", "Baja"];
 const ENTIDADES_VALIDAS = ["municipalidad", "sedapal", "luz_del_sur"];
+// Por qué el personal separa un reporte de los demás (ver ReportsService.descartar).
+export const MOTIVOS_DESCARTE = ["fuera_de_distrito", "invalido", "duplicado", "prueba", "otro"];
+
+// Quién está mirando: el personal ve todo, el dueño del reporte ve el suyo, el resto solo lo público.
+export const ANONIMO = { esPersonal: false, userId: null };
 
 // A quién corresponde cada tipo de problema (IDEAS-PENDIENTES.md #1). Es solo una sugerencia:
 // el personal confirma o cambia la entidad con PATCH /api/reports/:id/entidad.
@@ -54,10 +60,12 @@ const textoOpcional = (valor, max, campo) => {
 
 // Solo se copian los campos que un vecino puede mandar. Antes se hacía
 // `...req.body`, y así un vecino podía fijar status, folio, created_at o visto_at.
+// La categoría que manda el vecino es solo una pista (categoría indicada): la clasificación y la urgencia
+// las decide el servidor a partir de la descripción (classifier.service.js), y ai_category, ai_urgency,
+// current_urgency y reasoning que mande el cliente se ignoran.
 function camposPermitidos(body) {
   const category = textoOpcional(body.category, 50, "category")?.trim();
   const address = textoOpcional(body.address, 300, "address")?.trim();
-  if (!category) throw errorDeValidacion("category es obligatoria");
   if (!body.zone_id) throw errorDeValidacion("zone_id es obligatoria");
   if (!address) throw errorDeValidacion("address es obligatoria");
 
@@ -78,10 +86,6 @@ function camposPermitidos(body) {
     lat,
     lng,
     photo_url: textoOpcional(body.photo_url, 10 * 1024 * 1024, "photo_url"),
-    ai_category: textoOpcional(body.ai_category, 50, "ai_category"),
-    ai_urgency: textoOpcional(body.ai_urgency, 20, "ai_urgency"),
-    current_urgency: textoOpcional(body.current_urgency, 20, "current_urgency"),
-    reasoning: textoOpcional(body.reasoning, 1000, "reasoning"),
     reporter_id: body.reporter_id,
   };
 }
@@ -120,39 +124,104 @@ function conEntidad(reporte, settings, esPersonal) {
   };
 }
 
+// Quita lo que solo debe ver el personal del descarte (la nota y quién lo hizo) y deja `descartado`
+// con el motivo y la fecha para el dueño del reporte y el personal; a los demás nunca les llega un descartado.
+function conDescarte(reporte, esPersonal) {
+  const { descartado_at, descartado_by_id, motivo_descarte, nota_descarte, ...resto } = reporte;
+  return {
+    ...resto,
+    descartado: descartado_at ? { motivo: motivo_descarte ?? null, fecha: descartado_at } : null,
+    ...(esPersonal ? { nota_descarte: nota_descarte ?? null, descartado_by_id: descartado_by_id ?? null } : {}),
+  };
+}
+
+// Las filas de report_criterion se convierten en `criterios: ["riesgo", "sensible", ...]`.
+const ORDEN_CRITERIOS = ["riesgo", "sensible", "via", "magnitud"];
+function conCriterios(reporte) {
+  const { report_criterion: filas, ...resto } = reporte;
+  const claves = new Set((filas ?? []).map((f) => f.criterion_key));
+  return { ...resto, criterios: ORDEN_CRITERIOS.filter((c) => claves.has(c)) };
+}
+
+function armar(reporte, settings, esPersonal) {
+  return conCriterios(conDescarte(conEntidad(conCorreccion(reporte), settings, esPersonal), esPersonal));
+}
+
 async function preparar(reporte, esPersonal) {
   if (!reporte) return reporte;
   const settings = await SettingsService.get();
-  return conEntidad(conCorreccion(reporte), settings, esPersonal);
+  return armar(reporte, settings, esPersonal);
 }
 
 async function prepararConDuplicados(reporte, esPersonal) {
   return DuplicatesService.anotarUno(await preparar(reporte, esPersonal));
 }
 
+// Quién puede ver cada reporte:
+// - Personal: todos. En la lista, por defecto sin los descartados; con descartados="solo" solo esos y con
+//   "incluir" todos.
+// - Quien lo reportó: el suyo siempre (también si fue descartado o quedó fuera del distrito, para que sepa por qué).
+// - El resto (público y otros vecinos): sin los descartados y sin los de fuera del distrito.
+function visiblePara(reporte, viewer, descartados) {
+  const descartado = Boolean(reporte.descartado_at);
+  if (viewer.esPersonal) {
+    if (descartados === "solo") return descartado;
+    if (descartados === "incluir") return true;
+    return !descartado;
+  }
+  if (viewer.userId && reporte.reporter_id === viewer.userId) return true;
+  return !descartado && reporte.verificacion_ubicacion !== "fuera_jurisdiccion";
+}
+
 // Si hay un colegio, hospital, mercado o paradero a menos de 100 m, la urgencia sube un nivel
-// (Baja a Media, Media a Alta). Solo si "Priorizar automáticamente" está activo en Settings y el
-// clasificador mandó una urgencia. ai_urgency no se toca: sigue siendo la sugerencia original.
+// (Baja a Media, Media a Alta). Solo si "Priorizar automáticamente" está activo en Settings.
+// ai_urgency no se toca: sigue siendo la sugerencia original del clasificador.
 function conUrgenciaPorEntorno(data, lugares, settings) {
   const sube = { Baja: "Media", Media: "Alta" };
-  const base = data.current_urgency ?? data.ai_urgency;
-  const nueva = sube[base];
+  const nueva = sube[data.current_urgency];
   if (!settings?.ai_priority || lugares.length === 0 || !nueva) {
     return { ...data, lugares_cercanos: lugares, urgencia_subida: false };
   }
   return { ...data, current_urgency: nueva, lugares_cercanos: lugares, urgencia_subida: true };
 }
 
+function errorDeConflicto(mensaje) {
+  const err = new Error(mensaje);
+  err.status = 409;
+  return err;
+}
+
 export const ReportsService = {
-  list: async (esPersonal = false) => {
+  list: async (viewer = ANONIMO, { descartados } = {}) => {
     await revisarVencidos();
     const [reportes, settings] = await Promise.all([ReportModel.findAll(), SettingsService.get()]);
-    const listos = reportes.map((r) => conEntidad(conCorreccion(r), settings, esPersonal));
+    const listos = reportes
+      .filter((r) => visiblePara(r, viewer, descartados))
+      .map((r) => armar(r, settings, viewer.esPersonal));
     return DuplicatesService.anotarVarios(listos);
   },
-  getById: async (id, esPersonal = false) => {
+  getById: async (id, viewer = ANONIMO) => {
     await revisarVencidos();
-    return prepararConDuplicados(await ReportModel.findById(id), esPersonal);
+    const reporte = await ReportModel.findById(id);
+    if (!reporte || !visiblePara(reporte, viewer, "incluir")) return null;
+    return prepararConDuplicados(reporte, viewer.esPersonal);
+  },
+  /** Vista previa de la clasificación de un texto (la misma que se aplica al crear el reporte). */
+  clasificar: async (body) => {
+    const description = textoOpcional(body.description, 2000, "description");
+    const category = textoOpcional(body.category, 50, "category")?.trim();
+    const settings = await SettingsService.get();
+    const { category: categoria, ai_category, ai_urgency, current_urgency, reasoning, criterios } =
+      clasificarParaReporte(description, category, settings);
+    return {
+      categoria,
+      sugerida: ai_category,
+      urgencia: current_urgency,
+      urgencia_sugerida: ai_urgency,
+      razonamiento: reasoning,
+      criterios,
+      entidad_sugerida: settings.ai_entity ? (ENTIDAD_POR_CATEGORIA[categoria] ?? "municipalidad") : null,
+    };
   },
   create: async (body) => {
     const data = camposPermitidos(body);
@@ -163,7 +232,12 @@ export const ReportsService = {
       lugaresCercanos(data.lat, data.lng),
       SettingsService.get(),
     ]);
-    const creado = await ReportModel.create(conUrgenciaPorEntorno(conUbic, lugares, settings));
+    // La clasificación y la urgencia las decide el servidor (no lo que mande el cliente).
+    const { criterios, ...clasificacion } = clasificarParaReporte(data.description, data.category, settings);
+    const creado = await ReportModel.create(
+      conUrgenciaPorEntorno({ ...conUbic, ...clasificacion }, lugares, settings),
+      criterios,
+    );
     return prepararConDuplicados(creado, false);
   },
   changeStatus: async (id, status, performedById) => {
@@ -194,6 +268,31 @@ export const ReportsService = {
     const note = textoOpcional(body.note, 300, "note")?.trim() || null;
     const derivado = await ReportModel.derivar(id, { entidad, note }, performedById);
     return prepararConDuplicados(derivado, true);
+  },
+  /** Separa un reporte mal hecho, repetido o fuera del distrito. No se borra: se puede restaurar o eliminar. */
+  descartar: async (id, body, performedById) => {
+    const motivo = typeof body.motivo === "string" ? body.motivo.trim() : "";
+    if (!MOTIVOS_DESCARTE.includes(motivo)) {
+      throw errorDeValidacion(`motivo debe ser uno de: ${MOTIVOS_DESCARTE.join(", ")}`);
+    }
+    const note = textoOpcional(body.note, 300, "note")?.trim() || null;
+    return prepararConDuplicados(await ReportModel.descartar(id, { motivo, note }, performedById), true);
+  },
+  /** Vuelve a mostrar un reporte descartado. Con confirmar_ubicacion: true también se da por buena su ubicación. */
+  restaurar: async (id, body = {}) => {
+    const restaurado = await ReportModel.restaurar(id, { confirmarUbicacion: body?.confirmar_ubicacion === true });
+    return prepararConDuplicados(restaurado, true);
+  },
+  /** Elimina del todo un reporte que ya estaba descartado (y su foto). Devuelve false si no existe. */
+  eliminar: async (id) => {
+    const actual = await ReportModel.findById(id);
+    if (!actual) return false;
+    if (!actual.descartado_at) {
+      throw errorDeConflicto("Primero descarta el reporte: solo se pueden eliminar los reportes descartados.");
+    }
+    await ReportModel.eliminar(id);
+    await eliminarFotoSiEsNuestra(actual.photo_url);
+    return true;
   },
   marcarVisto: async (id, performedById) =>
     prepararConDuplicados(await ReportModel.marcarVisto(id, performedById), true),

@@ -35,6 +35,7 @@ export default async function globalSetup() {
   // Orden por las foreign keys: primero lo que depende de otras tablas.
   for (const tabla of [
     "status_event",
+    "report_criterion",
     "classification_correction",
     "report",
     "refresh_token",
@@ -43,7 +44,9 @@ export default async function globalSetup() {
     "zone",
     "district",
   ]) {
-    const { error } = await supabase.from(tabla).delete().neq("id", sinFiltro);
+    // report_criterion no tiene columna id (su clave es report_id + criterion_key).
+    const columna = tabla === "report_criterion" ? "report_id" : "id";
+    const { error } = await supabase.from(tabla).delete().neq(columna, sinFiltro);
     if (error) throw new Error(`No se pudo limpiar "${tabla}" en el proyecto de pruebas: ${error.message}`);
   }
 
