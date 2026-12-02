@@ -55,8 +55,10 @@ interface Store {
   createReport: (input: NewReportInput) => Promise<Report>;
   setStatus: (id: string, status: ReportStatus) => Promise<void>;
   addNote: (id: string, note: string) => Promise<void>;
-  correctClassification: (id: string, input: CorrectionInput) => void;
-  restoreAiClassification: (id: string) => void;
+  /** Marca el expediente como visto por el personal. No lanza errores: es un aviso de cortesía. */
+  marcarVisto: (id: string) => Promise<void>;
+  correctClassification: (id: string, input: CorrectionInput) => Promise<void>;
+  restoreAiClassification: (id: string) => Promise<void>;
   fetchReport: (id: string) => Promise<Report | null>;
 }
 
@@ -106,6 +108,9 @@ export function mapApiReport(r: ApiReport): Report {
     })
     .reverse();
 
+  const vistoFecha = r.visto_at ? new Date(r.visto_at) : null;
+  const correccionFecha = r.correccion ? new Date(r.correccion.date) : null;
+
   return {
     id: r.id,
     code,
@@ -128,6 +133,16 @@ export function mapApiReport(r: ApiReport): Report {
     criteria: [],
     aiCategory,
     aiUrgency,
+    ...(vistoFecha && !Number.isNaN(vistoFecha.getTime()) ? { vistoAt: formatStamp(vistoFecha) } : {}),
+    ...(r.correccion && correccionFecha
+      ? {
+          correction: {
+            by: "Personal municipal",
+            date: Number.isNaN(correccionFecha.getTime()) ? "Fecha no registrada" : formatStamp(correccionFecha),
+            ...(r.correccion.note?.trim() ? { note: r.correccion.note.trim() } : {}),
+          },
+        }
+      : {}),
     history,
     avances,
     posiblesDuplicados: (r.posibles_duplicados ?? []).map((d) => ({
@@ -313,9 +328,50 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
     [mode, session, rethrow],
   );
 
-  // La API todavía no tiene una ruta para correcciones: se guardan solo en esta sesión.
+  const marcarVisto = useCallback(
+    async (id: string) => {
+      if (mode !== "api" || !session || session.user.role !== "administrador") return;
+      try {
+        const updated = mapApiReport(await api.markReportSeen(id, session.token));
+        setStored((rs) => rs.map((r) => (r.id === id ? { ...r, vistoAt: updated.vistoAt } : r)));
+      } catch {
+        // Es solo un aviso para el vecino: si falla (sin red, sesión vencida), el panel sigue igual.
+      }
+    },
+    [mode, session],
+  );
+
+  // Fija categoría y urgencia. Con la API conectada se guarda en el servidor (con quién, cuándo
+  // y el motivo); en modo demostración solo vive en esta sesión.
   const correctClassification = useCallback(
-    (id: string, { category, urgency, note }: CorrectionInput) =>
+    async (id: string, { category, urgency, note }: CorrectionInput) => {
+      if (mode === "api") {
+        if (!session || session.user.role !== "administrador") {
+          throw new ApiError(403, "Solo el personal municipal puede corregir la clasificación.");
+        }
+        try {
+          const updated = mapApiReport(
+            await api.correctClassification(
+              id,
+              { category, urgency, ...(note?.trim() ? { note: note.trim() } : {}) },
+              session.token,
+            ),
+          );
+          setStored((rs) =>
+            rs.map((r) =>
+              r.id === id
+                ? {
+                    ...updated,
+                    ...(r.criteria ? { criteria: r.criteria } : {}),
+                  }
+                : r,
+            ),
+          );
+        } catch (error) {
+          rethrow(error);
+        }
+        return;
+      }
       setStored((rs) =>
         rs.map((r) => {
           if (r.id !== id) return r;
@@ -338,26 +394,18 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
                 },
           };
         }),
-      ),
-    [],
+      );
+    },
+    [mode, session, rethrow],
   );
 
   const restoreAiClassification = useCallback(
-    (id: string) =>
-      setStored((rs) =>
-        rs.map((r) =>
-          r.id === id && r.aiCategory && r.aiUrgency
-            ? {
-                ...r,
-                category: r.aiCategory,
-                urgency: r.aiUrgency,
-                priority: r.aiUrgency,
-                correction: undefined,
-              }
-            : r,
-        ),
-      ),
-    [],
+    async (id: string) => {
+      const reporte = stored.find((r) => r.id === id);
+      if (!reporte?.aiCategory || !reporte.aiUrgency) return;
+      await correctClassification(id, { category: reporte.aiCategory, urgency: reporte.aiUrgency });
+    },
+    [stored, correctClassification],
   );
 
   const fetchReport = useCallback(
@@ -397,6 +445,7 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
       createReport,
       setStatus,
       addNote,
+      marcarVisto,
       correctClassification,
       restoreAiClassification,
       fetchReport,
@@ -409,6 +458,7 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
       createReport,
       setStatus,
       addNote,
+      marcarVisto,
       correctClassification,
       restoreAiClassification,
       fetchReport,

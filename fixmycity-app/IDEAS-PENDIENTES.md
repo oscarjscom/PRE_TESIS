@@ -119,6 +119,8 @@ Pendiente (punto 1): la lista y el detalle siguen devolviendo la misma URL (ya n
 
 ## 8. Guardar la corrección de la clasificación de la IA
 
+**Resuelto (1-dic):** `PATCH /api/reports/:id/classification` (solo administradores) guarda la categoría y urgencia en el reporte y deja el registro en `classification_correction`; `GET /api/reports` devuelve `correccion: { date, note } | null`. El front (`AiClassificationPanel`, `correctClassification` y `restoreAiClassification` en `reports-store.tsx`) ya lo usa y muestra "Corregida por personal". Ver `README.md` sección 6. *(Texto original de la idea, para referencia:)*
+
 En el detalle de cada expediente, el personal puede corregir la categoría y la urgencia que puso la IA, pero la corrección **solo dura hasta recargar la página**: la API no tiene una ruta para guardarla (está comentado en `web/lib/reports-store.tsx`). La tabla `classification_correction` ya existe en la base.
 
 **Qué necesitaría el backend**
@@ -142,5 +144,5 @@ En el detalle de cada expediente, el personal puede corregir la categoría y la 
 ## Ya está listo en el front para conectar
 
 - ~~**Avisos de FixMyCity**~~ **Conectado (22-nov, Oscar):** Notificaciones lee `GET /api/avisos` y el panel tiene la sección "Avisos" para publicarlos.
-- El aviso **"La municipalidad vio tu reporte"** — **backend resuelto (25-nov), Nivel 1 y 2:** `PATCH /api/reports/:id/visto` marca `visto_at` **y `visto_by_id`** (quién del personal lo vio) solo la primera vez (idempotente), visible en `GET /api/reports`. "Visto" = el personal abrió el expediente, no un cambio de estado. `visto_by_id` es solo el id (igual que `status_event.performed_by_id`), sin el nombre ya resuelto — eso lo resuelve el front si lo necesita. Falta conectar en el front: llamar ese PATCH al abrir `PanelExpediente.tsx` y generar el aviso en `NotificacionesView` a partir de `visto_at` (ver `PARA-OSCAR.md` y `web/components/avisos.ts`). Unificar esto con la nota de coordinación de la idea #1 en una tabla de eventos genérica **queda descartado por ahora**: la idea #1 todavía no está implementada, armar esa tabla compartida antes de tener sus campos reales sería adivinar de más.
+- El aviso **"La municipalidad vio tu reporte"** — **backend resuelto (25-nov), Nivel 1 y 2:** `PATCH /api/reports/:id/visto` marca `visto_at` **y `visto_by_id`** (quién del personal lo vio) solo la primera vez (idempotente), visible en `GET /api/reports`. "Visto" = el personal abrió el expediente, no un cambio de estado. `visto_by_id` es solo el id (igual que `status_event.performed_by_id`), sin el nombre ya resuelto — eso lo resuelve el front si lo necesita. **Front conectado (1-dic):** `PanelExpediente.tsx` llama ese PATCH una vez al abrir el expediente y `NotificacionesView` (web y celular) genera el aviso a partir de `visto_at`. Unificar esto con la nota de coordinación de la idea #1 en una tabla de eventos genérica **queda descartado por ahora**: la idea #1 todavía no está implementada, armar esa tabla compartida antes de tener sus campos reales sería adivinar de más.
 - **Posibles duplicados:** se muestran en el panel (solo personal) desde el 22-nov.

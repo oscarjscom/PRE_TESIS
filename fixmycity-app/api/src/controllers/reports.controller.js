@@ -48,6 +48,16 @@ export const ReportsController = {
     }
   },
 
+  async changeClassification(req, res, next) {
+    try {
+      const report = await ReportsService.changeClassification(req.params.id, req.body ?? {}, req.user.sub);
+      if (!report) return res.status(404).json({ message: "Reporte no encontrado" });
+      res.json(report);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async addNote(req, res, next) {
     try {
       const note = String(req.body.note ?? "").trim();

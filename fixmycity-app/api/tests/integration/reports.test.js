@@ -218,6 +218,73 @@ describe("PATCH /api/reports/:id/visto", () => {
   });
 });
 
+describe("PATCH /api/reports/:id/classification", () => {
+  const corregir = (id, body, token = adminToken) =>
+    request(app).patch(`/api/reports/${id}/classification`).set("Authorization", `Bearer ${token}`).send(body);
+
+  it("rechaza a un vecino: solo administradores corrigen la clasificación", async () => {
+    const creado = await crearReporte();
+    const res = await corregir(creado.body.id, { category: "Vereda", urgency: "Alta" }, vecinoToken);
+    expect(res.status).toBe(403);
+  });
+
+  it("rechaza sin token", async () => {
+    const creado = await crearReporte();
+    const res = await request(app)
+      .patch(`/api/reports/${creado.body.id}/classification`)
+      .send({ category: "Vereda", urgency: "Alta" });
+    expect(res.status).toBe(401);
+  });
+
+  it("rechaza una categoría o urgencia que no existe", async () => {
+    const creado = await crearReporte();
+    expect((await corregir(creado.body.id, { category: "Inventada", urgency: "Alta" })).status).toBe(400);
+    expect((await corregir(creado.body.id, { category: "Bache", urgency: "Extrema" })).status).toBe(400);
+    expect((await corregir(creado.body.id, {})).status).toBe(400);
+  });
+
+  it("rechaza un motivo de más de 200 caracteres", async () => {
+    const creado = await crearReporte();
+    const res = await corregir(creado.body.id, { category: "Bache", urgency: "Alta", note: "a".repeat(201) });
+    expect(res.status).toBe(400);
+  });
+
+  it("responde 404 si el reporte no existe", async () => {
+    const res = await corregir("00000000-0000-0000-0000-000000000000", { category: "Bache", urgency: "Alta" });
+    expect(res.status).toBe(404);
+  });
+
+  it("guarda la corrección, la devuelve en GET y no revela quién la hizo", async () => {
+    const creado = await crearReporte({ ai_category: "Bache", ai_urgency: "Media", current_urgency: "Media" });
+    expect(creado.body.correccion).toBeNull();
+
+    const res = await corregir(creado.body.id, { category: "Vereda", urgency: "Alta", note: "Frente a un colegio" });
+    expect(res.status).toBe(200);
+    expect(res.body.category).toBe("Vereda");
+    expect(res.body.current_urgency).toBe("Alta");
+    expect(res.body.ai_category).toBe("Bache");
+    expect(res.body.ai_urgency).toBe("Media");
+    expect(res.body.correccion.note).toBe("Frente a un colegio");
+    expect(res.body.correccion.date).toBeTruthy();
+    expect(res.body).not.toHaveProperty("classification_correction");
+    expect(JSON.stringify(res.body)).not.toContain(adminId);
+
+    const lista = await request(app).get("/api/reports");
+    const mismo = lista.body.find((r) => r.id === creado.body.id);
+    expect(mismo.category).toBe("Vereda");
+    expect(mismo.correccion.note).toBe("Frente a un colegio");
+  });
+
+  it("al volver a la sugerencia original, la corrección deja de verse", async () => {
+    const creado = await crearReporte({ ai_category: "Bache", ai_urgency: "Media", current_urgency: "Media" });
+    await corregir(creado.body.id, { category: "Vereda", urgency: "Alta" });
+    const res = await corregir(creado.body.id, { category: "Bache", urgency: "Media" });
+    expect(res.status).toBe(200);
+    expect(res.body.category).toBe("Bache");
+    expect(res.body.correccion).toBeNull();
+  });
+});
+
 describe("POST /api/reports/:id/notes (avances)", () => {
   it("rechaza una nota vacía", async () => {
     const creado = await crearReporte();

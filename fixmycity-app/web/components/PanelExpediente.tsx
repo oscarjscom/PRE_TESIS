@@ -5,10 +5,10 @@
 // filtros. Entra desde la derecha con la vista oscurecida detrás y sus bloques aparecen uno
 // tras otro. Dentro está todo lo que el personal necesita (estado, mapa, avances e IA).
 // Teclado: Esc cierra, ← → pasan al anterior o siguiente de la lista desde la que se abrió.
-// Usa las mismas funciones de siempre (ExpedienteDetalle → setStatus y addNote): no hay
-// llamadas nuevas al backend.
+// Al abrir un expediente por primera vez se avisa a la API (PATCH /visto) para que el vecino
+// reciba "La municipalidad vio tu reporte"; la API solo lo marca la primera vez.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { CalendarDays, ChevronLeft, ChevronRight, MapPin, X } from "lucide-react";
@@ -38,7 +38,8 @@ export function PanelExpediente({
   /** Abre otro expediente, o cierra el panel con null. */
   onAbrir: (id: string | null) => void;
 }) {
-  const { reports } = useReports();
+  const { reports, marcarVisto } = useReports();
+  const avisados = useRef<Set<string>>(new Set());
   const [mostrarMapa, setMostrarMapa] = useState(false);
   const [montado, setMontado] = useState(false);
   const quieto = useReducedMotion();
@@ -49,6 +50,15 @@ export function PanelExpediente({
   const abierto = (indice >= 0 ? lista[indice] : reports.find((r) => r.id === abiertoId)) ?? null;
 
   useEffect(() => setMontado(true), []);
+
+  // Al abrir el expediente se marca como visto, una sola vez por expediente (sin esperar la respuesta).
+  const abiertoReal = abierto?.id;
+  const yaVisto = Boolean(abierto?.vistoAt);
+  useEffect(() => {
+    if (!abiertoReal || yaVisto || avisados.current.has(abiertoReal)) return;
+    avisados.current.add(abiertoReal);
+    void marcarVisto(abiertoReal);
+  }, [abiertoReal, yaVisto, marcarVisto]);
 
   const cerrar = useCallback(() => onAbrir(null), [onAbrir]);
   const mover = useCallback(

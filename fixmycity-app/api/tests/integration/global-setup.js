@@ -35,6 +35,7 @@ export default async function globalSetup() {
   // Orden por las foreign keys: primero lo que depende de otras tablas.
   for (const tabla of [
     "status_event",
+    "classification_correction",
     "report",
     "refresh_token",
     "password_reset_token",

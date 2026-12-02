@@ -22,6 +22,8 @@ export function AiClassificationPanel({ report }: { report: Report }) {
   const [category, setCategory] = useState<ReportCategory>(report.category);
   const [urgency, setUrgency] = useState<ReportUrgency>(report.urgency ?? "Media");
   const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const currentUrgency = report.urgency ?? "Media";
   const aiCategory = report.aiCategory ?? report.category;
@@ -36,10 +38,25 @@ export function AiClassificationPanel({ report }: { report: Report }) {
     setEditing(true);
   }
 
+  async function guardar(accion: () => Promise<void>, alTerminar?: () => void) {
+    setSaving(true);
+    setError(null);
+    try {
+      await accion();
+      alTerminar?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo guardar la corrección. Inténtalo de nuevo.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   function handleSave(event: FormEvent) {
     event.preventDefault();
-    correctClassification(report.id, { category, urgency, note });
-    setEditing(false);
+    void guardar(
+      () => correctClassification(report.id, { category, urgency, note }),
+      () => setEditing(false),
+    );
   }
 
   return (
@@ -116,11 +133,25 @@ export function AiClassificationPanel({ report }: { report: Report }) {
               className={cn(inputClass, "h-auto resize-none py-2.5 text-sm")}
             />
           </div>
+          {error && (
+            <p role="alert" className="text-sm font-semibold text-bad">
+              {error}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" size="sm">
-              Guardar corrección
+            <Button type="submit" size="sm" disabled={saving}>
+              {saving ? "Guardando…" : "Guardar corrección"}
             </Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={saving}
+              onClick={() => {
+                setError(null);
+                setEditing(false);
+              }}
+            >
               Cancelar
             </Button>
           </div>
@@ -197,12 +228,19 @@ export function AiClassificationPanel({ report }: { report: Report }) {
 
           <p className="mt-4 text-xs leading-relaxed text-fg-subtle">
             La sugerencia se calcula con reglas de texto; no analiza la fotografía.
-            {mode === "api" &&
-              " Por ahora las correcciones se guardan solo en esta sesión: la API todavía no tiene esa ruta."}
+            {mode === "api"
+              ? " Las correcciones quedan guardadas con la fecha y el motivo."
+              : " En la versión de demostración las correcciones solo duran mientras la página esté abierta."}
           </p>
 
+          {error && (
+            <p role="alert" className="mt-3 text-sm font-semibold text-bad">
+              {error}
+            </p>
+          )}
+
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={startEditing}>
+            <Button type="button" size="sm" variant="outline" disabled={saving} onClick={startEditing}>
               <PencilLine aria-hidden="true" /> Corregir
             </Button>
             {corrected && (
@@ -210,7 +248,8 @@ export function AiClassificationPanel({ report }: { report: Report }) {
                 type="button"
                 size="sm"
                 variant="ghost"
-                onClick={() => restoreAiClassification(report.id)}
+                disabled={saving}
+                onClick={() => void guardar(() => restoreAiClassification(report.id))}
               >
                 <RotateCcw aria-hidden="true" /> Restaurar sugerencia
               </Button>

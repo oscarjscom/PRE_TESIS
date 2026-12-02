@@ -20,6 +20,12 @@ reportsRouter.patch(
   requireRole("administrador"),
   ReportsController.changeStatus,
 );
+reportsRouter.patch(
+  "/:id/classification",
+  requireAuth,
+  requireRole("administrador"),
+  ReportsController.changeClassification,
+);
 reportsRouter.post(
   "/:id/notes",
   requireAuth,

@@ -28,6 +28,8 @@ async function conUbicacion(data) {
 }
 
 const ESTADOS_VALIDOS = ["Recibido", "En proceso", "Resuelto", "Vencido"];
+const CATEGORIAS_VALIDAS = ["Bache", "Vereda", "Escalón", "Alumbrado", "Basura", "Fuga de agua", "Otro"];
+const URGENCIAS_VALIDAS = ["Alta", "Media", "Baja"];
 
 function errorDeValidacion(mensaje) {
   const err = new Error(mensaje);
@@ -76,22 +78,52 @@ function camposPermitidos(body) {
   };
 }
 
+// Convierte las filas de classification_correction en un solo campo `correccion` con la última
+// corrección, y solo si sigue vigente (el reporte todavía tiene esos valores y difieren de la
+// sugerencia original). Si el personal restauró la sugerencia, `correccion` es null. Nunca se
+// devuelve quién la hizo: GET /api/reports es público.
+function conCorreccion(reporte) {
+  if (!reporte) return reporte;
+  const { classification_correction: filas, ...resto } = reporte;
+  const ultima = [...(filas ?? [])].sort((a, b) => b.date.localeCompare(a.date))[0];
+  const vigente =
+    ultima &&
+    ultima.category === resto.category &&
+    ultima.urgency === resto.current_urgency &&
+    (ultima.category !== resto.ai_category || ultima.urgency !== resto.ai_urgency);
+  return { ...resto, correccion: vigente ? { date: ultima.date, note: ultima.note } : null };
+}
+
 export const ReportsService = {
-  list: async () => DuplicatesService.anotarVarios(await ReportModel.findAll()),
-  getById: async (id) => DuplicatesService.anotarUno(await ReportModel.findById(id)),
+  list: async () => DuplicatesService.anotarVarios((await ReportModel.findAll()).map(conCorreccion)),
+  getById: async (id) => DuplicatesService.anotarUno(conCorreccion(await ReportModel.findById(id))),
   create: async (body) => {
     const data = camposPermitidos(body);
     const photo_url = await subirFotoSiEsBase64(data.photo_url);
     const creado = await ReportModel.create(await conUbicacion({ ...data, photo_url }));
-    return DuplicatesService.anotarUno(creado);
+    return DuplicatesService.anotarUno(conCorreccion(creado));
   },
   changeStatus: async (id, status, performedById) => {
     if (!ESTADOS_VALIDOS.includes(status)) {
       throw errorDeValidacion(`status debe ser uno de: ${ESTADOS_VALIDOS.join(", ")}`);
     }
-    return ReportModel.updateStatus(id, status, performedById);
+    return conCorreccion(await ReportModel.updateStatus(id, status, performedById));
   },
-  addNote: (id, note, performedById) => ReportModel.addNote(id, note, performedById),
+  addNote: async (id, note, performedById) =>
+    conCorreccion(await ReportModel.addNote(id, note, performedById)),
+  changeClassification: async (id, body, performedById) => {
+    const category = typeof body.category === "string" ? body.category.trim() : "";
+    if (!CATEGORIAS_VALIDAS.includes(category)) {
+      throw errorDeValidacion(`category debe ser una de: ${CATEGORIAS_VALIDAS.join(", ")}`);
+    }
+    const urgency = typeof body.urgency === "string" ? body.urgency.trim() : "";
+    if (!URGENCIAS_VALIDAS.includes(urgency)) {
+      throw errorDeValidacion(`urgency debe ser una de: ${URGENCIAS_VALIDAS.join(", ")}`);
+    }
+    const note = textoOpcional(body.note, 200, "note")?.trim() || null;
+    const corregido = await ReportModel.corregirClasificacion(id, { category, urgency, note }, performedById);
+    return DuplicatesService.anotarUno(conCorreccion(corregido));
+  },
   marcarVisto: async (id, performedById) =>
-    DuplicatesService.anotarUno(await ReportModel.marcarVisto(id, performedById)),
+    DuplicatesService.anotarUno(conCorreccion(await ReportModel.marcarVisto(id, performedById))),
 };

@@ -2,7 +2,10 @@ import { supabase } from "../config/supabase.js";
 
 // status_event guarda cada cambio de estado y cada "avance" que el personal
 // municipal escribe sin necesariamente cambiar el estado (ver ReportsService.addNote).
-const CON_HISTORIAL = "*, status_event(id, status, note, date, performed_by_id)";
+// classification_correction se pide sin corrected_by_id: GET /api/reports es público y el
+// servicio solo expone la fecha y el motivo de la última corrección (ver conCorreccion).
+const CON_HISTORIAL =
+  "*, status_event(id, status, note, date, performed_by_id), classification_correction(id, category, urgency, note, date)";
 
 function ordenarPorFecha(query) {
   return query.order("date", { ascending: true, referencedTable: "status_event" });
@@ -80,6 +83,35 @@ export const ReportModel = {
         .eq("id", id);
       if (updateError) throw updateError;
     }
+    return this.findById(id);
+  },
+
+  /**
+   * Guarda la categoría y urgencia que el personal fijó y deja el registro en
+   * classification_correction (quién, cuándo y el motivo). Las columnas ai_* no se tocan:
+   * son la sugerencia original y sirven para "Restaurar sugerencia".
+   */
+  async corregirClasificacion(id, { category, urgency, note }, performedById) {
+    const { data: actual, error: findError } = await supabase
+      .from("report")
+      .select("id")
+      .eq("id", id)
+      .maybeSingle();
+    if (findError) throw findError;
+    if (!actual) return null;
+    const { error: updateError } = await supabase
+      .from("report")
+      .update({ category, current_urgency: urgency })
+      .eq("id", id);
+    if (updateError) throw updateError;
+    const { error: correctionError } = await supabase.from("classification_correction").insert({
+      report_id: id,
+      corrected_by_id: performedById ?? null,
+      category,
+      urgency,
+      note: note ?? null,
+    });
+    if (correctionError) throw correctionError;
     return this.findById(id);
   },
 

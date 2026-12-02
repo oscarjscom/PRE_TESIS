@@ -95,6 +95,8 @@ export interface Report {
   aiCategory?: ReportCategory;
   aiUrgency?: ReportUrgency;
   correction?: Correction | undefined;
+  /** Cuándo vio el personal el expediente por primera vez, con el mismo formato que las demás fechas. */
+  vistoAt?: string;
   history?: StatusEvent[];
   /** Notas de avance del personal municipal, más reciente primero. */
   avances?: Avance[];

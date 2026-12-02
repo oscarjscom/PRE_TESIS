@@ -74,6 +74,13 @@ const statusCopy: Record<ReportStatus, { title: string; icono: LucideIcon; body:
   },
 };
 
+const COPY_VISTO = {
+  title: "La municipalidad vio tu reporte",
+  icono: Eye,
+  body: (r: Report) =>
+    `El personal municipal ya abrió tu reporte de ${problemLabel[r.category]} en ${r.address} y lo está revisando.`,
+};
+
 const ICONO_AVISO: Record<TipoAvisoFixMyCity, LucideIcon> = {
   mantenimiento: Wrench,
   novedad: Megaphone,
@@ -83,6 +90,8 @@ const ICONO_AVISO: Record<TipoAvisoFixMyCity, LucideIcon> = {
 interface Notice {
   key: string;
   report: Report;
+  /** Aviso "La municipalidad vio tu reporte": no es un cambio de estado. */
+  visto?: boolean;
   status: ReportStatus;
   date: string;
   time: Date | null;
@@ -126,8 +135,8 @@ export function NotificacionesView() {
   );
 
   const notices = useMemo<Notice[]>(() => {
-    const list = own.flatMap((report) =>
-      (report.history ?? []).map((h, i) => ({
+    const list: Notice[] = own.flatMap((report) => [
+      ...(report.history ?? []).map((h, i) => ({
         key: `${report.id}-${i}`,
         report,
         status: h.status,
@@ -135,7 +144,19 @@ export function NotificacionesView() {
         time: parseStamp(h.date),
         note: h.note,
       })),
-    );
+      ...(report.vistoAt
+        ? [
+            {
+              key: `${report.id}-visto`,
+              report,
+              visto: true,
+              status: report.status,
+              date: report.vistoAt,
+              time: parseStamp(report.vistoAt),
+            },
+          ]
+        : []),
+    ]);
     return list.sort((a, b) => (b.time?.getTime() ?? 0) - (a.time?.getTime() ?? 0));
   }, [own]);
 
@@ -247,7 +268,7 @@ export function NotificacionesView() {
                       </h2>
                       <ul className="space-y-2.5">
                         {items.map((n) => {
-                          const copy = statusCopy[n.status];
+                          const copy = n.visto ? COPY_VISTO : statusCopy[n.status];
                           const isUnread = unread.has(n.key);
                           const Categoria = CATEGORIAS[n.report.category].icon;
                           return (
@@ -265,7 +286,7 @@ export function NotificacionesView() {
                                 <span className="relative shrink-0">
                                   <span
                                     className="grid size-11 place-items-center rounded-xl text-[#1c1a17]"
-                                    style={{ background: COLOR_ESTADO[n.status] }}
+                                    style={{ background: n.visto ? "#cfc9bd" : COLOR_ESTADO[n.status] }}
                                   >
                                     <copy.icono aria-hidden="true" className="size-5" strokeWidth={2.2} />
                                   </span>
@@ -285,7 +306,7 @@ export function NotificacionesView() {
                                   <span className="mt-1 block text-sm leading-relaxed text-white/70">
                                     {copy.body(n.report)}
                                   </span>
-                                  {n.note && n.status !== "Vencido" && (
+                                  {!n.visto && n.note && n.status !== "Vencido" && (
                                     <span className="mt-1 block text-sm text-white/70">Nota: {n.note}.</span>
                                   )}
                                   <span className="mt-2 block font-mono text-xs text-white/45">

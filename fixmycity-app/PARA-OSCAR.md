@@ -9,7 +9,7 @@ Ya puedes conectar en el front el aviso "visto" que faltaba en `web/components/a
 - Cada reporte trae un campo nuevo: **`visto_at`** (`null` hasta que se marca, luego una fecha). Viene en `GET /api/reports` y `GET /api/reports/:id` igual que cualquier otro campo, no hace falta pedir nada aparte.
 - Ruta nueva: **`PATCH /api/reports/:id/visto`** — requiere token de `administrador`, sin body. Marca `visto_at` **solo la primera vez** que se llama (si ya tenía fecha, no la cambia). Documentada en `README.md` sección 6.
 
-## Qué falta del lado del front
+## Qué faltaba del lado del front — **HECHO el 1-dic-2026** (`PanelExpediente.tsx`, `NotificacionesView` web y celular, `avisos.ts`)
 
 1. Llamar ese `PATCH` **una vez** cuando el personal abre el expediente (`PanelExpediente.tsx`) — no hace falta esperar respuesta para seguir mostrando el panel, es "fire and forget".
 2. En `NotificacionesView` (web y app), agregar el aviso "visto" a partir de `report.visto_at` — a diferencia de "Recibido/En proceso/Resuelto/Vencido", este **no sale del historial** (`report.history`/`status_event`), porque abrir el expediente no es un cambio de estado.

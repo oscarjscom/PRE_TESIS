@@ -99,6 +99,11 @@ export interface ApiReport {
   distrito_detectado?: string | null;
   verificacion_ubicacion?: VerificacionUbicacion;
   created_at: string;
+  /** Cuándo abrió el expediente el personal por primera vez (null = todavía no). */
+  visto_at?: string | null;
+  visto_by_id?: string | null;
+  /** Última corrección de clasificación vigente (null = se mantiene la sugerencia original). */
+  correccion?: { date: string; note: string | null } | null;
   status_event?: ApiStatusEvent[];
   posibles_duplicados?: ApiPosibleDuplicado[];
 }
@@ -252,6 +257,22 @@ export const api = {
     request<ApiReport>(`/api/reports/${encodeURIComponent(id)}/status`, {
       method: "PATCH",
       body: { status },
+      token,
+    }),
+
+  /** Marca el expediente como visto por el personal (solo la primera vez; solo administradores). */
+  markReportSeen: (id: string, token: string) =>
+    request<ApiReport>(`/api/reports/${encodeURIComponent(id)}/visto`, { method: "PATCH", token }),
+
+  /** Guarda la categoría y urgencia fijadas por el personal (solo administradores). */
+  correctClassification: (
+    id: string,
+    body: { category: string; urgency: string; note?: string },
+    token: string,
+  ) =>
+    request<ApiReport>(`/api/reports/${encodeURIComponent(id)}/classification`, {
+      method: "PATCH",
+      body,
       token,
     }),
 
