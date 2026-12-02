@@ -31,6 +31,7 @@ export const ReportsController = {
   async changeStatus(req, res, next) {
     try {
       const report = await ReportsService.changeStatus(req.params.id, req.body.status, req.user.sub);
+      if (!report) return res.status(404).json({ message: "Reporte no encontrado" });
       res.json(report);
     } catch (err) {
       next(err);

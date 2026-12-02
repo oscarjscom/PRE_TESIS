@@ -27,15 +27,70 @@ async function conUbicacion(data) {
   };
 }
 
+const ESTADOS_VALIDOS = ["Recibido", "En proceso", "Resuelto", "Vencido"];
+
+function errorDeValidacion(mensaje) {
+  const err = new Error(mensaje);
+  err.status = 400;
+  return err;
+}
+
+const textoOpcional = (valor, max, campo) => {
+  if (valor === undefined || valor === null) return undefined;
+  if (typeof valor !== "string") throw errorDeValidacion(`${campo} debe ser texto`);
+  if (valor.length > max) throw errorDeValidacion(`${campo} no puede superar los ${max} caracteres`);
+  return valor;
+};
+
+// Solo se copian los campos que un vecino puede mandar. Antes se hacía
+// `...req.body`, y así un vecino podía fijar status, folio, created_at o visto_at.
+function camposPermitidos(body) {
+  const category = textoOpcional(body.category, 50, "category")?.trim();
+  const address = textoOpcional(body.address, 300, "address")?.trim();
+  if (!category) throw errorDeValidacion("category es obligatoria");
+  if (!body.zone_id) throw errorDeValidacion("zone_id es obligatoria");
+  if (!address) throw errorDeValidacion("address es obligatoria");
+
+  const lat = body.lat ?? undefined;
+  const lng = body.lng ?? undefined;
+  if (lat !== undefined && (typeof lat !== "number" || !(lat >= -90 && lat <= 90))) {
+    throw errorDeValidacion("lat debe ser un número entre -90 y 90");
+  }
+  if (lng !== undefined && (typeof lng !== "number" || !(lng >= -180 && lng <= 180))) {
+    throw errorDeValidacion("lng debe ser un número entre -180 y 180");
+  }
+
+  return {
+    category,
+    zone_id: body.zone_id,
+    address,
+    description: textoOpcional(body.description, 2000, "description"),
+    lat,
+    lng,
+    photo_url: textoOpcional(body.photo_url, 10 * 1024 * 1024, "photo_url"),
+    ai_category: textoOpcional(body.ai_category, 50, "ai_category"),
+    ai_urgency: textoOpcional(body.ai_urgency, 20, "ai_urgency"),
+    current_urgency: textoOpcional(body.current_urgency, 20, "current_urgency"),
+    reasoning: textoOpcional(body.reasoning, 1000, "reasoning"),
+    reporter_id: body.reporter_id,
+  };
+}
+
 export const ReportsService = {
   list: async () => DuplicatesService.anotarVarios(await ReportModel.findAll()),
   getById: async (id) => DuplicatesService.anotarUno(await ReportModel.findById(id)),
-  create: async (data) => {
+  create: async (body) => {
+    const data = camposPermitidos(body);
     const photo_url = await subirFotoSiEsBase64(data.photo_url);
     const creado = await ReportModel.create(await conUbicacion({ ...data, photo_url }));
     return DuplicatesService.anotarUno(creado);
   },
-  changeStatus: (id, status, performedById) => ReportModel.updateStatus(id, status, performedById),
+  changeStatus: async (id, status, performedById) => {
+    if (!ESTADOS_VALIDOS.includes(status)) {
+      throw errorDeValidacion(`status debe ser uno de: ${ESTADOS_VALIDOS.join(", ")}`);
+    }
+    return ReportModel.updateStatus(id, status, performedById);
+  },
   addNote: (id, note, performedById) => ReportModel.addNote(id, note, performedById),
   marcarVisto: async (id, performedById) =>
     DuplicatesService.anotarUno(await ReportModel.marcarVisto(id, performedById)),

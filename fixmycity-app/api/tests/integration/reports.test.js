@@ -81,9 +81,41 @@ describe("POST /api/reports", () => {
   });
 
   it("si la geocodificación falla: queda sin_verificar", async () => {
-    const res = await crearReporte({ lat: -99, lng: -77.03 });
+    const res = await crearReporte({ lat: -12.02, lng: 123.456 });
     expect(res.status).toBe(201);
     expect(res.body.verificacion_ubicacion).toBe("sin_verificar");
+  });
+});
+
+describe("POST /api/reports: validación y campos permitidos", () => {
+  it("ignora status, folio y visto_at que mande el vecino", async () => {
+    const res = await crearReporte({
+      status: "Resuelto",
+      folio: "EXP-FALSO",
+      visto_at: "2020-01-01T00:00:00Z",
+      created_at: "2020-01-01T00:00:00Z",
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.status).toBe("Recibido");
+    expect(res.body.folio).not.toBe("EXP-FALSO");
+    expect(res.body.visto_at).toBeNull();
+    expect(res.body.created_at).not.toMatch(/^2020/);
+  });
+
+  it("rechaza coordenadas fuera de rango", async () => {
+    const res = await crearReporte({ lat: 200, lng: -76.9 });
+    expect(res.status).toBe(400);
+  });
+
+  it("rechaza una descripción de más de 2000 caracteres", async () => {
+    const res = await crearReporte({ description: "a".repeat(2001) });
+    expect(res.status).toBe(400);
+  });
+
+  it("rechaza una zona que no existe sin filtrar mensajes internos de la base", async () => {
+    const res = await crearReporte({ zone_id: "00000000-0000-0000-0000-000000000000" });
+    expect(res.status).toBe(400);
+    expect(res.body.message).not.toMatch(/violates|foreign key|constraint/i);
   });
 });
 
@@ -127,6 +159,25 @@ describe("PATCH /api/reports/:id/status", () => {
     expect(res.body.status).toBe("En proceso");
     const eventos = res.body.status_event ?? [];
     expect(eventos.some((e) => e.status === "En proceso" && e.note === null)).toBe(true);
+  });
+});
+
+describe("PATCH /api/reports/:id/status: validación", () => {
+  it("rechaza un estado que no existe", async () => {
+    const creado = await crearReporte();
+    const res = await request(app)
+      .patch(`/api/reports/${creado.body.id}/status`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ status: "Inventado" });
+    expect(res.status).toBe(400);
+  });
+
+  it("responde 404 si el reporte no existe", async () => {
+    const res = await request(app)
+      .patch("/api/reports/00000000-0000-0000-0000-000000000000/status")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ status: "En proceso" });
+    expect(res.status).toBe(404);
   });
 });
 

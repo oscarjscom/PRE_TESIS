@@ -34,11 +34,12 @@ vi.mock("../../src/services/reniec.service.js", () => ({
   }),
 }));
 
-// lat < -12.05 simula un punto fuera de Ate (ej. San Isidro); lat === -99
-// simula que el servicio de geocodificación falló (sin verificar).
+// lat < -12.05 simula un punto fuera de Ate (ej. San Isidro); lng === 123.456
+// simula que el servicio de geocodificación falló (sin verificar). Antes se usaba
+// lat === -99, pero la API ya rechaza latitudes fuera de -90..90.
 vi.mock("../../src/services/geocoding.service.js", () => ({
-  distritoDesdeCoordenadas: vi.fn(async (lat) => {
-    if (lat === -99) return null;
+  distritoDesdeCoordenadas: vi.fn(async (lat, lng) => {
+    if (lng === 123.456) return null;
     if (lat < -12.05) return { distrito: "San Isidro", provincia: "Lima", departamento: "Lima" };
     return { distrito: "Ate", provincia: "Lima", departamento: "Lima" };
   }),

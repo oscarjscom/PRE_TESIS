@@ -41,8 +41,9 @@ export const ReportModel = {
       .update({ status })
       .eq("id", id)
       .select()
-      .single();
+      .maybeSingle();
     if (error) throw error;
+    if (!data) return null;
     const { error: eventError } = await supabase
       .from("status_event")
       .insert({ report_id: id, status, performed_by_id: performedById ?? null });
