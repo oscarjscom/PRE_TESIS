@@ -14,6 +14,7 @@
 </head>
 <body>
 <h1>FixMyCity — Modelo entidad-relación</h1>
+<p style="font-size:13px;color:#555;margin:0 0 4px">Actualizado el 2-dic-2026 desde las migraciones de <code>api/supabase/migrations</code> (12 tablas). <code>SETTINGS</code> (una sola fila) y <code>AVISO</code> no se relacionan con otras tablas.</p>
 <div class="legend">
   <div class="legend-item"><span class="swatch" style="background:#5B4FE8"></span> Quién (usuario)</div>
   <div class="legend-item"><span class="swatch" style="background:#0F9E73"></span> Geografía (distrito/zona)</div>
@@ -29,6 +30,8 @@ const source = `erDiagram
   USER ||--o{ REPORT : reporta
   USER ||--o{ CLASSIFICATION_CORRECTION : corrige
   USER ||--o{ STATUS_EVENT : actualiza
+  USER ||--o{ REFRESH_TOKEN : sesiones
+  USER ||--o{ PASSWORD_RESET_TOKEN : recuperacion
   DISTRICT ||--o{ ZONE : contiene
   ZONE ||--o{ REPORT : ubica
   REPORT ||--o{ REPORT_CRITERION : tiene
@@ -44,6 +47,14 @@ const source = `erDiagram
     string password_hash
     string role
     timestamp created_at
+    string dni_hash
+    string identidad_verificada
+    string nombre_reniec
+    timestamp verificado_at
+    string cargo
+    boolean activo
+    timestamp desactivado_at
+    uuid desactivado_by_id FK
   }
   DISTRICT {
     uuid id PK
@@ -71,6 +82,20 @@ const source = `erDiagram
     string reasoning
     uuid reporter_id FK
     timestamp created_at
+    string distrito_detectado
+    string verificacion_ubicacion
+    timestamp visto_at
+    uuid visto_by_id FK
+    string entidad_responsable
+    timestamp derivado_at
+    uuid derivado_by_id FK
+    string nota_derivacion
+    json lugares_cercanos
+    boolean urgencia_subida
+    timestamp descartado_at
+    uuid descartado_by_id FK
+    string motivo_descarte
+    string nota_descarte
   }
   URGENCY_CRITERION {
     string key PK
@@ -78,8 +103,8 @@ const source = `erDiagram
     string hint
   }
   REPORT_CRITERION {
-    uuid report_id FK
-    string criterion_key FK
+    uuid report_id PK, FK
+    string criterion_key PK, FK
   }
   STATUS_EVENT {
     uuid id PK
@@ -97,6 +122,45 @@ const source = `erDiagram
     string urgency
     string note
     timestamp date
+  }
+  REFRESH_TOKEN {
+    uuid id PK
+    uuid user_id FK
+    string token_hash
+    timestamp expires_at
+    timestamp revoked_at
+    timestamp created_at
+  }
+  PASSWORD_RESET_TOKEN {
+    uuid id PK
+    uuid user_id FK
+    string token_hash
+    timestamp expires_at
+    timestamp used_at
+    timestamp created_at
+  }
+  SETTINGS {
+    uuid id PK
+    boolean ai_classify
+    boolean ai_priority
+    boolean ai_entity
+    boolean ai_duplicates
+    int ai_threshold
+    json deadlines
+    int duplicate_radius_m
+    boolean alert_urgent
+    boolean alert_overdue
+    boolean alert_weekly
+    timestamp updated_at
+    timestamp ultimo_aviso_vencidos_at
+    timestamp ultimo_resumen_semanal_at
+  }
+  AVISO {
+    uuid id PK
+    string tipo
+    string titulo
+    string mensaje
+    timestamp created_at
   }`;
 
 const { svg } = await mermaid.render('erd-svg', source);

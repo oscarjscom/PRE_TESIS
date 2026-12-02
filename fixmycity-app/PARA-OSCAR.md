@@ -34,7 +34,9 @@ curl.exe -s -o NUL -w "%{http_code}" -X POST https://fixmycity-api.vercel.app/ap
 | **CI en GitHub** | En cada push corre las pruebas de la API y la compilación de la web; además un ping cada 3 días evita que Supabase se pause. | `.github/workflows/` |
 | **Colección Bruno** | Requests de todas las rutas nuevas, más Settings y Avisos. | `api/tests/bruno/` |
 
-Pruebas de la API: **189** (`npm test` dentro de `api/`).
+Pruebas de la API: **201** (`npm test` dentro de `api/`).
+
+Además, tras una revisión completa de la API: ahora **cada cliente cuenta aparte en los límites de uso** (antes, detrás de Vercel, todos compartían los 20 inicios de sesión cada 15 minutos) y **un error de programación ya no muestra su mensaje** al cliente (responde `500 Error interno del servidor`). Los flujos están dibujados en [`README.md`](README.md), sección 11.
 
 ## 3. Lo que te toca en el front (en orden de importancia)
 
@@ -63,10 +65,10 @@ Pruebas de la API: **189** (`npm test` dentro de `api/`).
 |---|---|
 | `20261201000000_derivacion_y_lugares.sql` | Aplicada en producción |
 | `20261201020000_clasificador_y_descarte.sql` | Aplicada en producción |
-| `20261202000000_alertas_por_correo.sql` | **Pendiente: la ejecuta Rony** en el SQL Editor (es idempotente) |
-| `20261202010000_cuentas_activas.sql` | **Pendiente: la ejecuta Rony** en el SQL Editor (es idempotente) |
+| `20261202000000_alertas_por_correo.sql` | Aplicada en producción |
+| `20261202010000_cuentas_activas.sql` | Aplicada en producción |
 
-Para los avisos por correo hace falta además `BREVO_API_KEY` y `EMAIL_FROM` en Vercel (ya los usa el correo de recuperación de contraseña) y, opcionalmente, `ALERTAS_DESTINATARIOS` con los correos del personal. Sin destinatarios reales, no sale ningún correo.
+Las 9 migraciones están aplicadas, así que no te toca nada en la base. Para los avisos por correo hace falta además `BREVO_API_KEY` y `EMAIL_FROM` en Vercel (ya los usa el correo de recuperación de contraseña) y, opcionalmente, `ALERTAS_DESTINATARIOS` con los correos del personal. Sin destinatarios reales, no sale ningún correo. La lista completa de variables está en [`VERCEL-VARIABLES.md`](VERCEL-VARIABLES.md).
 
 ## 6. Dónde está cada cosa
 

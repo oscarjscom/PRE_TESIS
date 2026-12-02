@@ -7,57 +7,66 @@ Este documento está pensado para que cualquiera del equipo (especialmente quien
 ## 1. Arquitectura general
 
 ```
-Next.js (web)  --HTTP-->  Express API (api)  --service_role-->  Supabase (Postgres)
-   puerto 3000                puerto 4000
+Next.js (web)  --HTTP + JWT-->  Express API (api)  --service_role-->  Supabase (Postgres + Storage)
+ Vercel · PWA                    Vercel (funciones)                          │
+                                       │                                      └─ fotos de los reportes (bucket público report-photos)
+                                       ├─ Decolecta (RENIEC): verifica el DNI
+                                       ├─ OpenStreetMap: Nominatim (distrito por GPS) y Overpass (lugares cercanos)
+                                       └─ Brevo: correos (recuperar contraseña y avisos al personal)
 ```
 
-- El **frontend nunca habla directo con Supabase**. Todo pasa por la API.
-- La API usa la `service_role` key de Supabase, que ignora Row Level Security — por eso el frontend jamás debe tener esa clave.
-- Autenticación propia (no Supabase Auth): login con email/password, la API devuelve un JWT firmado con nuestro propio `JWT_SECRET`.
+- Estilo: **cliente-servidor en 3 capas** (Next.js, API REST en Express y Supabase/PostgreSQL). El **frontend nunca habla directo con Supabase**: todo pasa por la API.
+- La API usa la `service_role` key de Supabase, que ignora Row Level Security (RLS está activo en todas las tablas, sin políticas) — por eso el frontend jamás debe tener esa clave.
+- Autenticación propia (no Supabase Auth): login con email/password, la API devuelve un JWT firmado con nuestro propio `JWT_SECRET` y un refresh token que se rota en cada uso.
+- La API es **sin estado** (corre como funciones de Vercel, sin proceso permanente ni tareas programadas): por eso los avisos por correo y el "Vencido" automático se revisan al leer los reportes (ver sección 11).
+- Servicios externos (todos **opcionales o degradables**: si fallan, el reporte se crea igual): RENIEC (el DNI queda "pendiente"), Nominatim y Overpass (el reporte queda "sin verificar" y sin lugares cercanos) y Brevo (no sale el correo, solo queda un aviso en el log).
+- Patrones: API en capas (rutas → controladores → servicios → modelos), middlewares encadenados (JWT y rol, límites de uso, errores) y, en el front, Context/Provider con hooks propios. El mapa de lo que ocurre en cada petición está en la **sección 11**.
 
 ## 2. Estructura de carpetas
 
 ```
-fixmycity-app/
-├── web/                        Frontend — Next.js (App Router)
-│   ├── app/
-│   │   ├── page.tsx             /
-│   │   ├── login/page.tsx       /login
-│   │   ├── ciudadano/page.tsx   /ciudadano (reportar; role=usuario)
-│   │   ├── mis-reportes/, mapa/, notificaciones/, perfil/, reporte/[id]/   vistas del vecino
-│   │   ├── movil/               copia de las vistas del vecino para la app instalada (PWA)
-│   │   ├── municipalidad/       /municipalidad: bandeja (role=administrador)
-│   │   ├── mapa-municipal/      /mapa-municipal
-│   │   ├── cola-prioridad/      /cola-prioridad
-│   │   ├── analiticas/          /analiticas
-│   │   ├── avisos-vecinos/      /avisos-vecinos (publicar avisos de FixMyCity)
-│   │   └── configuracion/       /configuracion (ajustes del panel y cargo)
-│   ├── components/views/        una vista por pantalla (MunicipalidadView, ColaPrioridadView…)
-│   ├── lib/                     api.ts (llamadas a la API), auth.tsx, reports-store.tsx
-│   ├── .env.example
-│   └── Dockerfile
-│
-├── api/                        Backend — Node + Express
-│   ├── src/
-│   │   ├── routes/              define endpoints, delega al controller
-│   │   ├── controllers/         recibe request/response, valida entrada, llama al service
-│   │   ├── services/            lógica de negocio (no sabe de HTTP)
-│   │   ├── models/               acceso a datos (consultas a Supabase)
-│   │   ├── middlewares/          auth.middleware.js (JWT + rol), error.middleware.js
-│   │   ├── config/               env.js, supabase.js, cors.js
-│   │   └── app.js / server.js
-│   ├── tests/
-│   │   ├── bruno/                colección de Bruno (abrir con la app, o `npx @usebruno/cli run`)
-│   │   └── VERIFICACION.md       guía paso a paso: URL → qué debe salir
-│   ├── .env.example
-│   └── Dockerfile
-│
-├── db/                          Solo referencia/documentación — no se ejecuta localmente
-│   ├── schema.sql                CREATE TABLE + RLS, fuente real para pegar en Supabase SQL Editor
-│   └── er-diagram.html           diagrama entidad-relación (abrir en cualquier navegador)
-│
-├── docker-compose.yml
-└── .gitignore                    ignora node_modules/, .env, .next/, dist/
+PRE_TESIS/
+├── .github/workflows/          ci.yml (pruebas de la API y compilación de la web en cada push) y keepalive.yml (mantiene activo Supabase)
+├── PROYECTO.md · README.md     plan del curso y portada del repositorio
+└── fixmycity-app/
+    ├── web/                    Frontend — Next.js (App Router), PWA
+    │   ├── app/                páginas: /, /login, /ciudadano, /mis-reportes, /mapa, /notificaciones, /perfil, /reporte/[id],
+    │   │                       /movil/* (copia para la app instalada), y el panel municipal: /municipalidad, /mapa-municipal,
+    │   │                       /cola-prioridad, /analiticas, /avisos-vecinos, /configuracion
+    │   ├── components/         vistas (views/), panel del expediente, avisos, mapas…
+    │   ├── lib/                api.ts (llamadas a la API), auth.tsx, reports-store.tsx
+    │   └── Dockerfile
+    │
+    ├── api/                    Backend — Node + Express
+    │   ├── src/
+    │   │   ├── routes/         define endpoints (auth, reports, users, settings, avisos, zones) y delega al controller
+    │   │   ├── controllers/    recibe request/response, valida la entrada, llama al service
+    │   │   ├── services/       lógica de negocio (no sabe de HTTP): reports, classifier, overdue, alerts, nearby-places,
+    │   │   │                   vision, duplicates, auth, users, settings, avisos, email, reniec, geocoding, photo-storage
+    │   │   ├── models/         acceso a datos (consultas a Supabase)
+    │   │   ├── middlewares/    auth (JWT + rol + cuenta activa), rate-limit, error
+    │   │   ├── config/         env.js, supabase.js, cors.js
+    │   │   ├── scripts/        backfill-photos, probar-avisos, generar-schema
+    │   │   └── app.js / server.js
+    │   ├── supabase/
+    │   │   └── migrations/     el esquema de la base, una migración por cambio (la fuente de verdad)
+    │   ├── tests/
+    │   │   ├── integration/    pruebas automáticas (Vitest + Supertest) — `npm test`
+    │   │   ├── bruno/          colección de Bruno para probar a mano
+    │   │   └── VERIFICACION.md guía paso a paso: URL → qué debe salir
+    │   └── Dockerfile
+    │
+    ├── db/
+    │   ├── schema.sql          GENERADO: todas las migraciones juntas (`npm run schema:generar` dentro de api/)
+    │   └── er-diagram.html     diagrama entidad-relación de las 12 tablas (abrir en el navegador)
+    │
+    ├── docs/                   recorrido animado de la app
+    ├── README.md               este archivo
+    ├── PARA-OSCAR.md           lo que se añadió al backend y lo que toca conectar en el front
+    ├── VERCEL-VARIABLES.md     qué variables poner en Vercel y cómo comprobarlas
+    ├── IDEAS-PENDIENTES.md     ideas, decisiones y su estado
+    ├── OPCIONES-IA.md          opciones para decidir el uso de la IA
+    └── docker-compose.yml
 ```
 
 ## 3. Variables de entorno — quién necesita qué
@@ -83,6 +92,7 @@ JWT_SECRET=<cadena random larga>
 JWT_EXPIRES_IN=7d
 CORS_ORIGIN=http://localhost:3000
 REFRESH_TOKEN_EXPIRES_IN_DAYS=30
+TRUST_PROXY=1                                 # 1 detrás de Vercel (cada cliente cuenta aparte en los límites); 0 si la API está expuesta sin proxy
 
 # Verificación de DNI (RENIEC vía Decolecta) y filtro de distrito
 DECOLECTA_API_KEY=<token de decolecta.com>   # sin esto el DNI queda "pendiente" (modo degradado)
@@ -142,33 +152,21 @@ docker compose up --build
 ### Después de traer cambios nuevos (`git pull`)
 Lista de verificación cuando alguien agregó tablas o variables:
 
-1. **SQL en tu Supabase.** `db/schema.sql` es acumulativo: lo nuevo está al final. Pega en el **SQL Editor de tu proyecto** lo que aún no hayas ejecutado. La última migración (refresh tokens y recuperación de contraseña) es:
-   ```sql
-   create table refresh_token (
-     id uuid primary key default uuid_generate_v4(),
-     user_id uuid not null references "user"(id),
-     token_hash text not null unique,
-     expires_at timestamptz not null,
-     revoked_at timestamptz,
-     created_at timestamptz not null default now()
-   );
-   alter table refresh_token enable row level security;
+1. **SQL en tu Supabase.** La fuente de verdad del esquema son las **migraciones** de `api/supabase/migrations/` (el stack local de pruebas las aplica solo). Para una base que ya existe, pega en el **SQL Editor** solo las que falten, **en orden**; todas las posteriores al esquema inicial son idempotentes (`if not exists`), así que repetirlas no da error. Para una base nueva basta pegar `db/schema.sql`, que es la suma de todas.
 
-   create table password_reset_token (
-     id uuid primary key default uuid_generate_v4(),
-     user_id uuid not null references "user"(id),
-     token_hash text not null unique,
-     expires_at timestamptz not null,
-     used_at timestamptz,
-     created_at timestamptz not null default now()
-   );
-   alter table password_reset_token enable row level security;
-   ```
-   **Sin estas dos tablas el login falla** (ahora guarda ahí el refresh token). Si ya las creaste, `create table` dará error "already exists": no pasa nada, no las repitas.
-1b. **Migración de derivación y lugares cercanos (1-dic-2026).** Ejecuta en el SQL Editor el archivo `api/supabase/migrations/20261201000000_derivacion_y_lugares.sql` (agrega a `report` las columnas `entidad_responsable`, `derivado_at`, `derivado_by_id`, `nota_derivacion`, `lugares_cercanos` y `urgencia_subida`). **Hazlo antes de desplegar la API nueva.** Si se olvida, los reportes se siguen creando (la API reintenta sin las columnas nuevas) pero `PATCH /api/reports/:id/entidad` falla y no se guardan los lugares cercanos.
-1c. **Migración del clasificador y el descarte (1-dic-2026).** Ejecuta en el SQL Editor `api/supabase/migrations/20261201020000_clasificador_y_descarte.sql` (carga los 4 criterios de urgencia en `urgency_criterion` y agrega a `report` las columnas `descartado_at`, `descartado_by_id`, `motivo_descarte` y `nota_descarte`). Es idempotente, **hazlo antes de desplegar la API nueva** y, si ya la corriste, repetirla no da error. Sin las columnas, las rutas de descarte fallan; sin los criterios, el reporte se crea igual pero no se guardan.
-1d. **Migración de los avisos por correo (2-dic-2026).** Ejecuta `api/supabase/migrations/20261202000000_alertas_por_correo.sql` (agrega a `settings` las columnas `ultimo_aviso_vencidos_at` y `ultimo_resumen_semanal_at`). Es idempotente. Sin ella, los resúmenes no se envían (queda un aviso en el log) y todo lo demás funciona igual.
-1e. **Migración de cuentas activas (2-dic-2026).** Ejecuta `api/supabase/migrations/20261202010000_cuentas_activas.sql` (agrega a `user` las columnas `activo`, `desactivado_at` y `desactivado_by_id`). Es idempotente. Sin ella todas las cuentas se toman como activas y `PATCH /api/users/:id/estado` falla.
+   | Migración | Qué agrega | Sin ella |
+   |---|---|---|
+   | `20261113000000_schema.sql` | Esquema inicial: usuarios, zonas, reportes, historial, correcciones, refresh tokens y recuperación de contraseña | La API no funciona |
+   | `20261120120000_cargo_y_settings.sql` | `user.cargo` y la tabla `settings` (Configuración del panel) | Configuración y cargo fallan |
+   | `20261120130000_avisos.sql` | Tabla `aviso` (avisos de FixMyCity) | Los avisos fallan |
+   | `20261125000000_visto_at.sql`, `20261125010000_visto_by_id.sql` | Quién del personal vio el reporte y cuándo | El aviso "La municipalidad vio tu reporte" falla |
+   | `20261201000000_derivacion_y_lugares.sql` | Derivación a entidad, lugares cercanos y urgencia subida | La derivación falla; los reportes se crean igual |
+   | `20261201020000_clasificador_y_descarte.sql` | Los 4 criterios de urgencia y las columnas de descarte | El descarte falla; los criterios no se guardan |
+   | `20261202000000_alertas_por_correo.sql` | `settings.ultimo_aviso_vencidos_at` y `ultimo_resumen_semanal_at` | No se envían los resúmenes por correo (queda un aviso en el log) |
+   | `20261202010000_cuentas_activas.sql` | `user.activo`, `desactivado_at` y `desactivado_by_id` | Todas las cuentas cuentan como activas; desactivar falla |
+
+   Estado en la base de producción (comprobado el 2-dic-2026): **las 9 están aplicadas**. Para saber si una columna existe sin abrir el panel de Supabase, una lectura de `GET /api/reports` muestra las columnas de `report`.
+   Cuando agregues una migración nueva, corre `npm run schema:generar` dentro de `api/` para actualizar `db/schema.sql`; una prueba (`schema.test.js`) y el CI fallan si se te olvida.
 2. **Variables nuevas** en `api/.env`: compara con `api/.env.example` y agrega las que falten (`REFRESH_TOKEN_EXPIRES_IN_DAYS`, `FRONTEND_URL`, `EMAIL_FROM`, `BREVO_API_KEY`, etc.).
 3. **Dependencias:** `npm install` en `api/` y en `web/` (la API ahora usa `nodemailer`).
 4. **Si usas Docker**, reconstruye: `docker compose up -d --build`. Si solo cambias el `.env`, basta `docker compose up -d --force-recreate api`.
@@ -176,7 +174,19 @@ Lista de verificación cuando alguien agregó tablas o variables:
 
 ## 5. Modelo de datos
 
-Ver [`db/er-diagram.html`](db/er-diagram.html) (ábrelo en el navegador) y [`db/schema.sql`](db/schema.sql) (fuente real de las tablas). Resumen de entidades: `user` (role: `usuario` | `administrador`), `district`, `zone`, `report`, `urgency_criterion`, `report_criterion`, `status_event`, `classification_correction`, `refresh_token` (sesiones renovables, solo guarda el hash), `password_reset_token` (enlaces de recuperación, solo guarda el hash), `settings` (una sola fila, los ajustes del panel municipal) y `aviso` (avisos generales de FixMyCity: mantenimientos, novedades).
+Ver [`db/er-diagram.html`](db/er-diagram.html) (ábrelo en el navegador) y [`db/schema.sql`](db/schema.sql) (todas las migraciones juntas). Son **12 tablas**:
+
+| Tabla | Para qué sirve |
+|---|---|
+| `user` | Cuentas (`role`: `usuario` o `administrador`), DNI solo como hash, `identidad_verificada`, `cargo`, `activo` |
+| `district`, `zone` | Distrito (Ate) y sus 5 zonas |
+| `report` | El reporte: categoría, urgencia (`ai_*` = sugerencia original, `current_urgency` = la vigente), ubicación y su verificación, foto, estado, visto, derivación, lugares cercanos y descarte |
+| `urgency_criterion`, `report_criterion` | Los 4 criterios de urgencia y cuáles cumple cada reporte |
+| `status_event` | Historial: cada cambio de estado y cada nota de avance (lo ve el vecino) |
+| `classification_correction` | Cada corrección de categoría o urgencia que hace el personal (quién, cuándo, motivo) |
+| `refresh_token`, `password_reset_token` | Sesiones y enlaces de recuperación (solo su hash sha256) |
+| `settings` | Configuración del panel: una sola fila |
+| `aviso` | Avisos generales de FixMyCity |
 
 ## 6. Documentación completa de la API
 
@@ -424,7 +434,7 @@ Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el ser
 
 | Ruta | Quién puede |
 |---|---|
-| `GET /api/reports`, `GET /api/reports/:id` | Cualquiera (pública) |
+| `GET /api/reports`, `GET /api/reports/:id` | Cualquiera (pública; el token es opcional y cambia lo que se ve) |
 | `POST /api/reports` | Solo `role: usuario` |
 | `PATCH /api/reports/:id/status` | Solo `role: administrador` |
 | `PATCH /api/reports/:id/visto` | Solo `role: administrador` |
@@ -440,6 +450,8 @@ Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el ser
 | `DELETE /api/reports/:id` | Solo `role: administrador` (y solo reportes ya descartados) |
 | `GET /api/zones` | Cualquiera (pública) |
 | `POST /api/auth/register`, `login`, `refresh`, `logout`, `forgot-password`, `reset-password` | Cualquiera (pública) |
+| `GET /api/auth/consultar-dni` | Cualquiera (pública, con límite estricto) |
+| `POST /api/auth/verificar-identidad` | Cualquier cuenta logueada (la suya) |
 | `PATCH /api/auth/cargo` | Cualquier cuenta logueada (edita la suya) |
 | `GET /api/settings`, `PATCH /api/settings` | Solo `role: administrador` |
 | `GET /api/avisos` | Cualquiera (pública) |
@@ -454,20 +466,49 @@ Dos flujos de GitHub Actions en `.github/workflows/` (no necesitan secretos):
 
 Primera vez: tras el primer push, abre la pestaña **Actions** del repositorio y confirma que `CI` termina en verde. Si el job de la API falla al levantar Supabase, revisa ese paso del log: el resto de pasos reproduce lo que se hace a mano (`npm run test:db:start`, copiar `.env.test.example` y `npm test`).
 
+## 7c. Seguridad y límites de uso (resumen)
+
+| Qué | Cómo está |
+|---|---|
+| Contraseñas | bcrypt; mínimo 8 caracteres (máximo 72 al cambiarla) |
+| Sesión | JWT de acceso (7 días por defecto) + refresh token de un solo uso que se **rota** en cada renovación; en la base solo se guarda su hash sha256 |
+| Cuenta desactivada | No entra, no renueva y su token deja de servir en 30 s o menos |
+| DNI | Nunca se guarda: solo su hash con sal; verificado contra RENIEC (Decolecta) |
+| Qué puede mandar el vecino | Se copian solo los campos permitidos: no puede fijar estado, folio, urgencia, sugerencia de la IA ni quién lo vio |
+| Datos internos | `nota_derivacion`, `nota_descarte` y quién derivó, descartó o vio un reporte solo salen con token de administrador; los errores de Postgres nunca se devuelven tal cual y un error de programación da `500` sin su mensaje |
+| Límites de uso (por cliente) | `/api/auth/*` 20 cada 15 min · consulta de DNI 8 cada 15 min · "olvidé mi contraseña" 5 cada 15 min · crear reportes 10 por hora · analizar foto 30 cada 10 min · vista previa de clasificación 120 cada 10 min |
+| Detrás del proxy de Vercel | La API confía en un salto de proxy (`TRUST_PROXY=1` por defecto) para que cada cliente cuente aparte. **Sin eso, todos los usuarios compartirían los mismos límites** (20 inicios de sesión en total cada 15 minutos para todo el sistema). Pon `TRUST_PROXY=0` solo si la API está expuesta directo, sin proxy. |
+| Dónde se cuentan los límites | En la memoria de cada instancia de la API (sin Redis): en Vercel cada función en caliente lleva su propia cuenta, así que el límite real puede ser mayor que el nominal. Para este alcance basta; si se necesitara exactitud habría que guardar el contador en un servicio compartido. |
+| Rol | Va dentro del JWT: si se cambia el rol a mano en Supabase, la persona debe volver a iniciar sesión (y el token viejo conserva el rol anterior hasta vencer; para cortarlo de inmediato, desactivar la cuenta) |
+| CORS | Solo el origen de `CORS_ORIGIN` (la web) |
+
 ## 8. Cómo probar
 
-- **Bruno**: abrir `api/tests/bruno/` con la app de Bruno (File → Open Collection), elegir el entorno `Local`, correr las requests en orden (Register → Login → el resto, porque Login guarda el token para las siguientes).
-- **Por consola**: `npx @usebruno/cli run` dentro de `api/tests/bruno/`.
+- **Automáticas:** `npm test` dentro de `api/` (**201 pruebas** de integración con Vitest + Supertest contra un Supabase local; guía en `api/tests/integration/README.md`). El mismo comando corre en GitHub en cada push (`CI`, sección 7b).
+- **Bruno**: abrir `api/tests/bruno/` con la app de Bruno (File → Open Collection), elegir el entorno `Local`, correr las requests en orden: `Auth` (Register, Login y **Login Administrador**) → `Reports` → `Settings` → `Avisos` → `Users`. Login guarda el token del vecino en `{{token}}` y Login Administrador el del personal en `{{adminToken}}`. También se puede por consola con `npx @usebruno/cli run`.
 - **Guía manual paso a paso**: [`api/tests/VERIFICACION.md`](api/tests/VERIFICACION.md) — cada paso dice la URL, el body, y exactamente qué debe salir.
+- **Correos:** `npm run probar:avisos -- tu@correo.com` envía los tres correos de prueba del personal (sección 6, "Avisos por correo al personal").
 
-## 9. Lo que falta (para que el frontend sepa qué esperar)
+## 9. Estado del backend y lo que queda
 
-- La clasificación automática (por reglas de texto), la cola de prioridad y las analíticas las calcula el front con `GET /api/reports`; no hay endpoints propios. El historial de estados (`status_event`) ya viene dentro de cada reporte. **La corrección de clasificación ya se guarda** (`PATCH /api/reports/:id/classification`). Falta: que una IA lea la foto (idea #3) y las derivaciones a Sedapal/Luz del Sur (idea #1), ver [`IDEAS-PENDIENTES.md`](IDEAS-PENDIENTES.md).
-- ~~No hay subida de archivos (fotos) a un bucket de Supabase Storage~~ **Resuelto**: la API ya sube la foto al bucket `report-photos` (público, se crea solo la primera vez) y guarda en `photo_url` la URL pública en vez del base64 — el frontend no tuvo que cambiar nada, sigue mandando el mismo `photo_url` en base64 en el `POST`. Ver `api/src/services/photo-storage.service.js`. Si tu Supabase tiene fotos viejas en base64 (por ejemplo el caso `EXP-68428E` de `IDEAS-PENDIENTES.md`), corre una vez `node src/scripts/backfill-photos.js` dentro de `api/` para migrarlas.
-- ~~Avisos generales de FixMyCity sin backend~~ **Resuelto y conectado en el front (22-nov, Oscar)**: Notificaciones (web y app) lee `GET /api/avisos` con `useAvisosFixMyCity()` de `web/components/avisos.ts`, y el personal publica desde la sección **Avisos** del panel (`POST /api/avisos`), con vista previa y confirmación (la API no permite borrar ni editar). El aviso "La municipalidad vio tu reporte" (`TIPOS_AVISO_REPORTE.visto`) **está completo (backend 25-nov, front 1-dic)**: `PanelExpediente.tsx` llama `PATCH /api/reports/:id/visto` una vez al abrir el expediente y `NotificacionesView` (web y celular) genera el aviso a partir de `report.visto_at`.
-- ~~Agrupar reportes duplicados (switch `ai_duplicates` en Settings, sin lógica)~~ **Resuelto (regla simple)**: `GET /api/reports` y `GET /api/reports/:id` ya devuelven `posibles_duplicados` (ver sección 6). Es una regla geoespacial (categoría + radio), no un modelo de IA — comparar con similitud semántica/visual queda como idea a futuro, junto con el punto de IA en la foto. **Front (22-nov, Oscar):** solo el personal lo ve — marca "¿Duplicado?" en la bandeja, filtro "Posibles duplicados", aviso dentro del expediente con botón "Ver" y etiqueta en la cola.
-- **Configuración conectada en el front (22-nov, Oscar):** `ConfiguracionView` carga con `GET /api/settings`, guarda solo lo que cambió con `PATCH /api/settings` y el cargo con `PATCH /api/auth/cargo`.
-- Ideas de backend propuestas por Oscar (derivar a Sedapal/Luz del Sur, urgencia por lugares cercanos, IA en la foto, difuminado de rostros y placas) y las decisiones de la conversación de planificación del 21-nov-2026 (alcance de IA para la tesis, duplicados, derivaciones): ver [`IDEAS-PENDIENTES.md`](IDEAS-PENDIENTES.md).
+**El backend está completo para el alcance del pre-proyecto (2-dic-2026).** Todo lo de la lista original de ideas está hecho o decidido; ya no queda trabajo de lógica pendiente en la API, salvo lo marcado como futuro.
+
+**Hecho y probado** (ver `IDEAS-PENDIENTES.md` para el detalle y las fechas):
+
+- Cuentas: registro con verificación de DNI, login con refresh rotativo, recuperación y cambio de contraseña, cargo, **desactivar y reactivar cuentas**.
+- Reportes: foto en Storage, verificación de distrito por GPS, **clasificación y urgencia en el servidor**, criterios guardados, **lugares cercanos que suben la urgencia**, posibles duplicados, entidad sugerida y **derivación** (Sedapal, Luz del Sur), **Vencido automático por plazo**, corrección de la clasificación, "visto por el personal", **descartar, restaurar y eliminar**, paginación opcional.
+- Avisos: avisos generales de FixMyCity y **avisos por correo al personal** (urgencia alta, vencidos y resumen semanal).
+- IA de la foto con un modelo CLIP gratuito (`analizar-foto`), solo en local o Docker (no cabe en Vercel).
+- Configuración del panel (`settings`), todos sus interruptores con efecto real.
+- Operación: CI, ping para mantener activo Supabase, colección Bruno, esquema generado y comprobado.
+
+**Lo que depende del frontend** (Oscar; el detalle está en [`PARA-OSCAR.md`](PARA-OSCAR.md)): mandar el token en `GET /api/reports`, mostrar `criterios`, la vista previa con `POST /api/reports/clasificar`, los botones de descartar, el formulario de cambiar contraseña y la sección de cuentas, y pedir la bandeja por páginas cuando haya muchos reportes.
+
+**Lo que depende de despliegue y configuración** ([`VERCEL-VARIABLES.md`](VERCEL-VARIABLES.md)): volver a publicar la API para que tome el código nuevo y poner `ALERTAS_DESTINATARIOS`, `BREVO_API_KEY`, `EMAIL_FROM`, `FRONTEND_URL` y `CORS_ORIGIN`. Después de la sustentación, regenerar las claves.
+
+**Futuro (no está en el alcance actual):** análisis de la foto en línea (necesita un servidor propio), difuminado de rostros y placas, conexión con los sistemas de Sedapal y Luz del Sur (hoy la derivación solo registra la entidad y una nota), asignar reportes a una cuadrilla, roles por área, métricas en la API (coincidencia IA contra personal, tiempos de resolución), comparar duplicados por similitud de descripción o foto, y miniaturas generadas en el servidor.
+
+**Límites conocidos:** la configuración (`settings`) se consulta a la base en cada lectura de reportes (sin caché; es una fila y no se nota con el volumen actual); `GET /api/reports` devuelve todo salvo que se pida paginado; y el análisis de foto no está disponible en la web publicada.
 
 ## 10. Panel municipal en el front (estado al 22-nov-2026)
 
@@ -484,3 +525,160 @@ Todo es front (`web/`): usa las mismas rutas de la API de la sección 6, sin rut
 - **Lugares cercanos (front conectado el 1-dic):** el expediente muestra "Cerca de este punto" (colegio, hospital, mercado o paradero a 100 m o menos) y si la urgencia subió un nivel; la cola lo muestra como etiqueta.
 - **Análisis de la foto (front conectado el 1-dic):** al elegir la foto en "Reportar" (web y app) se llama a `POST /api/reports/analizar-foto` y se muestra "La IA ve: Bache" o el aviso de que no parece un problema de la vía. Es solo una sugerencia: si el servidor no lo tiene encendido (hoy en Vercel no), no se muestra nada y el formulario sigue igual.
 - **Vencido automático:** no necesitó cambios en el front: los reportes que la API pasa a "Vencido" ya se ven en la bandeja, la cola, el mapa y las analíticas.
+
+## 11. Flujos del backend
+
+Cómo se mueve cada cosa por la API. Los diagramas usan Mermaid (GitHub los dibuja). Todo lo que sale de un servicio externo es **degradable**: si falla, el flujo sigue.
+
+### 11.1 Qué pasa en cada petición
+
+```mermaid
+flowchart LR
+  A[Petición] --> B[CORS]
+  B --> C["JSON (hasta 10 MB)"]
+  C --> D{Ruta}
+  D -->|"/api/auth/*"| E[Límite de uso]
+  D -->|"/api/reports/..."| F[Límite de la ruta]
+  E --> G
+  F --> G["requireAuth u optionalAuth<br/>JWT válido y cuenta activa (memoria de 30 s)"]
+  G --> H["requireRole<br/>usuario o administrador"]
+  H --> I[Controlador<br/>valida y lee los parámetros]
+  I --> J[Servicio<br/>reglas de negocio]
+  J --> K[Modelo<br/>consultas a Supabase]
+  K --> L[(Postgres / Storage)]
+  J --> M["Respuesta armada<br/>(corrección, entidad, criterios, descarte, duplicados)"]
+  I -.->|error| N["Manejador de errores<br/>400 con mensaje si es validación · 500 genérico si es un bug o la base"]
+```
+
+### 11.2 Cuentas y sesión
+
+```mermaid
+sequenceDiagram
+  participant V as Vecino
+  participant API
+  participant R as RENIEC (Decolecta)
+  participant DB as Supabase
+  V->>API: POST /api/auth/register (nombre, correo, clave, DNI opcional)
+  API->>API: clave de 8+ caracteres y correo libre
+  opt trae DNI
+    API->>DB: ¿ya hay una cuenta con el hash de ese DNI? (409)
+    API->>R: consultar el DNI
+    R-->>API: nombre (o 404 / caído)
+    Note over API: coincide = verificada · no coincide o DNI inexistente = no_coincide · RENIEC caído = pendiente (el registro nunca se bloquea)
+  end
+  API->>DB: crear usuario con role "usuario" (siempre)
+  V->>API: POST /api/auth/login
+  API->>DB: buscar por correo, bcrypt, ¿cuenta activa? (403 si no)
+  API->>DB: guardar el hash del refresh token
+  API-->>V: JWT (7 días) + refresh token (30 días)
+  V->>API: POST /api/auth/refresh
+  API->>DB: revocar el refresh usado y emitir uno nuevo (rotación)
+  V->>API: PATCH /api/auth/password (actual + nueva)
+  API->>DB: cambiar la clave y revocar todas las demás sesiones
+  API-->>V: tokens nuevos para esta sesión
+```
+
+La recuperación (`forgot-password` → correo con enlace de 60 minutos → `reset-password`) responde siempre igual, exista o no el correo, no manda nada a cuentas desactivadas, y al terminar cierra todas las sesiones.
+
+### 11.3 Crear un reporte (`POST /api/reports`)
+
+```mermaid
+flowchart TD
+  A["Vecino con sesión<br/>límite: 10 por hora"] --> B["Se copian solo los campos permitidos<br/>zona y dirección obligatorias; el estado, el folio y la IA que mande el cliente se ignoran"]
+  B --> C["Foto base64 → Supabase Storage (máx. 6 MB) → URL pública"]
+  C --> D
+  subgraph D ["En paralelo (cada uno degradable)"]
+    D1["Nominatim: ¿el GPS cae dentro de Ate?<br/>dentro · fuera · sin verificar · sin GPS"]
+    D2["Overpass: colegios, hospitales, mercados y paraderos a 100 m"]
+    D3["Configuración (settings)"]
+  end
+  D --> E["Clasificador por reglas de texto<br/>categoría, criterios y urgencia, según los interruptores"]
+  E --> F["Si hay lugares cercanos y la priorización está activa:<br/>la urgencia sube un nivel (Baja→Media, Media→Alta)"]
+  F --> G["Guardar: reporte + evento 'Recibido' + criterios"]
+  G --> H{"¿Urgencia Alta, alerta activa<br/>y no marcado fuera del distrito?"}
+  H -->|sí| I["Correo inmediato al personal<br/>(espera máx. 4 s, nunca falla el reporte)"]
+  H -->|no| J
+  I --> J["Respuesta 201: reporte con posibles duplicados,<br/>entidad sugerida y criterios"]
+```
+
+### 11.4 Leer reportes (`GET /api/reports`)
+
+```mermaid
+flowchart TD
+  A["GET /api/reports<br/>(token opcional, limite y pagina opcionales)"] --> B["Revisar vencidos<br/>(máx. 1 vez por minuto por instancia)"]
+  B --> C["Revisar resúmenes por correo<br/>(diario de vencidos y semanal; máx. 1 vez por minuto)"]
+  C --> D{"¿Con límite?"}
+  D -->|no| E["Todos los reportes"]
+  D -->|sí| F["Una página, con visibilidad y filtros<br/>aplicados en la base de datos"]
+  E --> G["Quitar lo que quien mira no puede ver"]
+  F --> G
+  G --> H["Armar: corrección vigente, entidad sugerida,<br/>criterios, descartado y posibles duplicados"]
+  H --> I["Sin datos internos si no es personal"]
+```
+
+Quién ve qué: el **público** no ve descartados ni los de fuera del distrito; **quien lo reportó** ve siempre los suyos (con el motivo si fue descartado); el **personal** ve todos menos los descartados (`?descartados=solo` o `incluir` los trae) y recibe además las notas internas. Un token de una cuenta desactivada se trata como anónimo.
+
+### 11.5 Vida de un reporte
+
+```mermaid
+stateDiagram-v2
+  [*] --> Recibido: el vecino lo envía
+  Recibido --> EnProceso: el personal cambia el estado
+  EnProceso --> Resuelto: el personal lo resuelve
+  Recibido --> Vencido: supera el plazo de su categoría (automático, una sola vez)
+  EnProceso --> Vencido: supera el plazo de su categoría (automático, una sola vez)
+  Vencido --> EnProceso: el personal lo reabre (no vuelve a vencer solo)
+  Resuelto --> [*]
+```
+
+La API no impone un orden: el personal puede poner cualquiera de los cuatro estados (`PATCH /api/reports/:id/status`) y cada cambio queda en el historial. Solo el paso a **Vencido automático** tiene reglas propias: parte de Recibido o En proceso, usa el plazo en días de su categoría (`settings.deadlines`) y ocurre una sola vez por reporte.
+
+Aparte del estado, el personal puede: **abrirlo** (se marca "visto" una sola vez y el vecino recibe el aviso), **corregir** su categoría y urgencia (queda el registro y se puede restaurar la sugerencia), **derivarlo** a Sedapal, Luz del Sur o la municipalidad (con una nota solo para el personal), **dejar notas de avance** (las ve el vecino) y **descartarlo**.
+
+```mermaid
+flowchart LR
+  A[Reporte visible] -->|"descartar<br/>(motivo + nota interna)"| B["Descartado<br/>fuera de lo público, duplicados y vencidos;<br/>lo ve quien lo reportó y el personal"]
+  B -->|restaurar| A
+  B -->|"eliminar<br/>(solo si ya está descartado)"| C["Borrado del todo:<br/>reporte, historial, correcciones, criterios y foto"]
+  D["Fuera del distrito por GPS"] -->|"restaurar con confirmar_ubicacion"| A
+  D -->|descartar| B
+```
+
+### 11.6 Avisos por correo al personal
+
+```mermaid
+flowchart TD
+  subgraph inmediato [Aviso inmediato]
+    A["Se crea un reporte de urgencia Alta"] --> B{"alert_urgent activo<br/>y no marcado fuera del distrito"}
+    B -->|sí| C["Correo a los destinatarios"]
+  end
+  subgraph programados ["Resúmenes (al leer reportes, máx. 1 vez por minuto)"]
+    D["alert_overdue → diario<br/>alert_weekly → cada 7 días"] --> E["Reclamar el resumen:<br/>UPDATE condicional sobre settings<br/>(solo una petición gana)"]
+    E -->|ganó| F{"¿Hay algo que decir?"}
+    F -->|sí| G["Armar y enviar"]
+    G -->|falló o sin destinatarios| H["Devolver el reclamo<br/>(se reintenta en la siguiente revisión)"]
+    F -->|no| H
+  end
+```
+
+Destinatarios: `ALERTAS_DESTINATARIOS` o, si está vacío, las cuentas de administrador; se omiten `example.com` y los dominios de prueba.
+
+### 11.7 Clasificación y análisis de foto
+
+```mermaid
+flowchart LR
+  A["Descripción del vecino"] --> B["Reglas de palabras clave<br/>(classifier.service)"]
+  B --> C["Categoría"]
+  B --> D["Criterios: riesgo, lugar sensible,<br/>tipo de vía, magnitud"]
+  D --> E["Urgencia: 0 = Baja · 1 = Media · 2 o más = Alta"]
+  G["Lugares cercanos (OpenStreetMap)"] --> H["Sube un nivel"]
+  E --> H
+  C --> I["Entidad sugerida<br/>Fuga de agua → Sedapal · Alumbrado → Luz del Sur · resto → municipalidad"]
+  J["Foto (opcional, solo local o Docker)"] --> K["CLIP: categoría, confianza,<br/>¿parece un problema?, ¿es confiable?"]
+```
+
+La vista previa `POST /api/reports/clasificar` aplica exactamente lo mismo que el servidor al crear el reporte. `POST /api/reports/analizar-foto` es solo una sugerencia: con confianza baja pide revisión humana.
+
+### 11.8 Cuentas del personal
+
+El rol `administrador` **no se asigna por la API** (se cambia a mano en Supabase). El personal puede listar las cuentas (`GET /api/users`) y desactivarlas o reactivarlas (`PATCH /api/users/:id/estado`): desactivar cierra todas sus sesiones y su token deja de servir en 30 segundos o menos; no se puede desactivar la propia cuenta y nada se borra.

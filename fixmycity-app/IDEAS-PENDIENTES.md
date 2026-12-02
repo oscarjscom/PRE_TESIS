@@ -2,7 +2,9 @@
 
 **Para:** Rony · **De:** Oscar · **Fecha:** 14 de noviembre de 2026
 
-Son ideas para más adelante. **Todavía no están implementadas** y no se tocó nada del backend: las dejo escritas para conversarlas y ver cómo conectarlas. La idea es que el front muestre la información y el backend la entregue, como un rompecabezas: cuando el backend mande el dato, la pantalla ya sabe dónde ponerlo.
+> **Estado al 2-dic-2026:** de estas ideas, el backend ya tiene hechas la 1, 2, 3, 6, 7, 8 y 9, más las 10 a 16 del final. Quedan como futuro, no como pendiente, la 4 (difuminar rostros y placas) y la 5 (invitaciones para el personal, descartada). Lo que falta es del frontend: ver [`PARA-OSCAR.md`](PARA-OSCAR.md).
+
+Son ideas que se escribieron el 14 de noviembre, antes de empezar; cada una dice abajo cómo quedó. La idea es que el front muestre la información y el backend la entregue, como un rompecabezas: cuando el backend mande el dato, la pantalla ya sabe dónde ponerlo.
 
 ---
 
@@ -178,3 +180,7 @@ Los interruptores `alert_urgent`, `alert_overdue` y `alert_weekly` de Configurac
 ## 15. CI y Supabase activo (resuelto, 2-dic)
 
 `.github/workflows/ci.yml` (pruebas de la API contra un Supabase local y `tsc` + `next build` de la web en cada push) y `.github/workflows/keepalive.yml` (ping cada 3 días para que el plan gratuito de Supabase no se pause). Ver `README.md` sección 7b.
+
+## 16. Revisión completa del backend (resuelto, 2-dic)
+
+Se recorrieron todos los flujos de la API contra el código. Se corrigieron dos defectos reales: detrás del proxy de Vercel todos los usuarios compartían los mismos límites de uso (faltaba `trust proxy`; ahora `TRUST_PROXY=1` por defecto) y un error de programación (`TypeError`) devolvía su mensaje interno al cliente (ahora responde `500` genérico). Además `db/schema.sql` y el diagrama entidad-relación estaban desactualizados (faltaban columnas y tablas): ahora `schema.sql` se genera desde las migraciones (`npm run schema:generar`) y una prueba falla si se desactualiza. Los flujos quedaron dibujados en `README.md`, sección 11.

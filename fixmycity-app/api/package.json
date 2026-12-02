@@ -9,6 +9,7 @@
     "test": "cross-env NODE_ENV=test vitest run",
     "vision:install": "npm install --no-save @huggingface/transformers",
     "probar:avisos": "node src/scripts/probar-avisos.js",
+    "schema:generar": "node src/scripts/generar-schema.js",
     "test:db:start": "supabase start",
     "test:db:stop": "supabase stop",
     "test:db:status": "supabase status"

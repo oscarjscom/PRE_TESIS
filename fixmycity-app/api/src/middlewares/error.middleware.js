@@ -16,7 +16,16 @@ export function errorHandler(err, req, res, next) {
     return res.status(500).json({ message: "Error interno del servidor" });
   }
 
-  // Cuerpo JSON mal formado o demasiado grande (lo lanza express.json): ya trae su status.
-  const status = err.status || err.statusCode || 400;
-  res.status(status).json({ message: err.message || "Error inesperado" });
+  const status = err.status || err.statusCode;
+
+  // Un error SIN status que es de programación (TypeError, ReferenceError, RangeError: un bug nuestro, como leer una
+  // propiedad de undefined) no es culpa del cliente: es un 500 y su mensaje habla del código interno, así que no se devuelve.
+  if (!status && (err instanceof TypeError || err instanceof ReferenceError || err instanceof RangeError)) {
+    return res.status(500).json({ message: "Error interno del servidor" });
+  }
+
+  // Cuerpo JSON mal formado o demasiado grande (lo lanza express.json): ya trae su status. Las validaciones de los
+  // servicios lanzan Error("mensaje") a propósito para el usuario: 400 con ese mensaje.
+  const finalStatus = status || 400;
+  res.status(finalStatus).json({ message: err.message || "Error inesperado" });
 }

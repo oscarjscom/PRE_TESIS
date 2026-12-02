@@ -421,7 +421,7 @@ contraseña por correo (Brevo), límite de reportes por usuario y validación de
 
 ### Calidad y pruebas
 
-- API: **189 pruebas de integración** (Vitest + Supertest, contra un Supabase local) pasan; colección Bruno y guía `api/tests/VERIFICACION.md`.
+- API: **201 pruebas de integración** (Vitest + Supertest, contra un Supabase local) pasan; colección Bruno y guía `api/tests/VERIFICACION.md`. Los flujos de la API están dibujados en `fixmycity-app/README.md`, sección 11.
 - Front: chequeo de tipos (`tsc`) y compilación de producción (`next build`) sin errores.
 - **CI con GitHub Actions** (pruebas de la API y compilación de la web en cada push) y un ping cada 3 días que evita que el Supabase gratuito se pause.
 - Pendiente: pruebas manuales en la app publicada (login de administrador, crear cuenta y reporte, correo de recuperación), planeadas **al final, junto con Oscar**.

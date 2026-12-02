@@ -1,11 +1,24 @@
--- FixMyCity — esquema de referencia (documentación, no se ejecuta localmente).
--- Con Supabase SÍ se usa: pegar en el SQL Editor del proyecto Supabase,
--- o versionarlo como migración con `supabase migration new` + `supabase db push`.
+-- FixMyCity — esquema completo de la base de datos (PostgreSQL / Supabase).
 --
--- RLS (Row Level Security) va activado en todas las tablas, sin políticas:
--- la API usa la service_role key (ignora RLS), y así nadie puede leer/escribir
--- estas tablas con la clave anon/publishable si algún día se expone en el frontend.
--- Nota: "user" es palabra reservada en Postgres, por eso siempre va entre comillas.
+-- ARCHIVO GENERADO: es la suma, en orden, de api/supabase/migrations/*.sql. No se edita a mano:
+-- para cambiar el esquema se agrega una migración nueva y se corre `npm run schema:generar` dentro de api/.
+-- Para una base nueva basta pegar este archivo entero en el SQL Editor de Supabase. Para una base que ya
+-- existe, pega solo las migraciones que le falten (todas las recientes son idempotentes).
+--
+-- Migraciones incluidas (9): 20261113000000_schema.sql, 20261120120000_cargo_y_settings.sql, 20261120130000_avisos.sql, 20261125000000_visto_at.sql, 20261125010000_visto_by_id.sql, 20261201000000_derivacion_y_lugares.sql, 20261201020000_clasificador_y_descarte.sql, 20261202000000_alertas_por_correo.sql, 20261202010000_cuentas_activas.sql
+
+-- =====================================================================================
+-- 20261113000000_schema.sql
+-- =====================================================================================
+
+-- FixMyCity — mismo esquema que fixmycity-app/db/schema.sql (fuente de verdad,
+-- es el que se pega a mano en el SQL Editor del proyecto Supabase real/dev).
+-- Esta copia es SOLO para el stack local de pruebas: `supabase start` la
+-- aplica sola, y `supabase db reset` la vuelve a aplicar desde cero.
+--
+-- RLS va activado en todas las tablas, sin políticas: la API usa la
+-- service_role key (ignora RLS). "user" es palabra reservada en Postgres,
+-- por eso siempre va entre comillas.
 
 create extension if not exists "uuid-ossp";
 
@@ -29,7 +42,12 @@ create table "user" (
   email text not null unique,
   password_hash text not null,
   role text not null check (role in ('usuario', 'administrador')),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  dni_hash text unique,
+  identidad_verificada text not null default 'pendiente'
+    check (identidad_verificada in ('pendiente', 'verificada', 'no_coincide')),
+  nombre_reniec text,
+  verificado_at timestamptz
 );
 alter table "user" enable row level security;
 
@@ -56,7 +74,10 @@ create table report (
   current_urgency text,
   reasoning text,
   reporter_id uuid references "user"(id),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  distrito_detectado text,
+  verificacion_ubicacion text not null default 'sin_verificar'
+    check (verificacion_ubicacion in ('sin_gps', 'sin_verificar', 'dentro_jurisdiccion', 'fuera_jurisdiccion'))
 );
 alter table report enable row level security;
 
@@ -88,33 +109,6 @@ create table classification_correction (
 );
 alter table classification_correction enable row level security;
 
--- Migración: verificación de identidad (RENIEC) y filtro de distrito por GPS.
--- Pegar en el SQL Editor de Supabase (proyecto ya existente) o versionar con
--- `supabase migration new verificacion_identidad_y_distrito`.
---
--- El DNI nunca se guarda en texto plano: solo su hash (ver api/src/utils/hash.util.js).
--- El distrito del reporte se calcula por geocodificación inversa del lat/lng,
--- no por el domicilio del usuario (ver api/src/services/geocoding.service.js).
-
-alter table "user"
-  add column dni_hash text unique,
-  add column identidad_verificada text not null default 'pendiente'
-    check (identidad_verificada in ('pendiente', 'verificada', 'no_coincide')),
-  add column nombre_reniec text,
-  add column verificado_at timestamptz;
-
-alter table report
-  add column distrito_detectado text,
-  add column verificacion_ubicacion text not null default 'sin_verificar'
-    check (verificacion_ubicacion in ('sin_gps', 'sin_verificar', 'dentro_jurisdiccion', 'fuera_jurisdiccion'));
-
--- Migración: refresh tokens (sesiones de más de 7 días sin re-login) y
--- recuperación de contraseña por correo. Pegar en el SQL Editor de Supabase
--- o versionar con `supabase migration new sesiones_y_recuperacion`.
---
--- Ninguno de los dos tokens se guarda en texto plano: solo su hash sha256
--- (ver api/src/utils/token.util.js), igual que ya se hace con el DNI.
-
 create table refresh_token (
   id uuid primary key default uuid_generate_v4(),
   user_id uuid not null references "user"(id),
@@ -135,9 +129,11 @@ create table password_reset_token (
 );
 alter table password_reset_token enable row level security;
 
--- Migración: cargo del personal municipal + ajustes del panel (IDEAS-PENDIENTES.md #7).
--- Pegar en el SQL Editor de Supabase o versionar con
--- `supabase migration new cargo_y_settings`.
+-- =====================================================================================
+-- 20261120120000_cargo_y_settings.sql
+-- =====================================================================================
+
+-- Migración: cargo del personal municipal + ajustes del panel (ver IDEAS-PENDIENTES.md #7).
 
 alter table "user" add column cargo text;
 
@@ -161,6 +157,10 @@ create table settings (
 -- Tabla singleton: siempre exactamente una fila.
 insert into settings default values;
 
+-- =====================================================================================
+-- 20261120130000_avisos.sql
+-- =====================================================================================
+
 -- Migración: avisos generales de FixMyCity (mantenimientos, novedades).
 -- Ver web/components/avisos.ts (AVISOS_FIXMYCITY).
 
@@ -172,11 +172,99 @@ create table aviso (
   created_at timestamptz not null default now()
 );
 
+-- =====================================================================================
+-- 20261125000000_visto_at.sql
+-- =====================================================================================
+
 -- Migración: aviso "La municipalidad vio tu reporte" (IDEAS-PENDIENTES.md).
 -- Ver web/components/avisos.ts (TIPOS_AVISO_REPORTE.visto).
 
 alter table report add column visto_at timestamptz;
 
+-- =====================================================================================
+-- 20261125010000_visto_by_id.sql
+-- =====================================================================================
+
 -- Migración: Nivel 2 del aviso "visto" — quién del personal lo vio (IDEAS-PENDIENTES.md).
 
 alter table report add column visto_by_id uuid references "user"(id);
+
+-- =====================================================================================
+-- 20261201000000_derivacion_y_lugares.sql
+-- =====================================================================================
+
+-- Migración: derivación del reporte a otra entidad (IDEAS-PENDIENTES.md #1) y
+-- lugares sensibles cercanos que suben la urgencia (IDEAS-PENDIENTES.md #2).
+-- Hay que ejecutarla en el SQL Editor de Supabase ANTES de desplegar la API que la usa.
+-- Es idempotente (if not exists): si ya la ejecutaste, volver a correrla no cambia nada ni da error.
+
+-- #1 Derivación. entidad_responsable es null hasta que el personal confirma la derivación.
+-- nota_derivacion es solo para el panel (nunca se devuelve en rutas públicas).
+alter table report
+  add column if not exists entidad_responsable text
+    check (entidad_responsable in ('municipalidad', 'sedapal', 'luz_del_sur')),
+  add column if not exists derivado_at timestamptz,
+  add column if not exists derivado_by_id uuid references "user"(id),
+  add column if not exists nota_derivacion text;
+
+-- #2 Lugares cercanos (OpenStreetMap), por ejemplo [{"tipo":"colegio","nombre":"I.E. 123","distancia_m":40}],
+-- y si por eso se subió la urgencia un nivel.
+alter table report
+  add column if not exists lugares_cercanos jsonb not null default '[]',
+  add column if not exists urgencia_subida boolean not null default false;
+
+-- =====================================================================================
+-- 20261201020000_clasificador_y_descarte.sql
+-- =====================================================================================
+
+-- Migración: clasificador en el servidor (criterios de urgencia guardados) y descarte de reportes
+-- (separar o eliminar un reporte mal hecho o fuera del distrito).
+-- Hay que ejecutarla en el SQL Editor de Supabase ANTES de desplegar la API que la usa.
+-- Es idempotente: si ya la ejecutaste, volver a correrla no cambia nada ni da error.
+
+-- 1) Los cuatro criterios de urgencia. report_criterion(criterion_key) los referencia y la tabla estaba vacía.
+insert into urgency_criterion (key, label, hint) values
+  ('riesgo', 'Riesgo para las personas', 'Puede causar accidentes, caídas o inseguridad.'),
+  ('sensible', 'Cerca de un lugar sensible', 'Colegio, hospital, mercado o paradero mencionado.'),
+  ('via', 'Tipo de vía', 'Avenida o vía principal con tránsito alto.'),
+  ('magnitud', 'Magnitud del daño', 'Daño grande, profundo o que afecta toda la cuadra.')
+on conflict (key) do nothing;
+
+-- 2) Descarte. Un reporte descartado deja de verse en las listas, el mapa, los duplicados y los vencidos,
+--    pero no se pierde: el personal puede verlo, restaurarlo o eliminarlo del todo. Solo lo siguen viendo
+--    quien lo reportó (con el motivo) y el personal. nota_descarte es solo para el personal.
+alter table report
+  add column if not exists descartado_at timestamptz,
+  add column if not exists descartado_by_id uuid references "user"(id),
+  add column if not exists motivo_descarte text
+    check (motivo_descarte in ('fuera_de_distrito', 'invalido', 'duplicado', 'prueba', 'otro')),
+  add column if not exists nota_descarte text;
+
+-- =====================================================================================
+-- 20261202000000_alertas_por_correo.sql
+-- =====================================================================================
+
+-- Migración: avisos por correo al personal (resumen diario de vencidos y resumen semanal).
+-- Guarda cuándo se mandó cada resumen por última vez, para no repetirlo aunque lleguen varias
+-- peticiones a la vez (ver api/src/services/alerts.service.js).
+-- Hay que ejecutarla en el SQL Editor de Supabase ANTES de desplegar la API que la usa.
+-- Es idempotente: si ya la ejecutaste, volver a correrla no cambia nada ni da error.
+
+alter table settings
+  add column if not exists ultimo_aviso_vencidos_at timestamptz,
+  add column if not exists ultimo_resumen_semanal_at timestamptz;
+
+-- =====================================================================================
+-- 20261202010000_cuentas_activas.sql
+-- =====================================================================================
+
+-- Migración: desactivar y reactivar cuentas (vecinos y personal).
+-- Una cuenta desactivada no puede iniciar sesión, renovar su sesión ni usar su token actual; no se borra:
+-- el administrador la puede reactivar (ver api/src/services/users.service.js).
+-- Hay que ejecutarla en el SQL Editor de Supabase ANTES de desplegar la API que la usa.
+-- Es idempotente: si ya la ejecutaste, volver a correrla no cambia nada ni da error.
+
+alter table "user"
+  add column if not exists activo boolean not null default true,
+  add column if not exists desactivado_at timestamptz,
+  add column if not exists desactivado_by_id uuid references "user"(id);

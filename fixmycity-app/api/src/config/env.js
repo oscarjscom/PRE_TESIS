@@ -39,5 +39,8 @@ export const env = {
     .split(",")
     .map((c) => c.trim())
     .filter(Boolean),
+  // Cuántos proxies hay delante de la API (en Vercel, uno). Con 1, la IP del cliente sale de X-Forwarded-For y los
+  // límites de uso (rate limit) se cuentan POR CLIENTE; con 0 (API expuesta directo, sin proxy) se usa la IP de la conexión.
+  trustProxy: process.env.TRUST_PROXY === undefined || process.env.TRUST_PROXY === "" ? 1 : Number(process.env.TRUST_PROXY) || 0,
   geocodingUserAgent: process.env.GEOCODING_USER_AGENT || "FixMyCity-PreTesis/1.0",
 };

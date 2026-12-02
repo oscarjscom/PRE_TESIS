@@ -72,7 +72,7 @@ Next.js (web)  --HTTP + JWT-->  Express (api)  -->  Supabase (Postgres)
 ```
 
 - **Frontend** (`fixmycity-app/web`): Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS 4, Leaflet (mapas), Recharts (gráficos) y Motion (animaciones).
-- **Backend** (`fixmycity-app/api`): Node + Express con autenticación propia por JWT, verificación de DNI con RENIEC y acceso a Supabase solo desde el servidor.
+- **Backend** (`fixmycity-app/api`): Node + Express con autenticación propia por JWT, verificación de DNI con RENIEC y acceso a Supabase solo desde el servidor. La API clasifica y prioriza cada reporte, deriva a la entidad responsable, marca los vencidos y avisa por correo al personal.
 - El frontend **nunca** habla directo con la base de datos: todo pasa por la API.
 
 ## Estructura del repositorio
@@ -81,8 +81,8 @@ Next.js (web)  --HTTP + JWT-->  Express (api)  -->  Supabase (Postgres)
 |---|---|
 | [`fixmycity-app/`](fixmycity-app/) | **Sistema real**: frontend Next.js (`web/`), backend Express (`api/`) y esquema de la base de datos (`db/`). Ver su [README](fixmycity-app/README.md): endpoints, variables de entorno y `docker compose up --build`. |
 | [`fixmycity-app/web/`](fixmycity-app/web/) | Frontend: inicio de una sola página, vista del vecino (reportar, Mis reportes, perfil, notificaciones) y panel municipal (bandeja, mapa, cola, analíticas, configuración). |
-| [`fixmycity-app/api/`](fixmycity-app/api/) | Backend: rutas, controladores, servicios y modelos; pruebas con Bruno y pruebas de integración (Vitest + Supertest). |
-| [`fixmycity-app/db/`](fixmycity-app/db/) | `schema.sql` y diagrama entidad-relación. |
+| [`fixmycity-app/api/`](fixmycity-app/api/) | Backend: rutas, controladores, servicios y modelos; 201 pruebas de integración (Vitest + Supertest) que corren en GitHub en cada push, y colección Bruno. Los flujos de la API están en la [sección 11 de su README](fixmycity-app/README.md#11-flujos-del-backend). |
+| [`fixmycity-app/db/`](fixmycity-app/db/) | `schema.sql` (generado desde las migraciones) y diagrama entidad-relación de las 12 tablas. |
 | [`fixmycity-app/docs/`](fixmycity-app/docs/) | Recorrido animado de la app que se ve arriba. |
 | [`fixmycity-peru/`](fixmycity-peru/) | Prototipo visual de referencia (React + TanStack). Sin relación de código con `fixmycity-app/`. |
 | [`PROYECTO.md`](PROYECTO.md) | Todo el proyecto en un solo documento: qué pide el curso (cronograma, notas, rúbrica, APA) + plan semana por semana + avance. |
