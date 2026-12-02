@@ -21,7 +21,7 @@ Aplicación web con inteligencia artificial para clasificar y priorizar reportes
 
 La versión publicada está conectada a la base de datos real (API en Vercel + Supabase), no es una demostración: puedes crear tu cuenta de vecino y reportar.
 
-> Repositorio **privado**. No compartir fuera del equipo.
+> Repositorio público de la pre-tesis del curso (TECSUP, 2026-2). Las claves y datos sensibles no se guardan en el repositorio.
 
 ---
 
