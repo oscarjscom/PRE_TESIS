@@ -21,6 +21,55 @@ export const ReportModel = {
     return data;
   },
 
+  /**
+   * Una página de reportes, con la visibilidad y los filtros aplicados EN LA BASE DE DATOS (no se traen todos).
+   * `ver` replica ReportsService.visiblePara: { esPersonal, userId, descartados }.
+   * Devuelve { filas, total }.
+   */
+  async findPagina({ ver, estado, categoria, q, pagina, limite }) {
+    const construir = (conDescarte, numeroDePagina = pagina, porPagina = limite) => {
+      let consulta = ordenarPorFecha(
+        supabase.from("report").select(CON_HISTORIAL, { count: "exact" }).order("created_at", { ascending: false }),
+      );
+      if (conDescarte) {
+        if (ver.esPersonal) {
+          if (ver.descartados === "solo") consulta = consulta.not("descartado_at", "is", null);
+          else if (ver.descartados !== "incluir") consulta = consulta.is("descartado_at", null);
+        } else {
+          const publico = "and(descartado_at.is.null,verificacion_ubicacion.neq.fuera_jurisdiccion)";
+          consulta = ver.userId ? consulta.or(`${publico},reporter_id.eq.${ver.userId}`) : consulta.or(publico);
+        }
+      } else if (!ver.esPersonal) {
+        // Sin la migración del descarte solo se puede ocultar lo de fuera del distrito (esa columna ya existía).
+        const fuera = "verificacion_ubicacion.neq.fuera_jurisdiccion";
+        consulta = ver.userId ? consulta.or(`${fuera},reporter_id.eq.${ver.userId}`) : consulta.or(fuera);
+      }
+      if (estado) consulta = consulta.eq("status", estado);
+      if (categoria) consulta = consulta.eq("category", categoria);
+      if (q) {
+        // Se quitan los caracteres que tienen significado en los filtros de PostgREST.
+        const texto = q.replace(/[%,()*\\]/g, " ").trim();
+        if (texto) consulta = consulta.or(`address.ilike.%${texto}%,folio.ilike.%${texto}%,description.ilike.%${texto}%`);
+      }
+      const desde = (numeroDePagina - 1) * porPagina;
+      return consulta.range(desde, desde + porPagina - 1);
+    };
+    let conDescarte = true;
+    let { data, error, count } = await construir(true);
+    if (error?.code === "42703") {
+      conDescarte = false;
+      ({ data, error, count } = await construir(false));
+    }
+    // Una página más allá del final: PostgREST responde "rango no satisfacible". Se pide una fila para saber el total.
+    if (error?.code === "PGRST103") {
+      ({ count, error } = await construir(conDescarte, 1, 1));
+      if (error) throw error;
+      return { filas: [], total: count ?? 0 };
+    }
+    if (error) throw error;
+    return { filas: data, total: count ?? data.length };
+  },
+
   async findById(id) {
     const { data, error } = await ordenarPorFecha(
       supabase.from("report").select(CON_HISTORIAL).eq("id", id),

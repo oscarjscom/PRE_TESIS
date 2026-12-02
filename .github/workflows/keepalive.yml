@@ -1,0 +1,36 @@
+# Mantiene despierto el Supabase gratuito. El plan gratuito pausa el proyecto tras unos días sin actividad
+# y, pausado, la app deja de responder (ver fixmycity-app/README.privado.md). Cada 3 días se pide a la API
+# una ruta pública que SÍ consulta la base (GET /api/zones), lo que cuenta como actividad.
+#
+# - También se puede correr a mano: pestaña Actions > "Mantener Supabase activo" > Run workflow.
+# - Si la API no responde con 200 la corrida falla y GitHub avisa por correo: es una alerta temprana.
+# - GitHub desactiva los workflows programados si el repositorio pasa 60 días sin actividad.
+name: Mantener Supabase activo
+
+on:
+  schedule:
+    - cron: "17 12 */3 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    name: Consultar la API
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: GET /api/zones
+        run: |
+          set -euo pipefail
+          for intento in 1 2 3; do
+            codigo=$(curl -s -o /tmp/respuesta.json -w '%{http_code}' --max-time 60 https://fixmycity-api.vercel.app/api/zones || true)
+            echo "Intento $intento: HTTP $codigo"
+            if [ "$codigo" = "200" ] && grep -q '"name"' /tmp/respuesta.json; then
+              echo "La API y la base de datos responden."
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "La API no respondió bien. Revisa si Supabase está pausado en https://supabase.com/dashboard" >&2
+          exit 1

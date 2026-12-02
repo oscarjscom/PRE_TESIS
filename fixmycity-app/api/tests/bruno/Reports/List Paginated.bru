@@ -1,0 +1,21 @@
+meta {
+  name: List - paginada (público)
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/api/reports?limite=5&pagina=1&estado=Recibido
+  body: none
+  auth: none
+}
+
+docs {
+  Lista paginada, sin token. `limite` (1 a 200) activa la paginación; `pagina` empieza en 1. Filtros opcionales:
+  `estado`, `categoria` y `q` (texto en dirección, código o descripción).
+
+  **Debe salir** `200 OK` con un array de a lo más `limite` reportes y los encabezados de la respuesta
+  `X-Total-Count`, `X-Page`, `X-Per-Page` y `X-Total-Pages` (míralos en la pestaña *Headers* de la respuesta).
+
+  Sin `limite` se devuelven todos, como siempre. `400` si un parámetro no es válido.
+}

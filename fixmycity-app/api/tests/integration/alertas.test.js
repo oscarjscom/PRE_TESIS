@@ -52,12 +52,17 @@ const columnaDeSettings = async (campo) => {
 /** Los avisos nuevos desde `antes` cuyo asunto empieza con `prefijo`. */
 const nuevos = (antes, prefijo) => avisosEnviados.slice(antes).filter((a) => a.subject.startsWith(prefijo));
 
+const destinatariosGuardados = env.alertasDestinatarios;
+
 beforeAll(async () => {
   vecinoToken = (await crearVecino()).token;
   adminToken = await loginAdmin();
+  // Otros archivos de pruebas pueden dejar más cuentas de personal: aquí los avisos van solo a la cuenta de pruebas.
+  env.alertasDestinatarios = [ADMIN_EMAIL];
 });
 
 afterAll(async () => {
+  env.alertasDestinatarios = destinatariosGuardados;
   fallarAvisos.activo = false;
   await ajustes({ alert_urgent: true, alert_overdue: true, alert_weekly: false, deadlines: DEADLINES });
 });
@@ -259,7 +264,15 @@ describe("a quién se avisa", () => {
   });
 
   it("por defecto son las cuentas de administrador", async () => {
-    expect(await destinatariosDelPersonal()).toEqual([ADMIN_EMAIL]);
+    env.alertasDestinatarios = [];
+    try {
+      const destinatarios = await destinatariosDelPersonal();
+      expect(destinatarios).toContain(ADMIN_EMAIL);
+      const { data } = await supabase.from("user").select("email").eq("role", "administrador");
+      expect(destinatarios.sort()).toEqual([...new Set(data.map((u) => u.email.toLowerCase()))].sort());
+    } finally {
+      env.alertasDestinatarios = [ADMIN_EMAIL];
+    }
   });
 
   it("ALERTAS_DESTINATARIOS manda sobre las cuentas, sin repetidos ni correos de prueba", async () => {

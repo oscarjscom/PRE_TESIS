@@ -1,0 +1,33 @@
+meta {
+  name: Desactivar o reactivar cuenta (administrador)
+  type: http
+  seq: 2
+}
+
+patch {
+  url: {{baseUrl}}/api/users/{{userId}}/estado
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "activo": false
+  }
+}
+
+docs {
+  Desactiva (`false`) o reactiva (`true`) la cuenta de `{{userId}}`. Desactivar **no borra** nada: la cuenta
+  deja de poder iniciar sesión (`403`), de renovar su sesión y de usar su token (`401`).
+
+  **Debe salir** `200 OK` con la cuenta y `activo: false`.
+
+  Para comprobarlo: **Auth/Login** con esa cuenta da `403` "Esta cuenta está desactivada"; vuelve a correr esta
+  request con `"activo": true` y el login funciona otra vez.
+
+  - `400` si `activo` no es booleano o si intentas desactivar **tu propia cuenta**, `404` si no existe.
+}

@@ -14,6 +14,12 @@ function toPublicUser(user) {
   return publicUser;
 }
 
+function cuentaDesactivada() {
+  const err = new Error("Esta cuenta está desactivada. Comunícate con la municipalidad.");
+  err.status = 403;
+  return err;
+}
+
 function diasDesdeAhora(dias) {
   return new Date(Date.now() + dias * 24 * 60 * 60 * 1000).toISOString();
 }
@@ -97,6 +103,8 @@ export const AuthService = {
     if (!user) throw new Error("Credenciales inválidas");
     const valid = await bcrypt.compare(password, user.password_hash);
     if (!valid) throw new Error("Credenciales inválidas");
+    // Se avisa solo después de comprobar la contraseña, para no revelar a un desconocido qué cuentas existen o están desactivadas.
+    if (user.activo === false) throw cuentaDesactivada();
     const { token, refreshToken } = await issueTokens(user);
     return { token, refreshToken, user: toPublicUser(user) };
   },
@@ -109,6 +117,7 @@ export const AuthService = {
     if (!stored) throw new Error("Sesión vencida: inicia sesión de nuevo");
     const user = await UserModel.findById(stored.user_id);
     if (!user) throw new Error("Sesión vencida: inicia sesión de nuevo");
+    if (user.activo === false) throw cuentaDesactivada();
     await RefreshTokenModel.revokeByHash(hashToken(refreshToken));
     const tokens = await issueTokens(user);
     return { ...tokens, user: toPublicUser(user) };
@@ -122,7 +131,7 @@ export const AuthService = {
   // dentro. Así la respuesta no deja adivinar qué correos están registrados.
   async forgotPassword(email) {
     const user = await UserModel.findByEmail(email);
-    if (!user) return;
+    if (!user || user.activo === false) return;
 
     const rawToken = generateToken();
     await PasswordResetTokenModel.create({
@@ -153,6 +162,28 @@ export const AuthService = {
     // Si alguien restablece la clave es, muchas veces, porque sospecha que la
     // cuenta estaba comprometida: se cierran todas las sesiones existentes.
     await RefreshTokenModel.revokeAllForUser(stored.user_id);
+  },
+
+  /**
+   * Cambia la contraseña de quien tiene la sesión abierta (pide la actual). Cierra todas las demás sesiones y
+   * entrega un par de tokens nuevo para que esta siga abierta.
+   */
+  async changePassword(userId, currentPassword, newPassword) {
+    const user = await UserModel.findById(userId);
+    if (!user) throw Object.assign(new Error("Usuario no encontrado"), { status: 404 });
+    const actualCorrecta =
+      typeof currentPassword === "string" && currentPassword !== "" && (await bcrypt.compare(currentPassword, user.password_hash));
+    if (!actualCorrecta) throw new Error("La contraseña actual no es correcta");
+    if (typeof newPassword !== "string" || newPassword.length < 8) {
+      throw new Error("La contraseña nueva debe tener al menos 8 caracteres");
+    }
+    // bcrypt solo lee los primeros 72 bytes: una clave más larga daría una falsa sensación de seguridad.
+    if (Buffer.byteLength(newPassword) > 72) throw new Error("La contraseña nueva no puede superar los 72 caracteres");
+    if (newPassword === currentPassword) throw new Error("La contraseña nueva debe ser distinta de la actual");
+
+    await UserModel.updatePassword(userId, await bcrypt.hash(newPassword, 10));
+    await RefreshTokenModel.revokeAllForUser(userId);
+    return issueTokens(user);
   },
 
   async updateCargo(userId, cargo) {

@@ -193,14 +193,37 @@ function errorDeConflicto(mensaje) {
 }
 
 export const ReportsService = {
-  list: async (viewer = ANONIMO, { descartados } = {}) => {
+  /**
+   * Lista de reportes. Sin `limite` devuelve todos (como siempre). Con `limite` (1 a 200) y `pagina` devuelve una
+   * página ya filtrada en la base de datos, y `filtros` puede traer estado, categoria y q (texto en dirección,
+   * código o descripción). Con paginación devuelve { reportes, paginacion: { total, pagina, limite, paginas } }.
+   */
+  list: async (viewer = ANONIMO, { descartados, limite, pagina = 1, estado, categoria, q } = {}) => {
     await revisarVencidos();
     await revisarAlertasProgramadas();
+    if (limite !== undefined) {
+      const [{ filas, total }, settings] = await Promise.all([
+        ReportModel.findPagina({
+          ver: { ...viewer, descartados },
+          estado,
+          categoria,
+          q,
+          pagina,
+          limite,
+        }),
+        SettingsService.get(),
+      ]);
+      const listos = filas.map((r) => armar(r, settings, viewer.esPersonal));
+      return {
+        reportes: await DuplicatesService.anotarVarios(listos),
+        paginacion: { total, pagina, limite, paginas: Math.max(1, Math.ceil(total / limite)) },
+      };
+    }
     const [reportes, settings] = await Promise.all([ReportModel.findAll(), SettingsService.get()]);
     const listos = reportes
       .filter((r) => visiblePara(r, viewer, descartados))
       .map((r) => armar(r, settings, viewer.esPersonal));
-    return DuplicatesService.anotarVarios(listos);
+    return { reportes: await DuplicatesService.anotarVarios(listos), paginacion: null };
   },
   getById: async (id, viewer = ANONIMO) => {
     await revisarVencidos();

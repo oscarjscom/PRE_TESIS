@@ -166,3 +166,15 @@ Antes la categoría y la urgencia las calculaba el navegador (`web/lib/classify.
 ## 12. Avisos por correo al personal (resuelto, 2-dic)
 
 Los interruptores `alert_urgent`, `alert_overdue` y `alert_weekly` de Configuración antes solo se guardaban. Ahora mandan el aviso inmediato de urgencia alta, el resumen diario de vencidos y el resumen semanal (`api/src/services/alerts.service.js`), sin tareas programadas (se revisan al leer los reportes y se "reclaman" con un `UPDATE` condicional para no repetirlos). Necesita la migración `20261202000000_alertas_por_correo.sql`, Brevo configurado y, si no se quiere mandar a las cuentas de administrador, `ALERTAS_DESTINATARIOS`. **Para el front (Oscar):** nada obligatorio; el texto de Configuración ya describe lo que hacen. Ver `README.md` sección 6.
+
+## 13. Paginación de la lista de reportes (resuelto, 2-dic)
+
+`GET /api/reports?limite=24&pagina=2` devuelve una página (visibilidad y filtros `estado`, `categoria` y `q` aplicados en la base de datos) con el total en los encabezados `X-Total-Count`, `X-Page`, `X-Per-Page` y `X-Total-Pages`. Sin `limite` se devuelve todo, como antes, así que **el front actual no necesita cambios**; cuando haya miles de reportes conviene que la bandeja pida por páginas. **Miniaturas de las fotos: no hacen falta.** La API ya no manda base64 (devuelve la URL de Supabase Storage) y el front genera sus propias miniaturas al entrar en pantalla (`web/components/miniatura.ts`); generarlas en el servidor exigiría una librería de imágenes pesada en Vercel o el plan de pago de Supabase.
+
+## 14. Cuentas: cambiar contraseña y desactivar (resuelto, 2-dic)
+
+`PATCH /api/auth/password` (pide la contraseña actual, cierra las demás sesiones y devuelve tokens nuevos) y, para el personal, `GET /api/users` y `PATCH /api/users/:id/estado` para desactivar o reactivar cuentas (no se borran; la cuenta desactivada no entra, no renueva su sesión y su token deja de servir). **Para el front (Oscar):** en el perfil, un formulario "Cambiar contraseña" (hay que guardar los tokens nuevos que devuelve), y en Configuración una sección "Cuentas" con la lista y el interruptor Activa/Desactivada. Necesita la migración `20261202010000_cuentas_activas.sql`. Ver `README.md` sección 6.
+
+## 15. CI y Supabase activo (resuelto, 2-dic)
+
+`.github/workflows/ci.yml` (pruebas de la API contra un Supabase local y `tsc` + `next build` de la web en cada push) y `.github/workflows/keepalive.yml` (ping cada 3 días para que el plan gratuito de Supabase no se pause). Ver `README.md` sección 7b.

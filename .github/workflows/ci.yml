@@ -1,0 +1,86 @@
+# Integración continua: en cada push a main y en cada pull request corre lo mismo que se corre a mano.
+#  - API: las pruebas de integración (Vitest + Supertest) contra un Supabase LOCAL levantado en el propio
+#    runner (nunca contra el Supabase real).
+#  - Web: chequeo de tipos y compilación de producción.
+# No usa secretos: las claves salen del stack local que se levanta en cada corrida.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Si llega otro push a la misma rama mientras corre, se cancela la corrida anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API · pruebas de integración
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: fixmycity-app/api
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: fixmycity-app/api/package-lock.json
+
+      - run: npm ci
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      # Aplica las migraciones de api/supabase/migrations en una base nueva.
+      - name: Levantar Supabase local
+        run: supabase start
+
+      - name: Preparar .env.test con las claves del Supabase local
+        run: |
+          supabase status -o env > /tmp/supabase.env
+          set -a; source /tmp/supabase.env; set +a
+          cp .env.test.example .env.test
+          sed -i "s|^SUPABASE_URL=.*|SUPABASE_URL=${API_URL}|" .env.test
+          sed -i "s|^SUPABASE_SERVICE_ROLE_KEY=.*|SUPABASE_SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY}|" .env.test
+
+      - run: npm test
+
+      - name: Apagar Supabase local
+        if: always()
+        run: supabase stop --no-backup
+
+  web:
+    name: Web · tipos y compilación
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: fixmycity-app/web
+    env:
+      NEXT_PUBLIC_API_URL: https://fixmycity-api.vercel.app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: fixmycity-app/web/package-lock.json
+
+      - run: npm ci
+
+      - name: Chequeo de tipos
+        run: npx tsc --noEmit
+
+      - name: Compilación de producción
+        run: npx next build

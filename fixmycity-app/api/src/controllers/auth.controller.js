@@ -31,6 +31,15 @@ export const AuthController = {
     }
   },
 
+  async changePassword(req, res, next) {
+    try {
+      const tokens = await AuthService.changePassword(req.user.sub, req.body?.currentPassword, req.body?.newPassword);
+      res.json(tokens);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async logout(req, res, next) {
     try {
       await AuthService.logout(String(req.body.refreshToken ?? "").trim());

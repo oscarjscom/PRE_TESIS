@@ -23,12 +23,55 @@ function quienMira(req) {
   return { esPersonal: req.user.role === "administrador", userId: req.user.sub ?? null };
 }
 
+const ESTADOS = ["Recibido", "En proceso", "Resuelto", "Vencido"];
+const CATEGORIAS = ["Bache", "Vereda", "Escalón", "Alumbrado", "Basura", "Fuga de agua", "Otro"];
+
+function errorDeConsulta(mensaje) {
+  const err = new Error(mensaje);
+  err.status = 400;
+  return err;
+}
+
+// Parámetros opcionales de GET /api/reports: limite (1 a 200) y pagina activan la paginación; estado, categoria y q
+// filtran (solo se usan paginando). Sin limite se devuelve todo, como antes.
+function parametrosDeLista(query) {
+  if (query.limite === undefined) return {};
+  const limite = Number(query.limite);
+  if (!Number.isInteger(limite) || limite < 1 || limite > 200) {
+    throw errorDeConsulta("limite debe ser un entero entre 1 y 200");
+  }
+  const pagina = query.pagina === undefined ? 1 : Number(query.pagina);
+  if (!Number.isInteger(pagina) || pagina < 1) throw errorDeConsulta("pagina debe ser un entero desde 1");
+  if (query.estado !== undefined && !ESTADOS.includes(query.estado)) {
+    throw errorDeConsulta(`estado debe ser uno de: ${ESTADOS.join(", ")}`);
+  }
+  if (query.categoria !== undefined && !CATEGORIAS.includes(query.categoria)) {
+    throw errorDeConsulta(`categoria debe ser una de: ${CATEGORIAS.join(", ")}`);
+  }
+  const q = typeof query.q === "string" ? query.q.trim() : undefined;
+  if (q && q.length > 100) throw errorDeConsulta("q no puede superar los 100 caracteres");
+  return { limite, pagina, estado: query.estado, categoria: query.categoria, q: q || undefined };
+}
+
 export const ReportsController = {
   async list(req, res, next) {
     try {
       // ?descartados=solo | incluir: solo para el personal (para los demás se ignora).
       const descartados = ["solo", "incluir"].includes(req.query.descartados) ? req.query.descartados : undefined;
-      res.json(await ReportsService.list(quienMira(req), { descartados }));
+      const { reportes, paginacion } = await ReportsService.list(quienMira(req), {
+        descartados,
+        ...parametrosDeLista(req.query),
+      });
+      // Con ?limite=... el cuerpo sigue siendo un array; el total y las páginas van en encabezados.
+      if (paginacion) {
+        res.set({
+          "X-Total-Count": String(paginacion.total),
+          "X-Page": String(paginacion.pagina),
+          "X-Per-Page": String(paginacion.limite),
+          "X-Total-Pages": String(paginacion.paginas),
+        });
+      }
+      res.json(reportes);
     } catch (err) {
       next(err);
     }

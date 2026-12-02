@@ -168,6 +168,7 @@ Lista de verificación cuando alguien agregó tablas o variables:
 1b. **Migración de derivación y lugares cercanos (1-dic-2026).** Ejecuta en el SQL Editor el archivo `api/supabase/migrations/20261201000000_derivacion_y_lugares.sql` (agrega a `report` las columnas `entidad_responsable`, `derivado_at`, `derivado_by_id`, `nota_derivacion`, `lugares_cercanos` y `urgencia_subida`). **Hazlo antes de desplegar la API nueva.** Si se olvida, los reportes se siguen creando (la API reintenta sin las columnas nuevas) pero `PATCH /api/reports/:id/entidad` falla y no se guardan los lugares cercanos.
 1c. **Migración del clasificador y el descarte (1-dic-2026).** Ejecuta en el SQL Editor `api/supabase/migrations/20261201020000_clasificador_y_descarte.sql` (carga los 4 criterios de urgencia en `urgency_criterion` y agrega a `report` las columnas `descartado_at`, `descartado_by_id`, `motivo_descarte` y `nota_descarte`). Es idempotente, **hazlo antes de desplegar la API nueva** y, si ya la corriste, repetirla no da error. Sin las columnas, las rutas de descarte fallan; sin los criterios, el reporte se crea igual pero no se guardan.
 1d. **Migración de los avisos por correo (2-dic-2026).** Ejecuta `api/supabase/migrations/20261202000000_alertas_por_correo.sql` (agrega a `settings` las columnas `ultimo_aviso_vencidos_at` y `ultimo_resumen_semanal_at`). Es idempotente. Sin ella, los resúmenes no se envían (queda un aviso en el log) y todo lo demás funciona igual.
+1e. **Migración de cuentas activas (2-dic-2026).** Ejecuta `api/supabase/migrations/20261202010000_cuentas_activas.sql` (agrega a `user` las columnas `activo`, `desactivado_at` y `desactivado_by_id`). Es idempotente. Sin ella todas las cuentas se toman como activas y `PATCH /api/users/:id/estado` falla.
 2. **Variables nuevas** en `api/.env`: compara con `api/.env.example` y agrega las que falten (`REFRESH_TOKEN_EXPIRES_IN_DAYS`, `FRONTEND_URL`, `EMAIL_FROM`, `BREVO_API_KEY`, etc.).
 3. **Dependencias:** `npm install` en `api/` y en `web/` (la API ahora usa `nodemailer`).
 4. **Si usas Docker**, reconstruye: `docker compose up -d --build`. Si solo cambias el `.env`, basta `docker compose up -d --force-recreate api`.
@@ -243,6 +244,16 @@ Body: `{ "email": "..." }`. Manda por correo un enlace `FRONTEND_URL/restablecer
 #### `POST /api/auth/reset-password`
 Body: `{ "token": "el del enlace", "password": "nueva, mínimo 8" }`. El enlace es de un solo uso. Al cambiar la clave se revocan todos los refresh tokens de la cuenta (cierra sesiones en otros dispositivos). Errores: `400` token inválido/vencido/usado o contraseña corta.
 
+#### `PATCH /api/auth/password`
+**Requiere sesión** (cualquier rol). Cambia la contraseña de quien tiene la sesión abierta. Body: `{ "currentPassword": "...", "newPassword": "..." }`. La nueva debe tener de 8 a 72 caracteres y ser distinta de la actual. **Cierra todas las demás sesiones** (revoca los refresh tokens) y devuelve un par de tokens nuevo `{ token, refreshToken, user }` para que la sesión actual siga abierta: el front debe guardarlos. `400` si la contraseña actual no es correcta o la nueva no cumple; `401` sin sesión. Tiene el mismo límite de intentos que el resto de `/api/auth`.
+
+#### Cuentas: ver, desactivar y reactivar (solo administradores)
+Desactivar **no borra** la cuenta ni sus reportes. Una cuenta desactivada no puede iniciar sesión (`403`, y solo después de comprobar la contraseña, para no revelar qué cuentas existen), no puede renovar su sesión, no recibe el correo de recuperación y **su token deja de servir en 30 segundos o menos** (la API recuerda ese estado 30 s por instancia y lo olvida al instante al cambiarlo): en rutas protegidas da `401` ("Esta cuenta está desactivada") y en las públicas con token opcional se trata como anónima.
+
+- **`GET /api/users`** — Lista las cuentas sin datos sensibles (nunca `password_hash` ni `dni_hash`): `id, name, email, phone, role, cargo, identidad_verificada, activo, desactivado_at, created_at`. Filtros opcionales: `?q=` (nombre o correo), `?rol=usuario|administrador`, `?activo=true|false`.
+- **`PATCH /api/users/:id/estado`** — Body `{ "activo": false }` (o `true` para reactivar). Devuelve la cuenta. Al desactivar también se cierran todas sus sesiones. `400` si `activo` no es booleano o si intentas desactivar **tu propia cuenta**; `404` si no existe; `401`/`403` igual que arriba.
+- El rol de una cuenta **sigue sin poder cambiarse por la API** (se asigna a mano en Supabase): el registro público siempre crea vecinos.
+
 #### `PATCH /api/auth/cargo`
 **Requiere token** (cualquier rol: cada cuenta guarda su propio cargo). Body: `{ "cargo": "Coordinadora de Operaciones" }` (máx. 100 caracteres; `""` o `null` lo borra). Respuesta `200 OK`: el usuario público actualizado, con `cargo` ya incluido.
 
@@ -250,6 +261,8 @@ Body: `{ "token": "el del enlace", "password": "nueva, mínimo 8" }`. El enlace 
 
 #### `GET /api/reports`
 Pública, con token **opcional**. Respuesta `200 OK`: array de reportes (`[]` si no hay ninguno). Cada reporte incluye `posibles_duplicados` (ver más abajo), `criterios` (los criterios de urgencia que detectó el clasificador: `riesgo`, `sensible`, `via`, `magnitud`) y `descartado` (`null` o `{ motivo, fecha }`).
+
+**Paginación (opcional).** Sin parámetros se devuelven todos, como siempre. Con `?limite=` (1 a 200) y `?pagina=` (desde 1, por defecto 1) la API devuelve **solo esa página**, ordenada del más reciente al más antiguo, y la visibilidad y los filtros se aplican **en la base de datos** (no se traen todos los reportes). El cuerpo sigue siendo un array; el total va en encabezados que el navegador puede leer (CORS): `X-Total-Count`, `X-Page`, `X-Per-Page` y `X-Total-Pages`. Solo con `limite` se pueden usar los filtros `estado` (`Recibido`, `En proceso`, `Resuelto`, `Vencido`), `categoria` (`Bache`, `Vereda`, `Escalón`, `Alumbrado`, `Basura`, `Fuga de agua`, `Otro`) y `q` (texto en la dirección, el código o la descripción, hasta 100 caracteres). Una página más allá del final responde `[]` con el total correcto. `400` si un parámetro no es válido. Ejemplo: `GET /api/reports?limite=24&pagina=2&estado=En proceso&q=Huaycán`.
 
 **Quién ve qué** (lo decide el token, ver "Descartar reportes" más abajo):
 - **Público y otros vecinos:** no ven los reportes **descartados** ni los que quedaron **fuera del distrito** (`verificacion_ubicacion: "fuera_jurisdiccion"`).
@@ -416,6 +429,9 @@ Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el ser
 | `PATCH /api/reports/:id/visto` | Solo `role: administrador` |
 | `PATCH /api/reports/:id/classification` | Solo `role: administrador` |
 | `PATCH /api/reports/:id/entidad` | Solo `role: administrador` |
+| `PATCH /api/auth/password` | Cualquier usuario con sesión |
+| `GET /api/users` | Solo `role: administrador` |
+| `PATCH /api/users/:id/estado` | Solo `role: administrador` |
 | `POST /api/reports/analizar-foto` | Solo `role: usuario` (vecino) |
 | `POST /api/reports/clasificar` | Solo `role: usuario` (vecino) |
 | `PATCH /api/reports/:id/descartar` | Solo `role: administrador` |
@@ -427,6 +443,15 @@ Sin auth. Respuesta `200 OK`: `{"status":"ok"}`. Útil para comprobar que el ser
 | `GET /api/settings`, `PATCH /api/settings` | Solo `role: administrador` |
 | `GET /api/avisos` | Cualquiera (pública) |
 | `POST /api/avisos` | Solo `role: administrador` |
+
+## 7b. Operación: pruebas automáticas y Supabase activo
+
+Dos flujos de GitHub Actions en `.github/workflows/` (no necesitan secretos):
+
+- **`ci.yml` (CI):** en cada push a `main` y en cada pull request corre (1) las pruebas de integración de la API contra un **Supabase local** que levanta el propio runner (nunca contra el Supabase real) y (2) en la web, `tsc --noEmit` y `next build`. Sirve de red de seguridad: si alguien rompe algo, el commit sale con una cruz roja en GitHub.
+- **`keepalive.yml` (Mantener Supabase activo):** cada 3 días pide `GET /api/zones` a la API publicada, una ruta que sí consulta la base de datos. El plan gratuito de Supabase se **pausa tras unos días sin actividad** y, pausado, la app deja de responder; este ping cuenta como actividad. Si la API no responde con 200, la corrida falla y GitHub avisa por correo (alerta temprana). También se puede correr a mano desde la pestaña *Actions*. GitHub desactiva los workflows programados si el repositorio pasa 60 días sin actividad.
+
+Primera vez: tras el primer push, abre la pestaña **Actions** del repositorio y confirma que `CI` termina en verde. Si el job de la API falla al levantar Supabase, revisa ese paso del log: el resto de pasos reproduce lo que se hace a mano (`npm run test:db:start`, copiar `.env.test.example` y `npm test`).
 
 ## 8. Cómo probar
 

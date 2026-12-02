@@ -14,3 +14,4 @@ authRouter.post("/forgot-password", forgotPasswordLimiter, AuthController.forgot
 authRouter.post("/reset-password", AuthController.resetPassword);
 authRouter.post("/verificar-identidad", requireAuth, AuthController.verificarIdentidad);
 authRouter.patch("/cargo", requireAuth, AuthController.updateCargo);
+authRouter.patch("/password", requireAuth, AuthController.changePassword);

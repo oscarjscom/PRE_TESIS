@@ -1,0 +1,24 @@
+meta {
+  name: List Users (administrador)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/users
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+docs {
+  Lista las cuentas sin datos sensibles (nunca `password_hash` ni `dni_hash`). Filtros opcionales en la URL:
+  `?q=texto` (nombre o correo), `?rol=usuario|administrador`, `?activo=true|false`.
+
+  **Debe salir** `200 OK` con un array. `403` si el token no es de administrador.
+
+  Copia el `id` de una cuenta de **vecino de prueba** y ponlo en `{{userId}}` para correr **Set State**.
+}
