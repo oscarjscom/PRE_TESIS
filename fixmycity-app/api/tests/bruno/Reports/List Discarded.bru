@@ -1,0 +1,25 @@
+meta {
+  name: List - descartados (administrador)
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/api/reports?descartados=solo
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+docs {
+  Lista solo los reportes **descartados**, con un token de administrador. Cada uno trae `descartado`,
+  `nota_descarte` y `descartado_by_id`. Con `?descartados=incluir` salen todos, descartados y no.
+
+  Sin ese parámetro, la lista del personal **no** incluye los descartados. Para los demás (público o
+  vecinos) el parámetro se ignora.
+
+  **Debe salir** `200 OK` con un array.
+}

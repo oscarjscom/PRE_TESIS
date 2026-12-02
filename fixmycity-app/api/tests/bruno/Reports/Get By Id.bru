@@ -1,0 +1,22 @@
+meta {
+  name: Get By Id (público)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/reports/{{reportId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Pública, sin token. Usa `{{reportId}}` (lo guarda **Create**).
+
+  **Debe salir** `200 OK` con el reporte, que incluye `criterios`, `descartado`, `entidad_sugerida`,
+  `lugares_cercanos` y `posibles_duplicados`.
+
+  - `404`: el reporte no existe, **o fue descartado / quedó fuera del distrito** y quien mira no es
+    su dueño ni el personal. Para verlo, manda el token del dueño (`{{token}}`) o el del
+    administrador (`{{adminToken}}`) en `Authorization: Bearer`.
+}

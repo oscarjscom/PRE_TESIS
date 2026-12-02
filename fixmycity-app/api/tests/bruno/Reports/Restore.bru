@@ -1,0 +1,31 @@
+meta {
+  name: Restaurar reporte (administrador)
+  type: http
+  seq: 13
+}
+
+patch {
+  url: {{baseUrl}}/api/reports/{{reportId}}/restaurar
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "confirmar_ubicacion": false
+  }
+}
+
+docs {
+  Deshace el descarte: el reporte vuelve a mostrarse. Con `"confirmar_ubicacion": true`, además se da por
+  buena la ubicación (`verificacion_ubicacion` pasa a `dentro_jurisdiccion`): sirve para mostrar un reporte
+  que el GPS marcó fuera de Ate pero sí es de Ate. El body es opcional.
+
+  **Debe salir** `200 OK` con `descartado: null`.
+
+  - `403` si no es administrador, `404` si no existe.
+}

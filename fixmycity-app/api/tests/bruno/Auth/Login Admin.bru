@@ -1,0 +1,37 @@
+meta {
+  name: Login Administrador
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "admin@example.com",
+    "password": "CLAVE_DEL_ADMINISTRADOR"
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.token) {
+    bru.setVar("adminToken", res.body.token);
+  }
+}
+
+docs {
+  Inicia sesión con una cuenta `role: "administrador"` y guarda su token en `{{adminToken}}`,
+  que usan todas las requests del personal (Reports, Settings y Avisos). Así no hace falta
+  cambiar `{{token}}` (el del vecino) cada vez.
+
+  Para tener una cuenta de administrador, la API nunca deja autoasignarse el rol: registra una
+  cuenta normal y cámbiale el rol a mano en el SQL Editor de Supabase
+  (`update "user" set role = 'administrador' where email = '...'`). Después corre esta request:
+  el JWT firma el rol que la cuenta tenía al momento del login.
+
+  **Debe salir** `200 OK` con `{"token": "eyJ...", "user": {"role": "administrador", ...}}`.
+}

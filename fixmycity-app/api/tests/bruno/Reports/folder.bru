@@ -21,4 +21,17 @@ docs {
   5. **Add Note (avance, rol administrador)** — agrega una nota de avance sin
      cambiar el estado, con el mismo token de administrador. Se puede correr
      varias veces seguidas.
+
+  ### Rutas de esta sesión (1-dic-2026)
+
+  Las de **vecino** usan `{{token}}` (Auth/Login); las del **personal** usan `{{adminToken}}`
+  (Auth/Login Administrador). Orden sugerido después de *Create*:
+
+  6. **Get By Id (público)** — `404` si el reporte fue descartado o quedó fuera del distrito.
+  7. **Classify - vista previa (vecino)** y 8. **Analizar foto con IA (vecino)**.
+  9. **Visto por el personal** → 10. **Corregir clasificación** → 11. **Derivar a otra entidad**.
+  12. **Descartar** → comprueba **List (público)** y **Get By Id** → 14. **List - descartados** →
+  13. **Restaurar** (o 15. **Eliminar**, que solo funciona sobre un descartado y no se puede deshacer).
+
+  Cuidado con **Eliminar**: borra el reporte, su historial y su foto para siempre.
 }

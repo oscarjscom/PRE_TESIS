@@ -38,6 +38,11 @@ docs {
   zonas de Ate). Guarda el `id` del reporte creado en `{{reportId}}`, lo usa
   **Change Status** automáticamente.
 
+  `category` es solo una pista: **la clasificación la decide el servidor** a partir de la
+  `description` (si el texto no da pistas, se usa la categoría indicada). La respuesta trae
+  `ai_category`, `ai_urgency`, `current_urgency`, `reasoning` y `criterios` calculados por la API;
+  si mandas esos campos en el body, se ignoran.
+
   `lat`/`lng` son opcionales. Si los mandas, la API geocodifica el punto y
   calcula `verificacion_ubicacion`:
   - Las coordenadas de ejemplo (`-12.0268, -76.9174`) están dentro de Ate →

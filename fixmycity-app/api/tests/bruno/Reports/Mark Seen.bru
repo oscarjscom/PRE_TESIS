@@ -1,0 +1,24 @@
+meta {
+  name: Visto por el personal (administrador)
+  type: http
+  seq: 9
+}
+
+patch {
+  url: {{baseUrl}}/api/reports/{{reportId}}/visto
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+docs {
+  Marca que el personal abrió el expediente (`visto_at` y `visto_by_id`). Sin body. Solo **la primera
+  vez**: si lo corres de nuevo, la respuesta no cambia esos dos campos.
+
+  **Debe salir** `200 OK` con el reporte y `visto_at` con fecha.
+
+  - `403` si el token no es de administrador, `404` si el reporte no existe.
+}

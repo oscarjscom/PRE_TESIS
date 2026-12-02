@@ -1,0 +1,31 @@
+meta {
+  name: Create Aviso (administrador)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/avisos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "tipo": "mantenimiento",
+    "titulo": "Mantenimiento programado",
+    "mensaje": "La plataforma estará en pausa el sábado de 2 a 4 a. m."
+  }
+}
+
+docs {
+  Publica un aviso. `tipo`: `mantenimiento`, `novedad` o `importante`. La API no permite editar ni borrar
+  avisos, así que publica solo lo que quieras que se quede.
+
+  **Debe salir** `201 Created` con el aviso. `400` si falta el título o el mensaje, o el tipo no es válido;
+  `403` si no es administrador.
+}

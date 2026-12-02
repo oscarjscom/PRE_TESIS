@@ -1,0 +1,45 @@
+meta {
+  name: Update Settings (administrador)
+  type: http
+  seq: 2
+}
+
+patch {
+  url: {{baseUrl}}/api/settings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "ai_priority": true,
+    "ai_threshold": 70,
+    "duplicate_radius_m": 60,
+    "deadlines": {
+      "Bache": 15,
+      "Vereda": 12,
+      "Escalón": 10,
+      "Alumbrado": 7,
+      "Basura": 3,
+      "Fuga de agua": 2,
+      "Otro": 10
+    }
+  }
+}
+
+docs {
+  Cambia solo los campos que mandes. Validaciones: `ai_threshold` entero entre 50 y 95,
+  `duplicate_radius_m` entre 10 y 500, y cada plazo de `deadlines` entero entre 1 y 90 días.
+
+  Efectos que se pueden comprobar:
+  - `ai_classify` / `ai_priority` apagados: al crear un reporte el servidor no sugiere categoría ni urgencia.
+  - `deadlines`: los reportes abiertos que superan el plazo de su categoría pasan solos a **Vencido** la
+    próxima vez que se lee la lista.
+  - `ai_entity` apagado: `entidad_sugerida` sale `null`.
+
+  **Debe salir** `200 OK` con la configuración completa. `400` si un valor no es válido.
+}

@@ -1,0 +1,25 @@
+meta {
+  name: Eliminar reporte descartado (administrador)
+  type: http
+  seq: 15
+}
+
+delete {
+  url: {{baseUrl}}/api/reports/{{reportId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+docs {
+  **Elimina del todo** el reporte, su historial, sus correcciones, sus criterios y su foto. **No se puede
+  deshacer**, y solo funciona con un reporte que ya fue descartado (corre **Discard** antes).
+
+  **Debe salir** `204 No Content`.
+
+  - `409` "Primero descarta el reporte": todavía no está descartado.
+  - `403` si no es administrador, `404` si no existe.
+}

@@ -1,0 +1,34 @@
+meta {
+  name: Corregir clasificación (administrador)
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{baseUrl}}/api/reports/{{reportId}}/classification
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "category": "Vereda",
+    "urgency": "Alta",
+    "note": "Frente a un colegio"
+  }
+}
+
+docs {
+  El personal fija la categoría y la urgencia. `category`: Bache, Vereda, Escalón, Alumbrado, Basura,
+  Fuga de agua u Otro. `urgency`: Alta, Media o Baja. `note` (el motivo) es opcional, máximo 200 caracteres.
+
+  **Debe salir** `200 OK` con el reporte actualizado y `correccion: { "date": "...", "note": "..." }`.
+  `ai_category` y `ai_urgency` no cambian (son la sugerencia original). Si mandas otra vez los valores
+  originales, `correccion` vuelve a `null`.
+
+  - `400` categoría o urgencia inválida, `403` si no es administrador, `404` si no existe.
+}

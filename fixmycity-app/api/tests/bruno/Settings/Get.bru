@@ -1,0 +1,22 @@
+meta {
+  name: Get Settings (administrador)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/settings
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+docs {
+  Devuelve la configuración (una sola fila): `ai_classify`, `ai_priority`, `ai_entity`, `ai_duplicates`,
+  `ai_threshold`, `deadlines`, `duplicate_radius_m` y `alert_*`.
+
+  **Debe salir** `200 OK`. `403` si no es administrador, `401` sin token.
+}

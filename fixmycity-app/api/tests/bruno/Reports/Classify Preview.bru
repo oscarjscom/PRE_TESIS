@@ -1,0 +1,33 @@
+meta {
+  name: Classify - vista previa (vecino)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/reports/clasificar
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "description": "Hueco profundo en la Av. Central, frente al colegio"
+  }
+}
+
+docs {
+  Vista previa de la clasificación, con un token de **vecino** (`role: "usuario"`). No guarda nada:
+  devuelve lo mismo que se aplicaría al crear el reporte con ese texto, respetando Configuración.
+
+  **Debe salir** `200 OK` con:
+  `{ "categoria": "Bache", "sugerida": "Bache", "urgencia": "Alta", "urgencia_sugerida": "Alta",
+  "razonamiento": "...", "criterios": ["sensible", "via", "magnitud"], "entidad_sugerida": "municipalidad" }`
+
+  - `400`: `description` no es texto o pasa de 2000 caracteres.
+  - `401` sin token, `403` si el token es de administrador.
+}

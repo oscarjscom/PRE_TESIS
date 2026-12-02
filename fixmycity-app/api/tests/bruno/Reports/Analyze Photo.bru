@@ -1,0 +1,37 @@
+meta {
+  name: Analizar foto con IA (vecino)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/reports/analizar-foto
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "photo": "data:image/jpeg;base64,PEGA_AQUI_EL_BASE64_DE_UNA_FOTO_JPEG"
+  }
+}
+
+docs {
+  Qué ve la IA en la foto antes de enviar el reporte. Token de **vecino**. Reemplaza `photo` por el
+  base64 de un JPEG, PNG o WebP de hasta 10 MB (con o sin el prefijo `data:image/...;base64,`).
+
+  El análisis viene **apagado** por defecto. Para encenderlo en tu PC: `npm run vision:install` dentro
+  de `api/`, `VISION_HABILITADA=true` en `api/.env` y reiniciar la API (la primera vez descarga ~150 MB).
+  No funciona en Vercel.
+
+  **Debe salir** `200 OK`:
+  - Con el análisis activo: `{ "disponible": true, "categoria": "Bache", "confianza": 0.59,
+    "parece_problema": true, "confiable": false, "alternativas": [...] }`.
+  - Apagado: `{ "disponible": false, "motivo": "El análisis de fotos no está activado en este servidor." }`.
+
+  - `400`: `photo` falta o no es una imagen válida.
+}

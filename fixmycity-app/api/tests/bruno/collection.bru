@@ -9,13 +9,17 @@ docs {
      `http://localhost:4000`).
   2. Selecciona el entorno **Local** (arriba a la derecha en Bruno). Trae `baseUrl`
      ya configurado.
-  3. Corre las carpetas en orden: `Health` → `Auth` → `Reports`.
+  3. Corre las carpetas en orden: `Health` → `Auth` → `Reports` → `Settings` → `Avisos`.
 
   ## Variables automáticas
   - `{{baseUrl}}` viene del entorno **Local** (`http://localhost:4000`).
   - `{{token}}` se guarda solo: lo setean `Auth/Login` y `Auth/Register` al
     responder con éxito, con el script `script:post-response` de cada request.
     No hace falta copiarlo a mano.
+  - `{{adminToken}}` lo guarda **Auth/Login Administrador** (cuenta con `role: "administrador"`).
+    Lo usan las requests del personal: Reports (visto, corregir, derivar, descartar, restaurar,
+    eliminar), Settings y Avisos.
+  - `{{reportId}}` lo guarda **Reports/Create**.
 
   ## Qué necesitas tener configurado en `api/.env`
   - `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY`: la API ya no responde sin esto.

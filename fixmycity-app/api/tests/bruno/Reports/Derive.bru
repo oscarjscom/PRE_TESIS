@@ -1,0 +1,34 @@
+meta {
+  name: Derivar a otra entidad (administrador)
+  type: http
+  seq: 11
+}
+
+patch {
+  url: {{baseUrl}}/api/reports/{{reportId}}/entidad
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "entidad": "sedapal",
+    "note": "Se llamó a Sedapal, ticket 4411"
+  }
+}
+
+docs {
+  Confirma o cambia la entidad responsable. `entidad`: `municipalidad`, `sedapal` o `luz_del_sur`.
+  `note` (nota de coordinación) es opcional, máximo 300 caracteres, y **solo la ve el personal**.
+
+  **Debe salir** `200 OK` con `entidad_responsable`, `derivado_at` y `nota_derivacion`.
+
+  Para comprobar la privacidad: pide **Get By Id** sin token y verás `entidad_responsable` pero **no**
+  `nota_derivacion`; con `{{adminToken}}` sí aparece.
+
+  - `400` entidad inválida o nota demasiado larga, `403`, `404`.
+}

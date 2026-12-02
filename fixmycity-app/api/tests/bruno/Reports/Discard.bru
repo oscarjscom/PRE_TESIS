@@ -1,0 +1,37 @@
+meta {
+  name: Descartar reporte (administrador)
+  type: http
+  seq: 12
+}
+
+patch {
+  url: {{baseUrl}}/api/reports/{{reportId}}/descartar
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "motivo": "fuera_de_distrito",
+    "note": "Es de San Juan de Lurigancho"
+  }
+}
+
+docs {
+  Separa un reporte mal hecho, repetido o fuera del distrito. **No se borra.** `motivo`:
+  `fuera_de_distrito`, `invalido` (la foto o el texto no corresponden), `duplicado`, `prueba` u `otro`.
+  `note` es opcional (hasta 300 caracteres) y solo la ve el personal.
+
+  **Debe salir** `200 OK` con `descartado: { "motivo": "...", "fecha": "..." }` y `nota_descarte`.
+
+  Después prueba:
+  - **List (público)** y **Get By Id (público)** sin token: el reporte ya no aparece (`404` por id).
+  - **List - descartados (administrador)**: aparece ahí.
+  - Con el token del vecino dueño (`{{token}}`) en **Get By Id**: sigue viéndolo, con el motivo y sin la nota.
+
+  - `400` motivo inválido, `403`, `404`.
+}
