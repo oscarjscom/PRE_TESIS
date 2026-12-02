@@ -62,9 +62,9 @@ export const ReportModel = {
 
   /**
    * Marca el reporte como visto por el personal municipal, solo la primera vez
-   * (idempotente: si ya tenía visto_at, no lo pisa ni genera un aviso de nuevo).
+   * (idempotente: si ya tenía visto_at, no lo pisa ni cambia quién lo vio).
    */
-  async marcarVisto(id) {
+  async marcarVisto(id, performedById) {
     const { data: actual, error: findError } = await supabase
       .from("report")
       .select("id, visto_at")
@@ -75,7 +75,7 @@ export const ReportModel = {
     if (!actual.visto_at) {
       const { error: updateError } = await supabase
         .from("report")
-        .update({ visto_at: new Date().toISOString() })
+        .update({ visto_at: new Date().toISOString(), visto_by_id: performedById ?? null })
         .eq("id", id);
       if (updateError) throw updateError;
     }

@@ -6,11 +6,17 @@ import { crearVecino, loginAdmin } from "./helpers.js";
 
 let vecinoToken;
 let adminToken;
+let adminId;
+
+function idDelToken(token) {
+  return JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()).sub;
+}
 
 beforeAll(async () => {
   const vecino = await crearVecino();
   vecinoToken = vecino.token;
   adminToken = await loginAdmin();
+  adminId = idDelToken(adminToken);
 });
 
 async function crearReporte(overrides = {}) {
@@ -140,21 +146,24 @@ describe("PATCH /api/reports/:id/visto", () => {
     expect(res.status).toBe(404);
   });
 
-  it("marca visto_at la primera vez, y no lo cambia en una segunda llamada", async () => {
+  it("marca visto_at y visto_by_id la primera vez, y no los cambia en una segunda llamada", async () => {
     const creado = await crearReporte();
     expect(creado.body.visto_at).toBeNull();
+    expect(creado.body.visto_by_id).toBeNull();
 
     const primera = await request(app)
       .patch(`/api/reports/${creado.body.id}/visto`)
       .set("Authorization", `Bearer ${adminToken}`);
     expect(primera.status).toBe(200);
     expect(primera.body.visto_at).not.toBeNull();
+    expect(primera.body.visto_by_id).toBe(adminId);
 
     const segunda = await request(app)
       .patch(`/api/reports/${creado.body.id}/visto`)
       .set("Authorization", `Bearer ${adminToken}`);
     expect(segunda.status).toBe(200);
     expect(segunda.body.visto_at).toBe(primera.body.visto_at);
+    expect(segunda.body.visto_by_id).toBe(adminId);
   });
 });
 

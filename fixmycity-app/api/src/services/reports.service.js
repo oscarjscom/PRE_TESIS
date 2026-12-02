@@ -37,5 +37,6 @@ export const ReportsService = {
   },
   changeStatus: (id, status, performedById) => ReportModel.updateStatus(id, status, performedById),
   addNote: (id, note, performedById) => ReportModel.addNote(id, note, performedById),
-  marcarVisto: async (id) => DuplicatesService.anotarUno(await ReportModel.marcarVisto(id)),
+  marcarVisto: async (id, performedById) =>
+    DuplicatesService.anotarUno(await ReportModel.marcarVisto(id, performedById)),
 };
